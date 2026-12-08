@@ -20,7 +20,8 @@ Commands (all arguments required):
   measure myc   <fastsurfer_out_dir> <scan table tsv> <out_dir>
   measure onharmony <fastsurfer_out_dir> <out_dir>
   qc     <out_dir>          sheet: lowest, median and highest local contrast, masks drawn (no identifiers on it)
-  test    <out_dir>          correlations between groups, within groups, leave one group out; scatter figure
+  test    <out_dir>          correlations between groups, within groups, leave one group out; ON-Harmony figure
+  figure <in_dir> <new_out_dir>   ON-Harmony only: redraw the scatter into a new folder
 """
 import re
 import sys
@@ -203,22 +204,67 @@ def cmd_test(out_dir):
     r.to_csv(out / "contrast_results.tsv", sep="\t", index=False, float_format="%.4f")
     pd.set_option("display.width", 250)
     print(r.round(3).to_string(index=False))
-    names = {"gm_wm": "cortex / white matter", "hip_wm": "hippocampus / white matter",
-             "cnr": "(white matter - cortex) / noise", "csf_wm": "ventricles / white matter",
-             "hip_wm_local": "hippocampus / white matter next to it",
-             "shading": "white matter near hippocampus / all white matter"}
-    fig, ax = plt.subplots(2, len(PREDICTORS), figsize=(5.2 * len(PREDICTORS), 10), squeeze=False)
+    if out.name.startswith("contrast_offset_onharmony"):
+        make_figure(s).savefig(out / "contrast_scatter.png", dpi=100)
+    else:
+        print("no scatter figure: scanner labels are defined for ON-Harmony only")
+
+
+# Scanner code -> label, read from the ON-Harmony T1w sidecars (Manufacturer, ManufacturersModelName).
+SCANNERS = {"NOT1ACH": ("Philips Achieva (NOT)", "#2a78d6", "o"),
+            "NOT2ING": ("Philips Ingenia (NOT)", "#1baf7a", "s"),
+            "NOT3GEM": ("GE Discovery MR750 (NOT), TI 0.45 s", "#e34948", "D"),
+            "NOT4GEP": ("GE Signa Premier (NOT)", "#eda100", "^"),
+            "OXF1PRI": ("Siemens Prisma 1 (OXF)", "#4a3aa7", "v"),
+            "OXF2PRI": ("Siemens Prisma 2 (OXF)", "#e87ba4", "P"),
+            "OXF3TRI": ("Siemens TrioTim (OXF)", "#008300", "X"),
+            "OXF4GEP": ("GE Signa Premier (OXF)", "#eb6834", "<")}
+PANELS = {"gm_wm": "Cortex / white matter",
+          "hip_wm_local": "Hippocampus / nearby white matter",
+          "csf_wm": "Ventricles / white matter"}
+
+
+def make_figure(s):
+    """Hippocampus and thalamus volume against three contrast ratios; y limits are shared inside a row."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    unknown = set(s.group) - set(SCANNERS)
+    if unknown:
+        raise ValueError(f"no label for scanner codes: {sorted(unknown)}")
+    fig, ax = plt.subplots(2, len(PANELS), figsize=(15, 9.5), sharey="row", sharex="col", squeeze=False)
     for i, n in enumerate(["hippocampus", "thalamus"]):
-        for j, p in enumerate(PREDICTORS):
-            for k, (gr, d) in enumerate(s.groupby("group")):
-                ax[i, j].scatter(x_all[p][d.index], y_all[n][d.index], s=20, color=plt.cm.tab20(k % 20), label=f"{gr} ({len(d)})")
-            ax[i, j].set_xlabel(f"{names[p]}, difference to the person's mean")
-            ax[i, j].set_ylabel(f"{n}: volume difference to the person's mean, %")
-    ax[0, 0].legend(fontsize=6, ncol=2)
-    fig.suptitle(f"{out.name}: volume against image contrast inside each person ({n_people} people); "
-                 "one dot per scan, colour = scanner group")
-    fig.tight_layout()
-    fig.savefig(out / "contrast_scatter.png", dpi=90)
+        logv = np.log(s[f"{n}_ml"])
+        y = 100 * (logv - logv.groupby(s.person).transform("mean"))
+        for j, (p, title) in enumerate(PANELS.items()):
+            x = s[p] - s.groupby("person")[p].transform("mean")
+            for code, (label, colour, marker) in SCANNERS.items():
+                m = (s.group == code).to_numpy()
+                ax[i, j].scatter(x[m], y[m], s=36, color=colour, marker=marker, edgecolors="none", alpha=0.85,
+                                 label=f"{label}, {int(m.sum())} scans")
+            ax[i, j].axhline(0, color="grey", lw=0.6)
+            ax[i, j].axvline(0, color="grey", lw=0.6)
+            ax[i, j].tick_params(labelsize=12)
+            if i == 0:
+                ax[i, j].set_title(title, fontsize=14)
+        half = 1.08 * float(np.abs(y).max())
+        ax[i, 0].set_ylim(-half, half)
+        ax[i, 0].set_ylabel(f"{n.capitalize()} volume, %", fontsize=14)
+    handles, labels = ax[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=3, fontsize=12, frameon=False, markerscale=1.4)
+    fig.suptitle(f"ON-Harmony, {s.person.nunique()} people: volume against image contrast, "
+                 "both as the difference to the same person's mean", fontsize=14)
+    fig.supxlabel("contrast ratio, difference to the person's mean", fontsize=13, y=0.12)
+    fig.tight_layout(rect=(0, 0.13, 1, 0.97))
+    return fig
+
+
+def cmd_figure(in_dir, out_dir):
+    """Redraw the ON-Harmony scatter from an existing table into a new folder (the input folder is not touched)."""
+    s = pd.read_csv(Path(in_dir) / "contrast_volumes.tsv", sep="\t")
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=False)
+    make_figure(s).savefig(out / "contrast_scatter.png", dpi=100)
 
 
 if __name__ == "__main__":
@@ -226,6 +272,8 @@ if __name__ == "__main__":
         cmd_measure(sys.argv[2], *sys.argv[3:])
     elif len(sys.argv) == 3 and sys.argv[1] == "qc":
         cmd_qc(sys.argv[2])
+    elif len(sys.argv) == 4 and sys.argv[1] == "figure":
+        cmd_figure(sys.argv[2], sys.argv[3])
     elif len(sys.argv) == 3 and sys.argv[1] == "test":
         cmd_test(sys.argv[2])
     else:
