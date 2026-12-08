@@ -6,7 +6,7 @@ Software can turn a brain MRI scan into volumes of brain structures. These numbe
 |---|---|---|
 | Question | How reproducible are segmentation pipelines across scanners? | How large is each source of error, and do the parts add up on new data? |
 | Status | [Published](https://proceedings.mlr.press/v315/kondrateva26a.html) | Draft in progress; results so far are exploratory |
-| Paper source | [`midl26_18.tex`](midl26_18.tex), `midl26_18.bib` | [`midl2027/midl27.tex`](midl2027/midl27.tex), `midl2027/extension.bib` |
+| Paper source | [`midl2026/midl26_18.tex`](midl2026/midl26_18.tex), `midl2026/midl26_18.bib` | [`midl2027/midl27.tex`](midl2027/midl27.tex), `midl2027/extension.bib` |
 
 ## What is where
 
@@ -16,10 +16,9 @@ Software can turn a brain MRI scan into volumes of brain structures. These numbe
 | `analysis/` | Analysis scripts for the MIDL 2027 paper ([notes on the skull measure](analysis/README.md)) |
 | `tests/` | Tests of the analysis code on synthetic data |
 | [`docs/PREREGISTRATION_extension.md`](docs/PREREGISTRATION_extension.md) | Research questions, measures and decision rules of the MIDL 2027 study (draft) |
-| `midl26_18.tex`, `midl26_18.bib`, `images/` | MIDL 2026 paper; the tag `midl2026-camera-ready` marks the camera-ready state |
-| `camera_ready_fullpaper/` | MIDL 2026 camera-ready package |
-| `midl.cls`, `midl-fullpaper.tex`, `midl-shortpaper.tex`, `hacks/` | MIDL LaTeX template files and earlier manuscript variants |
-| `NEXT_STEPS.md`, `FUTURE_WORK.md` | Notes written after the MIDL 2026 acceptance |
+| `midl2026/` | MIDL 2026 paper (`midl26_18.tex`, `midl26_18.bib`, `images/`), its camera-ready package (`camera_ready_fullpaper/`), template variants (`midl-fullpaper.tex`, `midl-shortpaper.tex`, `hacks/`, `Makefile`) and `NEXT_STEPS.md`. The tag `midl2026-camera-ready` marks the camera-ready state at the old root paths. Build from inside `midl2026/` with the repository root on `TEXINPUTS` (for `midl.cls`) |
+| `midl.cls`, `orcid.png` | MIDL LaTeX class, used by both papers |
+| `FUTURE_WORK.md` | Notes written after the MIDL 2026 acceptance |
 
 ## Data
 
