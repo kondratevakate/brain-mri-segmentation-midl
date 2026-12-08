@@ -46,15 +46,19 @@ ROT_COL = "#a9cdf2"  # pale blue: image rotation, drawn apart, not in the total
 ROT_LABEL = "Image rotation, 4 copies (0, 1, 3, 5 degrees; not in total)"
 SRC = {  # key: (legend label, colour, text colour inside the part)
     "repeat": ("Same-scanner repeat", "#257de0", "white"),
+    # aqua next to blue passes the validator (violet did not); used only in the MyConnectome skull bar
+    "geometry": ("Association with head position (MyConnectome skull; empirical, post hoc)", "#00b894", TEXT),
     "scanner": ("Scanner offset", "#f47230", TEXT),
     "protocol": ("Protocol change by voxel size (MyConnectome)", "#f2a600", TEXT),
     "motion": ("Head motion (MR-ART, worst score)", "#ee7fac", TEXT),
 }
 STACK = list(SRC)
-GRID_SRC = ["repeat", "scanner", "protocol", "motion", "rotation", "rounding"]  # only sources drawn in A-C
-GRID_HEAD = {"repeat": "Repeat", "scanner": "Scanner", "protocol": "Protocol", "motion": "Motion",
+GRID_SRC = ["repeat", "scanner", "protocol", "geometry", "motion", "rotation", "rounding"]  # only sources drawn in A-C
+GRID_HEAD = {"repeat": "Repeat", "scanner": "Scanner", "protocol": "Protocol", "geometry": "Head position",
+             "motion": "Motion",
              "rotation": "Image rotation", "rounding": "Rounding"}
-GRID_COL = {"repeat": "#257de0", "scanner": "#f47230", "protocol": "#f2a600", "motion": "#ee7fac",
+GRID_COL = {"repeat": "#257de0", "scanner": "#f47230", "protocol": "#f2a600", "geometry": "#00b894",
+            "motion": "#ee7fac",
             "rotation": ROT_COL, "rounding": "#257de0"}
 ROUND_HATCH = "..."
 
@@ -107,9 +111,18 @@ T_SIMON_SCAN = [1.79, 3.31, 3.89, 2.15]
 T_SRPBS_SCAN = [2.23, 3.76, 4.85, 3.45]
 
 
-def values(src: pd.DataFrame) -> tuple[dict, dict, dict]:
+MYC_SKULL = ("protocol_split", "position_adjusted")
+
+
+def values(src: pd.DataFrame, myc_skull: str) -> tuple[dict, dict, dict]:
     """parts[(row, col)] = {source: SD %} stacked into the total; rot[(row, col)] = image-rotation SD %, not in it;
-    rnd[(row, col)] = rounding SD %, drawn dotted inside the repeat part."""
+    rnd[(row, col)] = rounding SD %, drawn dotted inside the repeat part.
+
+    myc_skull (no default): "protocol_split" draws the MyConnectome skull as within / between voxel sizes;
+    "position_adjusted" (Kate's variant B, 2026-12-09, post hoc) draws the SD after the head-position fit as the
+    repeat and the head-position part as its own source; their quadrature total equals the raw SD (checked)."""
+    if myc_skull not in MYC_SKULL:
+        raise SystemExit(f"myc_skull must be one of {MYC_SKULL}, got {myc_skull!r}")
     def s(ds, st, so):
         r = src[(src.dataset == ds) & (src.structure == st) & (src.source == so)]
         if len(r) != 1:
@@ -143,8 +156,17 @@ def values(src: pd.DataFrame) -> tuple[dict, dict, dict]:
     parts[("onh", "skull")] = {"repeat": s("ON-Harmony", "skull", "repeat"),
                                "scanner": s("ON-Harmony", "skull", "scanner")}
     if ((src.dataset == "MyConnectome") & (src.structure == "skull")).any():
-        parts[("myc", "skull")] = {"repeat": s("MyConnectome", "skull", "repeat_within_protocol"),
-                                   "protocol": s("MyConnectome", "skull", "protocol")}
+        if myc_skull == "protocol_split":
+            parts[("myc", "skull")] = {"repeat": s("MyConnectome", "skull", "repeat_within_protocol"),
+                                       "protocol": s("MyConnectome", "skull", "protocol")}
+        else:
+            parts[("myc", "skull")] = {"repeat": s("MyConnectome", "skull", "repeat_position_adjusted"),
+                                       "geometry": s("MyConnectome", "skull", "head_position")}
+            raw = s("MyConnectome", "skull", "repeat")
+            if abs(np.hypot(*parts[("myc", "skull")].values()) - raw) > 0.001:
+                raise SystemExit(f"MyConnectome skull: position split does not add up to the raw SD {raw:.3f}")
+    elif myc_skull == "position_adjusted":
+        raise SystemExit("position_adjusted needs MyConnectome skull rows in sources_long.tsv")
     parts[("simon", "skull")] = {"repeat": s("SIMON", "skull", "repeat"), "scanner": s("SIMON", "skull", "scanner")}
     parts[("mrart", "skull")] = {"motion": s("MR-ART score 3", "skull", "motion")}
     return parts, rot, rnd
@@ -161,6 +183,8 @@ COVER = {
     "maclaren": {k: "noseg" for k in GRID_SRC},
     "thp": {k: "held" for k in GRID_SRC},
 }
+for _c in COVER.values():
+    _c.setdefault("geometry", "none")  # set to "bar" for MyConnectome by figure() in the position_adjusted mode
 
 plt.rcParams.update({"font.size": 12, "font.family": "DejaVu Sans", "axes.edgecolor": GRID,
                      "axes.labelcolor": TEXT, "xtick.color": TEXT2, "ytick.color": TEXT, "hatch.linewidth": 1.0})
@@ -252,7 +276,7 @@ def draw_column(ax, col, parts, sub, xlim):
     return fit
 
 
-def draw_grid(ax):
+def draw_grid(ax, cover):
     ax.set_xlim(-0.5, len(GRID_SRC) - 0.5)
     ax.set_ylim(Y_MAX, -0.5)
     ax.axis("off")
@@ -260,7 +284,7 @@ def draw_grid(ax):
         ax.text(j - 0.1, -0.55, GRID_HEAD[s], ha="left", va="bottom", fontsize=12, color=TEXT, rotation=40,
                 rotation_mode="anchor")
     for r, (key, _, _) in zip(ROW_Y, ROWS):
-        c = COVER[key]
+        c = cover[key]
         if key in ("maclaren", "thp"):
             ax.text((len(GRID_SRC) - 1) / 2, r, "not segmented yet" if key == "maclaren" else "held out for RQ5",
                     ha="center", va="center", color=TEXT2, fontsize=12, style="italic")
@@ -319,8 +343,34 @@ def fit_xlim(parts, sub, iters=6):
     return new
 
 
-def figure(mode, out, sources, brain_fn=None):
-    parts, rot, rnd = values(pd.read_csv(sources, sep="\t"))
+def myc_position_footnote(raw, parts, regression_tsv):
+    """Footnote lines of the position-adjusted MyConnectome skull bar. The wording is empirical (an association,
+    no mechanism). Correlations come from position_regression.tsv (block "all 20 Skyra"); the two bar parts
+    combine in quadrature. The statement on the other datasets is from bone_headpos_v1 (2026-12-08)."""
+    t = pd.read_csv(regression_tsv, sep="	")
+    t = t[t.block == "all 20 Skyra"].set_index("measure")["r"]
+    r = {m: float(t.loc[m]) for m in ("shell_vol", "brain_labels_pct", "cortex_pct", "hippocampus_pct")}
+    return [
+        "MyConnectome skull (empirical, post hoc, exploratory): the skull-cap scale is associated with the head's "
+        f"up-down position in the scanner (r = {r['shell_vol']:.2f}). Bar: SD {parts['repeat']:.2f}% after a linear "
+        f"adjustment for position and {parts['geometry']:.2f}% position part;",
+        f"they combine in quadrature, sqrt({parts['repeat']:.2f}² + {parts['geometry']:.2f}²) = {raw:.2f}%, the raw "
+        f"SD of 20 sessions. Total brain label volume is associated too (r = {r['brain_labels_pct']:.2f}), cortex "
+        f"weakly (r = {r['cortex_pct']:.2f}), hippocampus not (r = {r['hippocampus_pct']:.2f}); brain bars are not "
+        "adjusted.",
+        "No negative association within scanner model (SIMON), within person (ON-Harmony) or motion vs still "
+        "(MR-ART). In MyConnectome, position and protocol are confounded; the cause is not established.",
+    ]
+
+
+def figure(mode, out, sources, myc_skull, brain_fn=None, position_regression=None):
+    if myc_skull == "position_adjusted" and position_regression is None:
+        raise SystemExit("position_adjusted needs position_regression.tsv for the footnote")
+    src = pd.read_csv(sources, sep="\t")
+    parts, rot, rnd = values(src, myc_skull)
+    cover = {k: dict(v) for k, v in COVER.items()}
+    if myc_skull == "position_adjusted":
+        cover["myc"]["geometry"] = "bar"
     sub = sub_bars(rot, rnd)
     xlim = fit_xlim(parts, sub)
     fig = plt.figure(figsize=(24, 14), dpi=150)
@@ -342,22 +392,30 @@ def figure(mode, out, sources, brain_fn=None):
                              ("hippocampus", "C", "Deep structures")):
         axes[c].annotate(f"{letter}  {label}", (0, 1.13), xycoords="axes fraction", fontsize=15,
                          fontweight="bold", color=TEXT)
-    y_cap = axes["skull"].get_position().y0 - 0.04
+    adj = myc_skull == "position_adjusted"
+    y_cap = axes["skull"].get_position().y0 - (0.034 if adj else 0.04)
+    step = 0.0145 if adj else 0.018  # seven footnote lines have to stay above the panel D title
     fig.text(axes["skull"].get_position().x0, y_cap, "total SD in % of the structure volume, same scale in every column "
              "(sqrt of the sum of squared SDs; parts proportional to the share of variance)",
              fontsize=12, color=TEXT2)
-    fig.text(axes["skull"].get_position().x0, y_cap - 0.018, "SRPBS: the files that looked like repeats on one scanner "
+    fig.text(axes["skull"].get_position().x0, y_cap - 1 * step, "SRPBS: the files that looked like repeats on one scanner "
              "are copies of one image (removed), so its bar holds the scanner offset only. M4Raw was segmented with SynthSeg (cortex = cerebral cortex), all others with "
              "FastSurfer.", fontsize=12, color=TEXT2)
-    fig.text(axes["skull"].get_position().x0, y_cap - 0.036, "MyConnectome: variance of 20 sessions split within / "
-             "between voxel sizes (0.9 mm n=4, 0.8 mm n=14, 0.7 and 1.0 mm n=1). TR, TI, water excitation and the "
-             "period change too.", fontsize=12, color=TEXT2)
-    fig.text(axes["skull"].get_position().x0, y_cap - 0.054, "ON-Harmony: the scanner offset is the SD over all 8 "
+    brain_only = " (brain structures)" if myc_skull == "position_adjusted" else ""
+    fig.text(axes["skull"].get_position().x0, y_cap - 2 * step, f"MyConnectome{brain_only}: variance of 20 sessions split "
+             "within / between voxel sizes (0.9 mm n=4, 0.8 mm n=14, 0.7 and 1.0 mm n=1). TR, TI, water excitation "
+             "and the period change too.", fontsize=12, color=TEXT2)
+    fig.text(axes["skull"].get_position().x0, y_cap - 3 * step, "ON-Harmony: the scanner offset is the SD over all 8 "
              "scanners; the GE MR750 dominates it in the deep structures (hippocampus scanner SD "
              f"{T_ONH_SCAN[0]:.1f}% with the MR750, {T_ONH_NO750[0]:.1f}% without; amygdala {T_ONH_SCAN[1]:.1f}% and "
              f"{T_ONH_NO750[1]:.1f}%).", fontsize=12, color=TEXT2)
+    if adj:
+        raw = float(src[(src.dataset == "MyConnectome") & (src.structure == "skull") & (src.source == "repeat")]
+                    .sd_pct.iloc[0])
+        for k, line in enumerate(myc_position_footnote(raw, parts[("myc", "skull")], position_regression), 4):
+            fig.text(axes["skull"].get_position().x0, y_cap - k * step, line, fontsize=12, color=TEXT2)
     axg = fig.add_subplot(top[1])
-    draw_grid(axg)
+    draw_grid(axg, cover)
     axg.annotate("Sources measured per dataset", (0, 1.2), xycoords="axes fraction", fontsize=15,
                  fontweight="bold", color=TEXT)
     axb = fig.add_subplot(outer[1])
@@ -365,14 +423,14 @@ def figure(mode, out, sources, brain_fn=None):
         brain_placeholder(axb)
     else:
         brain_fn(fig, axb)
-        axb.annotate("D  Within-person SD by region, median over 4 datasets (all sources together)", (0, 0.96),
+        axb.annotate("D  Within-person SD by region, median over 4 datasets (all sources together)", (0, 0.93 if adj else 0.96),
                      xycoords="axes fraction", fontsize=15, fontweight="bold", color=TEXT)
     handles = [Patch(color=SRC[s][1], label=SRC[s][0]) for s in STACK]
     handles += [Patch(color=ROT_COL, label=ROT_LABEL),
                 Patch(facecolor="white", edgecolor=ROUND_EDGE, hatch=ROUND_HATCH, lw=0.9,
                       label="Rounding (voxel discretization, exploratory; part of the repeat, not added)"),
                 Patch(facecolor=BLANK, edgecolor=GRID, label="not measured (n.m.)")]
-    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.01, 0.995), ncol=5, frameon=False,
+    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.01, 0.995), ncol=4, frameon=False,
                fontsize=12, handlelength=1.6, columnspacing=1.4)
     out.mkdir(parents=True, exist_ok=True)
     png = out / f"budget_main_figure_v2_{mode}.png"
@@ -394,7 +452,13 @@ def main():
     p.add_argument("--region-sd", type=Path)
     p.add_argument("--brain-dir", type=Path)
     p.add_argument("--heat-max", type=float)
+    p.add_argument("--myc-skull", required=True, choices=MYC_SKULL,
+                   help="MyConnectome skull bar: protocol split (before 2026-12-09) or position-adjusted (variant B)")
+    p.add_argument("--position-regression", type=Path,
+                   help="position_regression.tsv; required with --myc-skull position_adjusted")
     a = p.parse_args()
+    if a.myc_skull == "position_adjusted" and not a.position_regression:
+        p.error("--myc-skull position_adjusted needs --position-regression")
     brain_fn = None
     a.out.mkdir(parents=True, exist_ok=True)  # the brain panel writes brain_views.npz before the figure is saved
     if a.region_sd or a.mode == "full":
@@ -403,7 +467,7 @@ def main():
         sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I drops the script dir
         from budget_brain_panel import make_brain_fn  # noqa: PLC0415
         brain_fn = make_brain_fn(a.region_sd, a.brain_dir, a.heat_max, a.out)
-    png = figure(a.mode, a.out, a.sources, brain_fn)
+    png = figure(a.mode, a.out, a.sources, a.myc_skull, brain_fn, a.position_regression)
     (a.out / f"run_config_{a.mode}.json").write_text(json.dumps({k: str(v) for k, v in vars(a).items()}, indent=2))
     print(png)
 

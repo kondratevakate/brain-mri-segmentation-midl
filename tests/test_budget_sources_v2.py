@@ -100,6 +100,62 @@ def test_myc_skull_sd_counts_the_reference_and_needs_all_fits(tmp_path):
         bs.myc_skull_sd(f)
 
 
+def _myc_position_inputs(tmp_path, drop_position=None, ref_as_row=False):
+    """20 sessions, reference ses-ref = 0; skull value = -1% per 10 mm of cz plus a known residual."""
+    rng = np.random.default_rng(3)
+    keys = [f"sub-01_ses-{i:03d}" for i in range(19)] + ["sub-01_ses-ref"]
+    cz = np.linspace(-5.0, 45.0, 20)
+    y = -0.1 * cz + rng.normal(0, 0.9, 20)
+    y -= y[-1]  # the reference session is exactly 0
+    bone = pd.DataFrame({"key": keys[:19], "reference": "sub-01_ses-ref",
+                         "skull_cap_scale": np.exp(y[:19] / 300.0)})
+    if ref_as_row:  # a run that wrote the reference as a fitted row and dropped another session
+        bone.loc[0, "key"] = "sub-01_ses-ref"
+    pos = pd.DataFrame({"key": keys, "cz": cz})
+    if drop_position:
+        pos = pos[pos["key"] != drop_position]
+    fb, fp = tmp_path / "bone.tsv", tmp_path / "pos.tsv"
+    bone.to_csv(fb, sep="\t", index=False)
+    pos.to_csv(fp, sep="\t", index=False)
+    return fb, fp, cz, y
+
+
+def test_myc_position_split_matches_a_direct_fit_with_the_reference_at_zero(tmp_path):
+    fb, fp, cz, y = _myc_position_inputs(tmp_path)
+    ps = bs.myc_skull_position_split(fb, fp)
+    fit = np.polyval(np.polyfit(cz, y, 1), cz)
+    assert ps["n"] == 20 and ps["reference"] == "sub-01_ses-ref"
+    assert ps["raw"] == pytest.approx(np.std(y, ddof=1))
+    assert ps["adjusted"] == pytest.approx(np.sqrt(((y - fit) ** 2).sum() / 18))
+    assert ps["geometry"] ** 2 + ps["adjusted"] ** 2 == pytest.approx(ps["raw"] ** 2)
+    assert ps["geometry_direct"] == pytest.approx(abs(ps["r"]) * ps["raw"])
+    assert ps["slope_pct_per_10mm"] == pytest.approx(10 * np.polyfit(cz, y, 1)[0])
+    ys = 100 * (np.exp(y / 100) - 1)  # simple percent of the same volume factors (anchor variant)
+    assert ps["adjusted_simple_pct"] == pytest.approx(
+        np.sqrt(((ys - np.polyval(np.polyfit(cz, ys, 1), cz)) ** 2).sum() / 18))
+    # dropping the reference (19 points) or pairing it with another session's cz gives a different floor
+    fit19 = np.polyval(np.polyfit(cz[:19], y[:19], 1), cz[:19])
+    assert ps["adjusted"] != pytest.approx(np.sqrt(((y[:19] - fit19) ** 2).sum() / 17), abs=1e-3)
+    cz_bad = np.r_[cz[-1], cz[1:-1], cz[0]]
+    fit_bad = np.polyval(np.polyfit(cz_bad, y, 1), cz_bad)
+    assert ps["adjusted"] != pytest.approx(np.sqrt(((y - fit_bad) ** 2).sum() / 18), abs=1e-3)
+
+
+def test_myc_position_split_rejects_a_missing_session_or_a_reference_row(tmp_path):
+    fb, fp, _, _ = _myc_position_inputs(tmp_path, drop_position="sub-01_ses-ref")
+    with pytest.raises(SystemExit, match="missing"):
+        bs.myc_skull_position_split(fb, fp)  # reference session has no position row
+    fb, fp, _, _ = _myc_position_inputs(tmp_path, drop_position="sub-01_ses-007")
+    with pytest.raises(SystemExit, match="ses-007"):
+        bs.myc_skull_position_split(fb, fp)
+    fb, fp, _, _ = _myc_position_inputs(tmp_path, ref_as_row=True)
+    with pytest.raises(SystemExit, match="reference"):
+        bs.myc_skull_position_split(fb, fp)
+    fb, fp, _, _ = _myc_position_inputs(tmp_path)
+    with pytest.raises(SystemExit, match="expected 20"):
+        bs.myc_skull_position_split(fb, fp, n_sessions=21)  # one session short of the expected count
+
+
 def test_protocol_split_adds_up_and_isolates_a_step_between_spacings():
     y, g = [0.0, 0.2, 5.0, 5.2, 7.0], [0.9, 0.9, 0.8, 0.8, 1.0]
     within, between = bs.protocol_split(y, g)
@@ -192,7 +248,7 @@ def test_main_figure_simon_repeat_comes_from_the_sources_table_and_only_for_hipp
     table (Kate's decision 2026-12-08), and the other structures still draw no SIMON repeat."""
     import budget_main_figure_v2 as mf
 
-    parts, _, _ = mf.values(_figure_sources(1.4548))
+    parts, _, _ = mf.values(_figure_sources(1.4548), "protocol_split")
     assert parts[("simon", "hippocampus")]["repeat"] == pytest.approx(1.4548)
     for st in ("amygdala", "thalamus", "cortex"):
         assert "repeat" not in parts[("simon", st)]
@@ -285,3 +341,19 @@ def test_two_level_resample_with_one_distinct_scanner_has_no_scanner_sd_and_is_c
     with pytest.raises(SystemExit):  # all replicates non-finite -> the run fails, never silently
         bb.boot(one.assign(group=["A"] * len(one)), lambda x: bb.scanner_sd(x, "hippocampus"), 20, Rng(),
                 bb.resample_people_scanners)
+
+
+def test_myc_position_footnote_is_quadrature_empirical_and_reports_the_brain(tmp_path):
+    import budget_main_figure_v2 as mf
+
+    f = tmp_path / "reg.tsv"
+    rows = {"shell_vol": -0.79, "brain_labels_pct": -0.90, "cortex_pct": -0.37, "hippocampus_pct": -0.03}
+    pd.DataFrame([dict(block="all 20 Skyra", measure=m, r=v) for m, v in rows.items()]
+                 + [dict(block="0.8 mm block (14)", measure="shell_vol", r=0.5)]).to_csv(f, sep="	", index=False)
+    text = " ".join(mf.myc_position_footnote(1.46, {"repeat": 0.93, "geometry": 1.13}, f))
+    assert "sqrt(0.93² + 1.13²) = 1.46%" in text and "0.93% + " not in text
+    for v in rows.values():
+        assert f"r = {v:.2f}" in text
+    assert "not established" in text and "gradient" not in text.lower() and "distortion" not in text.lower()
+    with pytest.raises(SystemExit, match="position_regression"):
+        mf.figure("mockup", tmp_path, tmp_path / "none.tsv", "position_adjusted")

@@ -42,6 +42,11 @@ Definitions (all in percent of the structure volume):
   group and a between-group part, both over n - 1, so the two squared add up to the squared SD of all 20 exactly.
   The between part is not corrected for chance differences of group means. TR, TI, water excitation and the period
   change together with the voxel size, so it is a protocol-and-time difference, not an effect of spacing alone.
+- skull, head position (MyConnectome; exploratory, post hoc, Kate's variant B 2026-12-09; only with --position-myc):
+  the 20 sessions' skull values (reference = 0) are fitted linearly on cz, the brain-centre superior-inferior
+  scanner position. repeat_position_adjusted = SD of the residuals (ddof=2); head_position = sqrt(raw^2 -
+  adjusted^2). The raw row "repeat" is kept. This is an empirical association in
+  MyConnectome only; the cause is not established.
 
     python -I budget_sources_v2.py --scans TSV --mrart TSV --mrart-bone TSV --segmenters TSV --floor TSV
         --skull-simon TSV --stats-onh DIR --stats-myc DIR --out DIR
@@ -171,6 +176,53 @@ def myc_skull_sd(bone_tsv: Path, n_sessions: int = 20) -> float:
     return float(y.std(ddof=1))
 
 
+# Anchor: position_regression.tsv (myc_bone_diagnosis.py), all 20 Skyra, shell_vol, sd_after_position. That run
+# uses simple percent, (scale^3 - 1) x 100, of a seed-1 refit; the budget uses 100 ln(scale^3) of the published
+# median of 3 seeds. The anchor is therefore checked on the simple-percent values of the published scales.
+MYC_SKULL_AFTER_POSITION_SIMPLE_PCT = 0.9523
+
+
+def myc_skull_position_split(bone_tsv: Path, position_tsv: Path, n_sessions: int = 20) -> dict:
+    """Split the MyConnectome skull SD into a head-position part and the rest (exploratory, post hoc; Kate's
+    variant B, 2026-12-09).
+
+    y = 100 ln(skull_cap_scale^3) per session, reference session = 0 (it is not a row of bone_tsv). y is fitted by
+    least squares on cz, the brain-centre superior-inferior scanner position (mm) of head_position_scanner.tsv.
+    Returns: raw = SD (ddof=1) of y; adjusted = SD of the residuals with ddof=2 (two fitted parameters), as
+    position_regression.tsv; geometry = sqrt(raw^2 - adjusted^2), the part that keeps the drawn total equal to the
+    raw SD; geometry_direct = SD (ddof=1) of the fitted values (= |r| raw; differs from geometry only by the ddof
+    of the residual); slope (% per 10 mm), r and n. Every session must have exactly one fit (or be the reference)
+    and exactly one position row. adjusted_simple_pct repeats the fit on (scale^3 - 1) x 100, only for the
+    anchor against position_regression.tsv.
+    """
+    b = pd.read_csv(bone_tsv, sep="\t")
+    if len(b) != n_sessions - 1 or b["key"].duplicated().any():
+        raise SystemExit(f"{bone_tsv}: {len(b)} fits, expected {n_sessions - 1} unique")
+    refs = b["reference"].unique()
+    if len(refs) != 1 or refs[0] in set(b["key"]):
+        raise SystemExit(f"{bone_tsv}: reference must be one session that is not a fitted row, got {list(refs)}")
+    y = pd.Series(300.0 * np.log(b["skull_cap_scale"].to_numpy(float)), index=b["key"])
+    y[refs[0]] = 0.0
+    y_simple = pd.Series(100.0 * (b["skull_cap_scale"].to_numpy(float) ** 3 - 1.0), index=b["key"])
+    y_simple[refs[0]] = 0.0
+    pos = pd.read_csv(position_tsv, sep="\t")
+    if pos["key"].duplicated().any() or set(pos["key"]) != set(y.index):
+        raise SystemExit(f"{position_tsv}: position sessions differ from the {n_sessions} skull sessions "
+                         f"(missing {sorted(set(y.index) - set(pos['key']))}, extra "
+                         f"{sorted(set(pos['key']) - set(y.index))})")
+    cz = pos.set_index("key")["cz"].loc[y.index].to_numpy(float)
+    yy = y.to_numpy(float)
+    slope, icpt = np.polyfit(cz, yy, 1)
+    fitted = icpt + slope * cz
+    raw = float(yy.std(ddof=1))
+    adjusted = float(np.sqrt(((yy - fitted) ** 2).sum() / (len(yy) - 2)))
+    ys = y_simple.loc[y.index].to_numpy(float)
+    res_s = ys - np.polyval(np.polyfit(cz, ys, 1), cz)
+    return dict(raw=raw, adjusted=adjusted, adjusted_simple_pct=float(np.sqrt((res_s ** 2).sum() / (len(ys) - 2))), geometry=float(np.sqrt(max(raw ** 2 - adjusted ** 2, 0.0))),
+                geometry_direct=float(fitted.std(ddof=1)), slope_pct_per_10mm=float(10.0 * slope),
+                r=float(np.corrcoef(cz, yy)[0, 1]), n=len(yy), reference=str(refs[0]))
+
+
 def pooled_sd_plain(df: pd.DataFrame, group, col: str) -> tuple[float, int]:
     """Pooled within-group SD of an already-percent column, over groups with >= 2 rows."""
     num = den = 0.0
@@ -208,7 +260,10 @@ def main():
               "stats-simon", "m4raw", "bone-onh", "out"):
         p.add_argument(f"--{k}", required=True, type=Path)
     p.add_argument("--bone-myc", type=Path)
+    p.add_argument("--position-myc", type=Path, help="head_position_scanner.tsv; needs --bone-myc")
     a = p.parse_args()
+    if a.position_myc and not a.bone_myc:
+        p.error("--position-myc needs --bone-myc")
     a.out.mkdir(parents=True, exist_ok=True)
     rows = []
 
@@ -321,6 +376,22 @@ def main():
     if a.bone_myc:
         add("MyConnectome", "skull", "repeat", myc_skull_sd(a.bone_myc), "SD over 20 Skyra sessions of the skull "
             "measure", a.bone_myc, n=20)
+    if a.position_myc:
+        ps = myc_skull_position_split(a.bone_myc, a.position_myc)
+        # tolerance 0.002: seed-1 refit vs median of 3 seeds (max 0.0002 in linear scale)
+        if abs(ps["adjusted_simple_pct"] - MYC_SKULL_AFTER_POSITION_SIMPLE_PCT) > 0.002:
+            raise SystemExit(f"anchor: MyConnectome skull after position (simple %) {ps['adjusted_simple_pct']:.4f} "
+                             f"vs position_regression.tsv {MYC_SKULL_AFTER_POSITION_SIMPLE_PCT}")
+        note = (f"reference {ps['reference']} = 0; slope {ps['slope_pct_per_10mm']:+.3f}% per 10 mm, r {ps['r']:+.3f}; "
+                f"raw SD {ps['raw']:.4f}%; in simple percent as position_regression.tsv: after position "
+                f"{ps['adjusted_simple_pct']:.4f}%")
+        add("MyConnectome", "skull", "repeat_position_adjusted", ps["adjusted"], "exploratory, post hoc (variant B): "
+            "SD of the residuals (ddof=2) of 100 ln(scale^3) after a linear fit on the head's superior-inferior "
+            "scanner position cz", f"{a.bone_myc}; {a.position_myc}", n=ps["n"], extra=note)
+        add("MyConnectome", "skull", "head_position", ps["geometry"], "exploratory, post hoc (variant B): head "
+            "position / image geometry part, sqrt(raw^2 - adjusted^2), so the drawn total equals the raw SD",
+            f"{a.bone_myc}; {a.position_myc}", n=ps["n"],
+            extra=f"SD (ddof=1) of the fitted values {ps['geometry_direct']:.4f}%; {note}")
 
     myc = sc[(sc["dataset"] == "MyConnectome") & (sc["scanner"] == "Skyra") & (sc["hippocampus"] > 0)]
     spacing = myc.set_index("session")["voxel_mm"].round(2)
