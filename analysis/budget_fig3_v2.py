@@ -85,7 +85,8 @@ def panel_a(fig, gs, mats: dict) -> None:
         ax.tick_params(length=0)
         for sp in ax.spines.values():
             sp.set_visible(False)
-        ax.set_title(f"{MATRICES[title]}\n{res['n_rows']} scans, {res['n_units']} people", fontsize=9)
+        unit = "scans" if title.startswith("Repeat") else "person-scanner means"
+        ax.set_title(f"{MATRICES[title]}\n{res['n_rows']} {unit}, {res['n_units']} people", fontsize=9)
     return im
 
 
