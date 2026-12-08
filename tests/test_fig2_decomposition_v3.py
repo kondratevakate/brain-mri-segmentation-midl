@@ -44,3 +44,21 @@ def test_block_drops_incomplete_session_or_method():
                        "ml": [1.0, 2.0, 3.0, 1.0, 2.0]})
     assert list(f3.block(ps, ["m1", "m2"], True).index) == ["a", "b"]
     assert list(f3.block(ps, ["m1", "m2"], False).columns) == ["m1"]
+
+
+def test_example_mean_is_the_shared_row_mean():
+    ps = pd.DataFrame({"structure": "x", "session": ["a", "b", "c"] * 2, "method": ["m1"] * 3 + ["m2"] * 3,
+                       "ml": [100.0, 110.0, 120.0, 200.0, 200.0, 200.0]})
+    pv = pd.DataFrame({"structure": ["x", "x"], "method": ["m1", "m2"], "in_reference": [True, True]})
+    ex = f3.example_table(ps, pv, "x")
+    assert np.allclose(ex[["m1", "m2"]].mean(axis=0), 0.0)
+    assert np.allclose(ex["all_methods_mean"], ex[["m1", "m2"]].mean(axis=1))
+
+
+def test_session_labels_require_every_session(tmp_path):
+    f = tmp_path / "m.csv"
+    f.write_text("session_id,run,acquisition_date,man_model_name\n1,1,2001-09-20,T5\n1,2,2001-09-20,T5\n",
+                 encoding="utf-8")
+    assert f3.session_labels(str(f), ["ses-001"]) == ["2001 T5"]
+    with pytest.raises(ValueError):
+        f3.session_labels(str(f), ["ses-001", "ses-009"])

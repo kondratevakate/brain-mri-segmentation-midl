@@ -1,9 +1,12 @@
 """Figure 2 v3 (RQ4, image or segmenter) on SIMON: two-way decomposition of the session effect.
 
 Usage (all arguments required):
-  python -I fig2_decomposition_v3.py <fig2_v2_per_session.tsv> <fig2_v2_plotted_values.tsv> <out_dir> <seed> <n_boot>
+  python -I fig2_decomposition_v3.py <fig2_v2_per_session.tsv> <fig2_v2_plotted_values.tsv> <simon_manifest.csv>
+                                    <out_dir> <seed> <n_boot>
 
-Layout agreed with Kate on 2026-12-08: one panel, structures on the y axis, and per structure three SDs in %:
+v3b layout (Kate, 2026-12-08, option A): panel a shows one structure as it is (one line per segmenter,
+the all-segmenter mean in orange); panel b gives the image share of the session variance per structure.
+The v3 SD panel is still written as a separate file. v3 layout: one panel, structures on the y axis, and per structure three SDs in %:
   1. shared session SD: the part of the session-to-session change that all reference segmenters see alike
      ("image"; on one person scanner and 17 years of ageing cannot be separated);
   2. method x session SD: how much the session effect differs between segmenters ("segmenter");
@@ -43,7 +46,9 @@ STRUCTURES = [
     ("lat_ventricles", "Lateral ventricles"),
     ("csf_ext", "CSF outside the brain"),
 ]
-OUT_FILES = ["fig2_v3_decomposition.png", "fig2_v3_plotted_values.tsv", "run_config_v3.json"]
+EXAMPLE = "thalamus"
+OUT_FILES = ["fig2_v3b.png", "fig2_v3b_sd_panel.png", "fig2_v3b_plotted_values.tsv",
+             "fig2_v3b_example_per_session.tsv", "run_config_v3b.json"]
 
 
 def decompose(y: np.ndarray) -> tuple[float, float, float]:
@@ -64,10 +69,12 @@ def decompose(y: np.ndarray) -> tuple[float, float, float]:
 
 
 def bootstrap(y: np.ndarray, rng: np.random.Generator, n_boot: int) -> np.ndarray:
-    """Percentile 95 % intervals over sessions for (shared SD, method x session SD); shape (2, 2)."""
+    """Percentile 95 % intervals over sessions for (shared SD, method x session SD, image share of variance);
+    shape (3, 2)."""
     n = y.shape[0]
     draws = np.array([decompose(y[rng.integers(0, n, n)])[:2] for _ in range(n_boot)])
-    return np.percentile(draws, [2.5, 97.5], axis=0).T
+    share = draws[:, 0] ** 2 / np.maximum(draws[:, 0] ** 2 + draws[:, 1] ** 2, 1e-12)
+    return np.percentile(np.column_stack([draws, share]), [2.5, 97.5], axis=0).T
 
 
 def block(ps: pd.DataFrame, methods: list, complete_sessions: bool) -> pd.DataFrame:
@@ -98,6 +105,7 @@ def summarise(ps: pd.DataFrame, pv: pd.DataFrame, seed: int, n_boot: int) -> pd.
             "shared_sd_pct": shared, "shared_ci_lo": ci[0, 0], "shared_ci_hi": ci[0, 1],
             "mxs_sd_pct": mxs, "mxs_ci_lo": ci[1, 0], "mxs_ci_hi": ci[1, 1],
             "shared_share_of_variance": shared ** 2 / (shared ** 2 + mxs ** 2),
+            "share_ci_lo": ci[2, 0], "share_ci_hi": ci[2, 1],
             "row_mean_sd_uncorrected_pct": raw,
             "rotation_floor_median_pct": float(rot.median()), "rotation_floor_n_methods": int(rot.size),
             "sens_n_sessions": w_alt.shape[0], "sens_k_methods": w_alt.shape[1],
@@ -146,7 +154,93 @@ def figure(summ: pd.DataFrame, path: Path) -> None:
     plt.close(fig)
 
 
-def main(per_session: str, plotted: str, out: str, seed: str, n_boot: str) -> None:
+def example_table(ps: pd.DataFrame, pv: pd.DataFrame, key: str) -> pd.DataFrame:
+    """Sessions x methods of the example structure, each method centred on its own mean (100*ln units),
+    plus the row mean (`all_methods_mean`, the shared part) in the last column."""
+    ref = pv[(pv.structure == key) & (pv.in_reference.astype(str) == "True")]
+    w = block(ps[ps.structure == key], sorted(ref.method), complete_sessions=True)
+    r = w - w.mean(axis=0)
+    r["all_methods_mean"] = r.mean(axis=1)
+    return r
+
+
+def session_labels(manifest: str, sessions: list) -> list:
+    """'<year> <scanner model>' per session from the dataset manifest (run 1)."""
+    m = pd.read_csv(manifest, encoding="utf-8-sig")
+    m = m[m.run.astype(str) == "1"].copy()
+    m["session"] = "ses-" + m.session_id.astype(int).astype(str).str.zfill(3)
+    m = m.set_index("session")
+    missing = [s for s in sessions if s not in m.index]
+    if missing:
+        raise ValueError(f"sessions missing from manifest: {missing}")
+    return [f"{str(m.at[s, 'acquisition_date'])[:4]} {str(m.at[s, 'man_model_name']).replace('_', ' ')}"
+            for s in sessions]
+
+
+def figure_a(summ: pd.DataFrame, ex: pd.DataFrame, labels: list, path: Path) -> None:
+    """Left: example structure, one grey line per segmenter and the all-segmenter mean in orange.
+    Right: image share of the session variance per structure, with its bootstrap interval."""
+    fig = plt.figure(figsize=(12.5, 5.6))
+    gs = fig.add_gridspec(1, 2, width_ratios=[1.15, 1.0], wspace=0.55)
+    ax = fig.add_subplot(gs[0])
+    x = np.arange(len(ex))
+    meths = [c for c in ex.columns if c != "all_methods_mean"]
+    for m in meths:
+        ax.plot(x, ex[m], color="#9a9a9a", lw=1.1, zorder=2)
+    ax.plot(x, ex["all_methods_mean"], color=C_SHARED, lw=3.2, marker="o", ms=7, mec="white", zorder=4)
+    ax.axhline(0, color=TEXT2, lw=0.6, zorder=1)
+    ax.set_xticks(x, labels, fontsize=8, color=TEXT, rotation=40, ha="right", rotation_mode="anchor")
+    ax.set_ylabel("Volume vs the segmenter's own mean, %", fontsize=9.5, color=TEXT)
+    ttl = summ.set_index("structure").loc[EXAMPLE]
+    ax.set_title(f"a  {ttl.display_name}: {len(meths)} segmenters on the same {len(ex)} scans",
+                 loc="left", fontsize=11, color=TEXT, fontweight="bold", pad=22)
+    xr = len(ex) - 0.55
+    ax.text(xr, ex["all_methods_mean"].iloc[-1], "orange = average of\nall segmenters: the\nchange the scan brings",
+            fontsize=8.5, color=C_SHARED, ha="left", va="center")
+    ax.text(xr, ex.values.min(), "grey = one line per\nsegmenter: the spread\naround orange is the\nsegmenter's own part",
+            fontsize=8.5, color=TEXT2, ha="left", va="bottom")
+    ax.set_xlim(-0.4, len(ex) + 1.9)
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+    ax.grid(axis="y", color=GRID, lw=0.6, zorder=0)
+    ax.tick_params(axis="y", colors=TEXT2, labelsize=9)
+
+    bx = fig.add_subplot(gs[1])
+    n = len(summ)
+    ys = np.arange(n)[::-1]
+    for y, (_, r) in zip(ys, summ.iterrows()):
+        s = 100 * r.shared_share_of_variance
+        bx.barh(y, s, color=C_SHARED, height=0.62, zorder=2)
+        bx.barh(y, 100 - s, left=s, color=C_MXS, height=0.62, zorder=2)
+        yc = y - 0.42
+        bx.plot([100 * r.share_ci_lo, 100 * r.share_ci_hi], [yc, yc], color=TEXT, lw=1.2, zorder=3)
+        bx.plot([s], [yc], marker="|", ms=7, mew=1.5, color=TEXT, zorder=3)
+        bx.text(2, y, f"{s:.0f} %", va="center", ha="left", fontsize=9, color="white", fontweight="bold", zorder=4)
+        bx.text(98, y, f"{100 - s:.0f} %", va="center", ha="right", fontsize=9, color="white", fontweight="bold",
+                zorder=4)
+    names = [f"{t} (k={k})" for t, k in zip(summ.display_name, summ.k_methods)]
+    bx.set_yticks(ys, names, fontsize=9.5, color=TEXT)
+    for lab, key in zip(bx.get_yticklabels(), summ.structure):
+        if key == EXAMPLE:
+            lab.set_fontweight("bold")
+    bx.axvline(50, color="white", lw=1, ls=(0, (2, 2)), zorder=3)
+    bx.set_xlim(0, 100)
+    bx.set_ylim(-0.8, n - 0.25)
+    bx.set_xlabel("Share of the session-to-session variance, %\n(black line: 95 % bootstrap interval)",
+                  fontsize=9.5, color=TEXT)
+    bx.set_title("b  Whose change is it?", loc="left", fontsize=11, color=TEXT, fontweight="bold", pad=22)
+    bx.text(0, n - 0.3, "the scan (shared by all segmenters)", color=C_SHARED, fontsize=9, ha="left", va="bottom")
+    bx.text(100, n - 0.3, "the segmenter", color=C_MXS, fontsize=9, ha="right", va="bottom")
+    for s in ("top", "right", "left"):
+        bx.spines[s].set_visible(False)
+    bx.tick_params(axis="y", length=0)
+    bx.tick_params(axis="x", colors=TEXT2, labelsize=9)
+    fig.subplots_adjust(left=0.06, right=0.97, top=0.86, bottom=0.21)
+    fig.savefig(path, dpi=200)
+    plt.close(fig)
+
+
+def main(per_session: str, plotted: str, manifest: str, out: str, seed: str, n_boot: str) -> None:
     out = Path(out)
     if any((out / f).exists() for f in OUT_FILES):
         raise SystemExit(f"refusing to overwrite outputs in {out}")
@@ -154,18 +248,23 @@ def main(per_session: str, plotted: str, out: str, seed: str, n_boot: str) -> No
     ps = pd.read_csv(per_session, sep="\t")
     pv = pd.read_csv(plotted, sep="\t")
     summ = summarise(ps, pv, int(seed), int(n_boot))
-    summ.to_csv(out / OUT_FILES[1], sep="\t", index=False, float_format="%.4f")
-    figure(summ, out / OUT_FILES[0])
-    (out / OUT_FILES[2]).write_text(json.dumps(
-        {"per_session": Path(per_session).name, "plotted_values": Path(plotted).name, "seed": int(seed),
+    ex = example_table(ps, pv, EXAMPLE)
+    labels = session_labels(manifest, list(ex.index))
+    summ.to_csv(out / OUT_FILES[2], sep="\t", index=False, float_format="%.4f")
+    ex.to_csv(out / OUT_FILES[3], sep="\t", float_format="%.4f")
+    figure_a(summ, ex, labels, out / OUT_FILES[0])
+    figure(summ, out / OUT_FILES[1])
+    (out / OUT_FILES[4]).write_text(json.dumps(
+        {"per_session": Path(per_session).name, "plotted_values": Path(plotted).name,
+         "manifest": Path(manifest).name, "example_structure": EXAMPLE, "seed": int(seed),
          "n_boot": int(n_boot), "estimator": "two-way decomposition of 100*ln(ml), reference methods, "
          "complete sessions; shared var = var(row means) - s2e/k"}, indent=2))
-    print(summ[["structure", "n_sessions", "k_methods", "shared_sd_pct", "mxs_sd_pct",
-                "rotation_floor_median_pct", "sens_shared_sd_pct", "sens_mxs_sd_pct"]].round(2).to_string())
+    print(summ[["structure", "n_sessions", "k_methods", "shared_sd_pct", "mxs_sd_pct", "shared_share_of_variance",
+                "share_ci_lo", "share_ci_hi"]].round(2).to_string())
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 6:
+    if len(sys.argv) != 7:
         print(__doc__, file=sys.stderr)
         sys.exit(2)
     main(*sys.argv[1:])
