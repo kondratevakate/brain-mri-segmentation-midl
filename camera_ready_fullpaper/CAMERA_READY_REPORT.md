@@ -33,7 +33,7 @@ Static compliance already addressed:
 ## Remaining Blockers
 
 - No LaTeX toolchain (`pdflatex`, `bibtex`, `latexmk`) is available in the current shell environment, so compilation, page-count validation, and PDF visual QA could not be completed here.
-- The signed PMLR copyright form has not been produced in this repository. The unsigned template exists locally as `C:\Users\kondr\Downloads\pmlr-license-agreement.pdf`.
+- The signed PMLR copyright form has not been produced in this repository. The unsigned template exists locally (`pmlr-license-agreement.pdf`, outside the repository).
 
 ## Next Required Actions
 

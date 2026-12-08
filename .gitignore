@@ -1,2 +1,8 @@
 slides/
 handoff_reprocess_3_brains.md
+
+# Python bytecode
+__pycache__/
+
+# Local session handoff notes (kept untracked by decision 2026-12-07)
+docs/HANDOFF_*.md

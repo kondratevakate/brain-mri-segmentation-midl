@@ -34,6 +34,63 @@ SCORE_NAME = {1: "good", 2: "medium", 3: "bad"}
 SCORE_COL = {1: "#2a9d8f", 2: "#e9c46a", 3: "#e76f51"}
 
 
+def make_figure(d):
+    """Two panels: size of the change per measure, and cortex against skull cap with independent axes."""
+    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(18, 7.5), gridspec_kw={"width_ratios": [1.5, 1]})
+    rng = np.random.default_rng(0)
+    floor = 0.01  # values below are drawn at the floor of the log axis
+    for xi, (col, label) in enumerate(MEASURES.items()):
+        y = np.maximum(d[col].abs().to_numpy(), floor)
+        ax.scatter(xi + rng.uniform(-0.25, 0.25, len(y)), y, s=9, alpha=0.7,
+                   c=[SCORE_COL[s] for s in d.radiologist_score], edgecolors="none")
+        ax.boxplot(y, positions=[xi], widths=0.6, showfliers=False, medianprops={"color": "black"})
+        ax.text(xi, 130, f"median {np.median(d[col].abs()):.2f}%\n95th pct {np.percentile(d[col].abs(), 95):.1f}%",
+                ha="center", fontsize=10)
+    ax.set_yscale("log")
+    ax.set_ylim(floor, 400)
+    ax.set_yticks([0.01, 0.1, 1, 10, 100])
+    ax.set_yticklabels(["0.01", "0.1", "1", "10", "100"])
+    ax.set_xticks(range(len(MEASURES)))
+    ax.set_xticklabels(MEASURES.values())
+    ax.set_ylabel("absolute change vs the same person's still scan, % (log scale)")
+    ax.set_title(f"Size of the change, all {len(d)} motion scans of {d.sid.str.split('_acq-').str[0].nunique()} people")
+    ok, bad = d[~d.visibly_broken], d[d.visibly_broken]
+    ax2.scatter(ok.skull_cap_scale_volume_pct, ok.cortex_pct, s=34, alpha=0.8,
+                c=[SCORE_COL[s] for s in ok.radiologist_score], edgecolors="none")
+    ax2.scatter(bad.skull_cap_scale_volume_pct, bad.cortex_pct, marker="x", c="black", s=60)
+    # the two axes have their own ranges: the skull cap spans about 1 %, the cortex tens of percent
+    xlim = 1.1 * d.skull_cap_scale_volume_pct.abs().max()
+    ylim = 1.15 * d.cortex_pct.abs().max()
+    ax2.set_xlim(-xlim, xlim)
+    ax2.set_yscale("symlog", linthresh=5)
+    ax2.set_ylim(-ylim, ylim)
+    yt = [-50, -20, -10, -5, -2.5, 0, 2.5, 5, 10, 20, 50]
+    ax2.set_yticks(yt)
+    ax2.set_yticklabels([f"{v:g}" for v in yt])
+    ax2.axhline(0, color="grey", lw=0.6)
+    ax2.axvline(0, color="grey", lw=0.6)
+    ax2.set_xlabel("skull cap change, % of volume (own axis range)", fontsize=12)
+    ax2.set_ylabel("cortex volume change, % (linear within 5 %, log beyond)", fontsize=12)
+    ax2.set_title("Cortex against skull cap, one marker = one motion scan", fontsize=13)
+    ax2.tick_params(labelsize=11)
+    rho_abs = stats.spearmanr(d.skull_cap_scale_volume_pct.abs(), d.cortex_pct.abs()).statistic
+    rho_signed = stats.spearmanr(d.skull_cap_scale_volume_pct, d.cortex_pct).statistic
+    ax2.text(0.02, 0.98, f"Spearman rho = {rho_abs:.2f} (absolute changes)\n"
+             f"rho = {rho_signed:.2f} (signed changes), n = {len(d)}", transform=ax2.transAxes,
+             va="top", fontsize=12, bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.85})
+    handles = [plt.Line2D([], [], marker="o", ls="", ms=9, color=SCORE_COL[s], label=f"radiologist score: {SCORE_NAME[s]}")
+               for s in (1, 2, 3)]
+    handles.append(plt.Line2D([], [], marker="x", ls="", ms=9, color="black",
+                              label="segmentation visibly broken (right panel)"))
+    fig.legend(handles=handles, loc="lower center", ncol=4, fontsize=12, frameon=False)
+    ax.tick_params(labelsize=11)
+    ax.yaxis.label.set_size(12)
+    fig.suptitle("MR-ART: under head motion the skull cap measure changes little, the segmented volumes change more",
+                 fontsize=14)
+    fig.tight_layout(rect=(0, 0.06, 1, 0.96))
+    return fig
+
+
 def main(run_dir, failures_tsv, out_dir):
     run_dir, out_dir = Path(run_dir), Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=False)
@@ -68,45 +125,7 @@ def main(run_dir, failures_tsv, out_dir):
                          "median_pct": r.statistic, "wilcoxon_p_vs_zero": r.pvalue})
     pd.DataFrame(rows).to_csv(out_dir / "bone_stats.tsv", sep="\t", index=False, float_format="%.4g")
 
-    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(17, 6.5), gridspec_kw={"width_ratios": [1.5, 1]})
-    rng = np.random.default_rng(0)
-    floor = 0.01  # values below are drawn at the floor of the log axis
-    for xi, (col, label) in enumerate(MEASURES.items()):
-        y = np.maximum(d[col].abs().to_numpy(), floor)
-        ax.scatter(xi + rng.uniform(-0.25, 0.25, len(y)), y, s=9, alpha=0.7,
-                   c=[SCORE_COL[s] for s in d.radiologist_score], edgecolors="none")
-        ax.boxplot(y, positions=[xi], widths=0.6, showfliers=False, medianprops={"color": "black"})
-        ax.text(xi, 130, f"median {np.median(d[col].abs()):.2f}%\n95th pct {np.percentile(d[col].abs(), 95):.1f}%",
-                ha="center", fontsize=9)
-    ax.set_yscale("log")
-    ax.set_ylim(floor, 400)
-    ax.set_yticks([0.01, 0.1, 1, 10, 100])
-    ax.set_yticklabels(["0.01", "0.1", "1", "10", "100"])
-    ax.set_xticks(range(len(MEASURES)))
-    ax.set_xticklabels(MEASURES.values())
-    ax.set_ylabel("absolute change vs the same person's still scan, % (log scale)")
-    ax.set_title(f"Size of the change, all {len(d)} motion scans of {d.sid.str.split('_acq-').str[0].nunique()} people")
-    handles = [plt.Line2D([], [], marker="o", ls="", color=SCORE_COL[s], label=f"radiologist: {SCORE_NAME[s]}") for s in (1, 2, 3)]
-    ax.legend(handles=handles, loc="lower right", fontsize=9)
-
-    ok, bad = d[~d.visibly_broken], d[d.visibly_broken]
-    ax2.scatter(ok.skull_cap_scale_volume_pct, ok.cortex_pct, s=12, alpha=0.75,
-                c=[SCORE_COL[s] for s in ok.radiologist_score], edgecolors="none")
-    ax2.scatter(bad.skull_cap_scale_volume_pct, bad.cortex_pct, marker="x", c="black", s=28,
-                label="segmentation visibly broken (visual QC)")
-    lim = 1.05 * d.cortex_pct.abs().max()
-    ax2.plot([-lim, lim], [-lim, lim], color="grey", lw=0.8, ls="--", label="equal change")
-    ax2.axhline(0, color="grey", lw=0.6)
-    ax2.axvline(0, color="grey", lw=0.6)
-    ax2.set_xlim(-lim, lim)
-    ax2.set_ylim(-lim, lim)
-    ax2.set_xlabel("skull cap change, % of volume (same axis range as cortex)")
-    ax2.set_ylabel("cortex volume change, %")
-    ax2.set_title("Cortex change against skull cap change, one dot = one motion scan")
-    ax2.legend(loc="lower right", fontsize=9)
-    fig.suptitle("MR-ART: the skull cap of a person stays the same size on motion scans, the segmented brain does not", fontsize=13)
-    fig.tight_layout(rect=(0, 0, 1, 0.96))
-    fig.savefig(out_dir / "fig_bone_vs_segmentation.png", dpi=110)
+    make_figure(d).savefig(out_dir / "fig_bone_vs_segmentation.png", dpi=110)
     print(f"pairs {len(d)}, visibly broken matched {int(d.visibly_broken.sum())}")
 
 

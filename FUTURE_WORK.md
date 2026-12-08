@@ -651,3 +651,20 @@ transfers regardless of the input modality.
 *Pilot data collected on n=1 (self), 3 scanners (GE 3T 2018, Siemens 1.5T 2022,
 Philips 1.5T 2024), SynthSeg robust, FreeSurfer 8.0.0. Scripts in the tutorial repo
 `your-brain-mri-visualization` (`pipeline/` + `scripts/`).*
+
+---
+
+## Follow-up paper: correcting the scanner offset without removing biology (moved out of the extension, Kate 2026-12-06)
+
+The error-budget extension measures the error sources (RQ1-RQ5). Which correction brings the scanner offset below the clinical target is a separate paper (Kate: "that is another paper already"). Candidates, none run:
+
+- Travelling-subject offset per scanner, evaluated on held-out people (leave-one-subject-out) and held-out time. Maikusa 2021 (doi:10.1002/hbm.25615) evaluated in-sample; Tian 2022 (doi:10.1016/j.neuroimage.2022.119297) held out sites only in the method comparison, on gray-matter maps. Check 2023-26 literature before calling this new.
+- ComBat and longitudinal ComBat; N4 plus intensity normalization; HACA3 / SynthSR (old H6).
+- Contrast-aware correction (local hippocampus / white matter ratio), only if the contrast association survives the zero-intensity fix found on ON-Harmony 2026-12-06.
+- Biology kept (old H7): SIMON age slope, identity ladder, injected 2 % and 5 % hippocampal atrophy still detected, skull scale unchanged. Meeting the target while failing these = over-harmonization.
+- Target from PREREGISTRATION 4a: within-person change SD <= 1.2 % (MDC95) or <= 0.84 %; single-scan bias <= 0.6 %.
+
+Other directions raised in the same sessions, not started:
+- Subtle-contrast tasks (MRI-negative epilepsy, tumour pseudoprogression): the same error-budget template on intensity and contrast measures, needs FLAIR / contrast-enhanced data with repeats.
+- Vessels from angiography (TOF-MRA, CTA) instead of T1 labels.
+- ADNI phantom scans (`XXX_P_YYYY`) as an independent geometric truth: not visible at GUEST access (2026-12-04); question sent to ADNI by Kate.
