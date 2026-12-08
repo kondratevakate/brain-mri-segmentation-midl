@@ -1,33 +1,54 @@
-# Benchmarking Brain Tissue Segmentation Across MRI Scanners
+# How much of a brain volume change is the scanner?
 
-How much can an MRI-derived anatomical measurement change when the scanner or the segmentation pipeline changes, even if the person being scanned stays the same?
+Software can turn a brain MRI scan into volumes of brain structures. These numbers also change when nothing in the brain has changed: on another scanner, with another protocol, or when the person moves. This repository holds two studies of that problem.
 
-This repository contains the manuscript source and figures for a brain MRI reproducibility study. It is the entry point for understanding the benchmark; the analysis code is in the [companion repository](https://github.com/kondratevakate/brain-mri-segmentation).
+| | MIDL 2026 | MIDL 2027 |
+|---|---|---|
+| Question | How reproducible are segmentation pipelines across scanners? | How large is each source of error, and do the parts add up on new data? |
+| Status | [Published](https://proceedings.mlr.press/v315/kondrateva26a.html) | Draft in progress; results so far are exploratory |
+| Paper source | [`midl26_18.tex`](midl26_18.tex), `midl26_18.bib` | [`midl2027/midl27.tex`](midl2027/midl27.tex), `midl2027/extension.bib` |
 
-- [Manuscript source](midl-fullpaper.tex): study design, comparison across scanners and pipelines, and interpretation of measurement variability.
-- [Example figure](images/srpbs_sub-01_pipelines_hippo_amyg.png): hippocampus and amygdala measurements for one SRPBS participant across scanners and segmentation pipelines. This is an illustrative case, not a population estimate.
-- [Related public PhD dissertation](https://cris.maastrichtuniversity.nl/en/publications/towards-robust-3d-deep-networks-for-brain-mri-analysis/): broader context on robustness in brain MRI analysis.
+## What is where
 
-![Hippocampus and amygdala measurements across scanners and pipelines for one SRPBS participant](images/srpbs_sub-01_pipelines_hippo_amyg.png)
+| Path | Content |
+|---|---|
+| `midl2027/` | MIDL 2027 paper and its figures |
+| `analysis/` | Analysis scripts for the MIDL 2027 paper ([notes on the skull measure](analysis/README.md)) |
+| `tests/` | Tests of the analysis code on synthetic data |
+| [`docs/PREREGISTRATION_extension.md`](docs/PREREGISTRATION_extension.md) | Research questions, measures and decision rules of the MIDL 2027 study (draft) |
+| `midl26_18.tex`, `midl26_18.bib`, `images/` | MIDL 2026 paper; the tag `midl2026-camera-ready` marks the camera-ready state |
+| `camera_ready_fullpaper/` | MIDL 2026 camera-ready package |
+| `midl.cls`, `midl-fullpaper.tex`, `midl-shortpaper.tex`, `hacks/` | MIDL LaTeX template files and earlier manuscript variants |
+| `NEXT_STEPS.md`, `FUTURE_WORK.md` | Notes written after the MIDL 2026 acceptance |
 
-The benchmark is for research. Consult the companion repository and dataset providers for access requirements; this repository does not grant rights to third-party data.
+## Data
 
-## LaTeX template and build notes
+No imaging data is included, and this repository grants no rights to third-party data. Get each dataset from its provider and follow its terms.
 
-LaTeX template for the [MIDL Conference](http://midl.io), using the JMLR / PMLR style.
+| Dataset | Access |
+|---|---|
+| MR-ART (`ds004173`), ON-Harmony, MyConnectome, Maclaren test-retest, Traveling Human Phantom | OpenNeuro, CC0 |
+| M4Raw | Zenodo, CC BY 4.0 |
+| SIMON | International Neuroimaging Data-Sharing Initiative, CC BY-SA 4.0 |
+| SRPBS traveling subjects | Agreement with the provider (ATR); no redistribution |
+| ADNI | ADNI Data Use Agreement; no redistribution. Planned, no results yet |
 
-### Usage
+## Run
 
-See the [JMLR template documentation](http://mirrors.ctan.org/macros/latex/contrib/jmlr/jmlr.pdf).
+Tests (Python 3.11, numpy, scipy, pandas, matplotlib, nibabel, SimpleITK, pytest):
 
-- `midl-fullpaper.tex` is intended for full paper submissions.
-- `midl-shortpaper.tex` is intended for short paper submissions.
+```
+python -m pytest -q tests
+```
 
-### Template license
+MIDL 2027 paper, from the repository root:
+
+```
+latexmk -pdf midl2027/midl27.tex
+```
+
+The analysis scripts take their inputs as required arguments. The code of the MIDL 2026 paper is linked from that paper: [brain-mri-segmentation](https://github.com/kondratevakate/brain-mri-segmentation).
+
+## Template license
 
 The LaTeX template material is subject to the [LaTeX Project Public License](http://www.ctan.org/license/lppl1.3).
-
-### Related software
-
-- https://ctan.org/tex-archive/macros/latex/contrib/jmlr
-- http://www.dickimaw-books.com/software/makejmlrbookgui/
