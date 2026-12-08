@@ -5,6 +5,7 @@ Usage (all arguments required):
                                          <simon_manifest.csv> <out_dir> <seed> <n_boot>
   v3c: python -I fig2_decomposition_v3.py v3c <fig2_v2_per_session.tsv> <fig2_v2_plotted_values.tsv>
                                          <simon_manifest.csv> <volumes_long.tsv> <out_dir> <seed> <n_boot>
+  v3c-paper: same arguments as v3c; same numbers and TSVs, print-size figure (6.3 x 3.0 in, PNG + PDF).
 
 v3c layout (Kate, 2026-12-08): panel a shows the hippocampus (the paper's anchor structure, Figure 1) as
 distributions per session: a wide grey box of the reference segmenters' volumes, each centred on its own
@@ -34,6 +35,7 @@ import sys
 from pathlib import Path
 
 import matplotlib
+import matplotlib.ticker
 import numpy as np
 import pandas as pd
 
@@ -390,10 +392,119 @@ def figure_v3c(summ: pd.DataFrame, ex: pd.DataFrame, tta_s: pd.DataFrame, labels
     plt.close(fig)
 
 
+# ---- print-size layout (mode v3c-paper, 2026-12-08): 6.3 x 3.0 in, DejaVu Sans, >= 7 pt -------------------
+# Same numbers as v3c; one legend replaces the explanatory text blocks inside panel a and the coloured headers
+# of panel b. Colours shared with Figure 1 (budget_main_figure_v2.py): scanner/scan = Figure 1 scanner orange,
+# image rotation = Figure 1 rotation pale blue; the segmenter-dependent part = violet (also in Figure 3).
+P_SCAN, P_SEG, P_ROT, P_ROT_EDGE = "#f47230", "#6a4ce2", "#a9cdf2", "#257de0"
+P_BOX, P_BOX_EDGE, P_DOT = "#ececec", "#b3b3b3", "#8c8c8c"
+PAPER_W, PAPER_H = 6.3, 3.0
+PAPER_RC = {"font.family": "DejaVu Sans", "font.size": 7, "axes.edgecolor": TEXT2, "axes.linewidth": 0.5,
+            "xtick.color": TEXT2, "ytick.color": TEXT2, "xtick.labelsize": 7, "ytick.labelsize": 7,
+            "xtick.major.size": 2.0, "ytick.major.size": 2.0, "xtick.major.width": 0.5,
+            "ytick.major.width": 0.5, "xtick.major.pad": 1.5, "ytick.major.pad": 1.5, "axes.labelsize": 8,
+            "axes.labelcolor": TEXT, "text.color": TEXT}
+
+
+def _fig_ax(fig, x0, y0, x1, y1):
+    """Axes from figure inches (left, bottom, right, top)."""
+    return fig.add_axes([x0 / PAPER_W, y0 / PAPER_H, (x1 - x0) / PAPER_W, (y1 - y0) / PAPER_H])
+
+
+def figure_v3c_paper(summ: pd.DataFrame, ex: pd.DataFrame, tta_s: pd.DataFrame, labels: list, example: str,
+                     path: Path) -> None:
+    """v3c at print size: a = per-session boxes of the segmenters, the all-segmenter mean and the test-time
+    spread; b = share of the session variance per structure. Saves PNG (300 dpi) and PDF next to it."""
+    from matplotlib.patches import Patch, Rectangle  # noqa: PLC0415
+
+    with plt.rc_context(PAPER_RC):
+        fig = plt.figure(figsize=(PAPER_W, PAPER_H), dpi=300)
+        ax = _fig_ax(fig, 0.58, 0.84, 3.12, 2.42)
+        meths = [c for c in ex.columns if c != "all_methods_mean"]
+        x = np.arange(len(ex))
+        jit = np.linspace(-0.2, 0.2, len(meths))
+        for i, (ses, row) in enumerate(ex.iterrows()):
+            v = row[meths].to_numpy(float)
+            b = box_stats(v)
+            ax.plot([i, i], [b["min"], b["max"]], color=P_BOX_EDGE, lw=0.8, zorder=1, solid_capstyle="butt")
+            ax.add_patch(Rectangle((i - 0.3, b["q1"]), 0.6, b["q3"] - b["q1"], fc=P_BOX, ec=P_BOX_EDGE, lw=0.5,
+                                   zorder=1))
+            ax.scatter(i + jit, np.sort(v), s=3.5, color=P_DOT, zorder=2, lw=0)
+            t = tta_s.loc[ses]
+            m = row["all_methods_mean"]
+            ax.plot([i - 0.3, i + 0.3], [m, m], color=P_SCAN, lw=2.0, zorder=3, solid_capstyle="butt")
+            ax.plot([i, i], [m + t["min"], m + t["max"]], color=P_ROT_EDGE, lw=0.7, zorder=5)
+            ax.add_patch(Rectangle((i - 0.09, m + t["q1"]), 0.18, t["q3"] - t["q1"], fc=P_ROT, ec=P_ROT_EDGE,
+                                   lw=0.5, zorder=6))
+        ax.plot(x, ex["all_methods_mean"], color=P_SCAN, lw=0.9, zorder=2)
+        ax.axhline(0, color=TEXT2, lw=0.5, zorder=0)
+        ax.set_xticks(x, labels, rotation=40, ha="right", rotation_mode="anchor", color=TEXT)
+        ax.set_xlim(-0.6, len(ex) - 0.4)
+        ax.set_ylabel("Volume vs the segmenter's\nown mean, %", labelpad=2, linespacing=1.1)
+        ax.yaxis.set_major_locator(matplotlib.ticker.MultipleLocator(2.5))
+        ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}".replace("-", "−")))
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
+        ax.grid(axis="y", color=GRID, lw=0.5, zorder=0)
+        ttl = summ.set_index("structure").loc[example]
+        fig.text(0.04 / PAPER_W, 2.54 / PAPER_H, "a", fontsize=9, fontweight="bold", va="baseline")
+        fig.text(0.17 / PAPER_W, 2.54 / PAPER_H, f"{ttl.display_name} (left + right): {len(meths)} segmenters, "
+                 f"{len(ex)} scans", fontsize=8, va="baseline")
+
+        bx = _fig_ax(fig, 4.58, 0.40, 6.14, 2.42)
+        n = len(summ)
+        ys = np.arange(n)[::-1]
+        gap = 0.7  # % units: white gap between the two parts of a bar
+        for y, (_, r) in zip(ys, summ.iterrows()):
+            s = 100 * r.shared_share_of_variance
+            bx.barh(y, s, color=P_SCAN, height=0.6, zorder=2, lw=0)
+            bx.barh(y, 100 - s - gap, left=s + gap, color=P_SEG, height=0.6, zorder=2, lw=0)
+            yc = y - 0.43
+            bx.plot([100 * r.share_ci_lo, 100 * r.share_ci_hi], [yc, yc], color=TEXT, lw=0.7, zorder=3,
+                    solid_capstyle="butt")
+            bx.plot([s], [yc], marker="|", ms=3.5, mew=0.8, color=TEXT, zorder=3)
+            bx.text(1.5, y, f"{s:.0f}%", va="center", ha="left", fontsize=7, color=TEXT, fontweight="bold", zorder=4)
+            bx.text(98.5, y, f"{100 - s:.0f}%", va="center", ha="right", fontsize=7, color="white",
+                    fontweight="bold", zorder=4)
+        bx.set_yticks(ys, [f"{t} (k={k})" for t, k in zip(summ.display_name, summ.k_methods)], color=TEXT)
+        for lab, key in zip(bx.get_yticklabels(), summ.structure):
+            if key == example:
+                lab.set_fontweight("bold")
+        bx.set_xlim(0, 100)
+        bx.set_xticks([0, 25, 50, 75, 100])
+        bx.set_ylim(-0.75, n - 0.45)
+        bx.set_xlabel("Share of variance, %", labelpad=2)
+        for sp in ("top", "right", "left"):
+            bx.spines[sp].set_visible(False)
+        bx.tick_params(axis="y", length=0)
+        fig.text(3.30 / PAPER_W, 2.54 / PAPER_H, "b", fontsize=9, fontweight="bold", va="baseline")
+        fig.text(3.43 / PAPER_W, 2.54 / PAPER_H, "Session-to-session variance by structure", fontsize=8,
+                 va="baseline")
+        handles = [Patch(fc=P_BOX, ec=P_BOX_EDGE, lw=0.5, label="Single segmenters"),
+                   Patch(color=P_SCAN, label="Shared by all segmenters (scan)"),
+                   Patch(color=P_SEG, label="Differs between segmenters"),
+                   Patch(fc=P_ROT, ec=P_ROT_EDGE, lw=0.5, label="Test-time spread (4 rotated copies)"),
+                   plt.Line2D([], [], color=TEXT, lw=0.7, marker="|", ms=3.5, mew=0.8,
+                              label="95% bootstrap interval")]
+        fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.04 / PAPER_W, 1 - 0.03 / PAPER_H),
+                   ncol=3, frameon=False, fontsize=7, handlelength=1.2, handleheight=0.8, columnspacing=1.0,
+                   handletextpad=0.4, borderaxespad=0.0, borderpad=0.0)
+        fig.savefig(path, dpi=300)
+        fig.savefig(path.with_suffix(".pdf"))
+        plt.close(fig)
+
+
 def main_v3c(per_session: str, plotted: str, manifest: str, volumes: str, out: str, seed: str,
-             n_boot: str) -> None:
+             n_boot: str, layout: str = "v3c") -> None:
+    """layout "v3c": the original figure; "paper": the print-size figure (fig2_v3c_paper.png/.pdf,
+    run_config_v3c_paper.json). The TSVs are the same in both."""
+    if layout not in ("v3c", "paper"):
+        raise ValueError(f"layout must be 'v3c' or 'paper', got {layout!r}")
+    files = list(OUT_FILES_V3C)
+    if layout == "paper":
+        files[0], files[5] = "fig2_v3c_paper.png", "run_config_v3c_paper.json"
     out = Path(out)
-    if any((out / f).exists() for f in OUT_FILES_V3C):
+    if any((out / f).exists() for f in files):
         raise SystemExit(f"refusing to overwrite outputs in {out}")
     ps = pd.read_csv(per_session, sep="\t")
     pv = pd.read_csv(plotted, sep="\t")
@@ -417,15 +528,18 @@ def main_v3c(per_session: str, plotted: str, manifest: str, volumes: str, out: s
         exs[f"segmenters_{k}"] = [box_stats(r[meths].to_numpy(float))[k] for _, r in ex.iterrows()]
     exs["label"] = labels
     out.mkdir(parents=True, exist_ok=True)
-    summ.to_csv(out / OUT_FILES_V3C[1], sep="\t", index=False, float_format="%.4f")
-    exs.to_csv(out / OUT_FILES_V3C[2], sep="\t", float_format="%.4f")
-    tta.to_csv(out / OUT_FILES_V3C[3], sep="\t", index=False, float_format="%.4f")
-    tta_s.to_csv(out / OUT_FILES_V3C[4], sep="\t", index_label="session", float_format="%.4f")
-    figure_v3c(summ, ex, tta_s, labels, len(tta_methods), EXAMPLE_V3C, out / OUT_FILES_V3C[0])
-    (out / OUT_FILES_V3C[5]).write_text(json.dumps(
+    summ.to_csv(out / files[1], sep="\t", index=False, float_format="%.4f")
+    exs.to_csv(out / files[2], sep="\t", float_format="%.4f")
+    tta.to_csv(out / files[3], sep="\t", index=False, float_format="%.4f")
+    tta_s.to_csv(out / files[4], sep="\t", index_label="session", float_format="%.4f")
+    if layout == "paper":
+        figure_v3c_paper(summ, ex, tta_s, labels, EXAMPLE_V3C, out / files[0])
+    else:
+        figure_v3c(summ, ex, tta_s, labels, len(tta_methods), EXAMPLE_V3C, out / files[0])
+    (out / files[5]).write_text(json.dumps(
         {"per_session": Path(per_session).name, "plotted_values": Path(plotted).name,
          "manifest": Path(manifest).name, "volumes_long": Path(volumes).name, "example_structure": EXAMPLE_V3C,
-         "seed": int(seed), "n_boot": int(n_boot), "tta_copies": list(TTA_COPIES),
+         "seed": int(seed), "n_boot": int(n_boot), "layout": layout, "tta_copies": list(TTA_COPIES),
          "tta_rotation_deg": [0, 1, 3, 5], "tta_methods": tta_methods,
          "panel_a_methods": meths, "estimator": "two-way decomposition of 100*ln(ml), reference methods, "
          "complete sessions; shared var = var(row means) - s2e/k; TTA = deviation of each copy's 100*ln(ml) "
@@ -435,8 +549,8 @@ def main_v3c(per_session: str, plotted: str, manifest: str, volumes: str, out: s
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 9 and sys.argv[1] == "v3c":
-        main_v3c(*sys.argv[2:])
+    if len(sys.argv) == 9 and sys.argv[1] in ("v3c", "v3c-paper"):
+        main_v3c(*sys.argv[2:], layout="paper" if sys.argv[1] == "v3c-paper" else "v3c")
         sys.exit(0)
     if len(sys.argv) != 7:
         print(__doc__, file=sys.stderr)

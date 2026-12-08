@@ -88,9 +88,9 @@ GROUPS = [
 HEADER_H = 0.6
 
 
-def _layout():
+def _layout(groups=GROUPS):
     rows, ys, heads, y = [], [], [], -0.5
-    for title, members in GROUPS:
+    for title, members in groups:
         heads.append((title, y + HEADER_H / 2 + 0.05))
         y += HEADER_H
         for m in members:
@@ -212,67 +212,83 @@ def sub_bars(rot: dict, rnd: dict) -> dict:
     return out
 
 
-def draw_column(ax, col, parts, sub, xlim):
-    """Draw one column; return the text artists whose right edge must fit inside xlim."""
+# Style of the original 24 x 14 in layout; PAPER_STYLE (below) is the print-size layout of --layout paper.
+FULL_STYLE = dict(fs=12, bar_h=BAR_H, sub_h=SUB_H, part_min=1.3, inside_min=INSIDE_MIN, ml=True, notes=True,
+                  pad=0.15, part_pad=0.12, gap=0.04, tick_step=2, grid_lw=0.8, title_fn=None)
+
+
+def draw_column(ax, col, parts, sub, xlim, lay=None, st=None):
+    """Draw one column; return the text artists whose right edge must fit inside xlim.
+
+    lay = (rows, row_y, y_max) of the row layout (default: all GROUPS); st = style dict (default FULL_STYLE)."""
+    rows, row_y, y_max = lay or (ROWS, ROW_Y, Y_MAX)
+    st = st or FULL_STYLE
+    fs = st["fs"]
     ax.set_xlim(0, xlim)
-    ax.set_ylim(Y_MAX, -0.5)
+    ax.set_ylim(y_max, -0.5)
     fit = []
-    for r, (key, _, _) in zip(ROW_Y, ROWS):
+    for r, (key, _, _) in zip(row_y, rows):
         p = parts.get((key, col))
         if not p:
             if key not in ("maclaren", "thp"):
-                ax.text(0.05, r - 0.1, "n.m.", va="center", ha="left", color=TEXT2, fontsize=12, style="italic")
+                ax.text(0.05, r - 0.1, "n.m.", va="center", ha="left", color=TEXT2, fontsize=fs, style="italic")
             continue
         sb = sub.get((key, col))
         yc = r - 0.17 if sb else r - 0.1  # the total's line; a sub-bar row keeps its second line for the sub-bar
         var = sum(v * v for v in p.values())
         tot = np.sqrt(var)
         x = 0.0
+        bar_h, pad = st["bar_h"], st["pad"]
         for s in STACK:
             if s not in p:
                 continue
             w = p[s] ** 2 / var * tot
-            gap = 0.04 if x > 0 else 0.0
-            ax.add_patch(Rectangle((x + gap, yc - BAR_H / 2), max(w - gap, 0.0), BAR_H, color=SRC[s][1], lw=0))
-            if len(p) > 1 and w >= 1.3:  # part values only in stacked bars; one part = the total label
-                ax.text(x + gap + 0.12, yc, f"{p[s]:.1f}", va="center", ha="left", color=SRC[s][2], fontsize=12,
-                        fontweight="bold")
+            gap = st["gap"] if x > 0 else 0.0
+            ax.add_patch(Rectangle((x + gap, yc - bar_h / 2), max(w - gap, 0.0), bar_h, color=SRC[s][1], lw=0))
+            if len(p) > 1 and w >= st["part_min"]:  # part values only in stacked bars; one part = the total label
+                ax.text(x + gap + st["part_pad"], yc, f"{p[s]:.1f}", va="center", ha="left", color=SRC[s][2],
+                        fontsize=fs, fontweight="bold")
             x += w
-        ml = fmt_ml(tot, col) if col in ML else None
-        if len(p) == 1 and tot >= INSIDE_MIN:  # long single-part bar: total and ml inside its right end
-            anchor = ax.text(tot - 0.2, yc, ml or "", va="center", ha="right", color=TEXT, fontsize=12)
-            ax.annotate(fmt_pct(tot), xy=(0, 0.5), xycoords=anchor, xytext=(-7, 0), textcoords="offset points",
-                        va="center", ha="right", color=TEXT, fontsize=12, fontweight="bold")
+        ml = fmt_ml(tot, col) if (col in ML and st["ml"]) else None
+        if len(p) == 1 and tot >= st["inside_min"]:  # long single-part bar: total (and ml) inside its right end
+            anchor = ax.text(tot - 0.2, yc, ml or "", va="center", ha="right", color=TEXT, fontsize=fs)
+            ax.annotate(fmt_pct(tot), xy=(0, 0.5), xycoords=anchor, xytext=(-7 if ml else 0, 0),
+                        textcoords="offset points", va="center", ha="right", color=TEXT, fontsize=fs,
+                        fontweight="bold")
         else:
-            t = ax.text(x + 0.15, yc, fmt_pct(tot), va="center", ha="left", color=TEXT, fontsize=12,
+            t = ax.text(x + pad, yc, fmt_pct(tot), va="center", ha="left", color=TEXT, fontsize=fs,
                         fontweight="bold")
             fit.append(t)
             if ml:
                 fit.append(ax.annotate(ml, xy=(1, 0.5), xycoords=t, xytext=(7, 0), textcoords="offset points",
-                                       va="center", ha="left", color=TEXT2, fontsize=12))
+                                       va="center", ha="left", color=TEXT2, fontsize=fs))
         if sb:
             kind, v = sb
             ys = r + 0.25
+            sub_h = st["sub_h"]
             if kind == "rotation":
-                ax.add_patch(Rectangle((0, ys - SUB_H / 2), v, SUB_H, color=ROT_COL, lw=0))
+                ax.add_patch(Rectangle((0, ys - sub_h / 2), v, sub_h, color=ROT_COL, lw=0))
             else:
-                ax.add_patch(Rectangle((0, ys - SUB_H / 2), v, SUB_H, facecolor="white", edgecolor=ROUND_EDGE,
-                                       hatch=ROUND_HATCH, lw=0.9))
-            t = ax.text(v + 0.15, ys, fmt_pct(v), va="center", ha="left", color=TEXT, fontsize=12)
+                ax.add_patch(Rectangle((0, ys - sub_h / 2), v, sub_h, facecolor="white", edgecolor=ROUND_EDGE,
+                                       hatch=ROUND_HATCH, lw=0.9 * fs / 12))
+            t = ax.text(v + pad, ys, fmt_pct(v), va="center", ha="left", color=TEXT, fontsize=fs)
             fit.append(t)
-            if col == NOTE_COL:
+            if col == NOTE_COL and st["notes"]:
                 fit.append(ax.annotate(SUB_NOTE[kind], xy=(1, 0.5), xycoords=t, xytext=(7, 0),
                                        textcoords="offset points", va="center", ha="left", color=TEXT2,
-                                       fontsize=12, style="italic"))
+                                       fontsize=fs, style="italic"))
     # last tick at least 1% before the column edge, so it never runs into the next column's "0" (e.g. "40")
-    ax.set_xticks(np.arange(0, xlim - 1.0 + 1e-9, 2))
-    ax.grid(axis="x", color=GRID, lw=0.8)
+    ax.set_xticks(np.arange(0, xlim - 1.0 + 1e-9, st["tick_step"]))
+    ax.grid(axis="x", color=GRID, lw=st["grid_lw"])
     ax.set_axisbelow(True)
     for sp in ("top", "right", "left"):
         ax.spines[sp].set_visible(False)
     ax.set_yticks([])
-    title = COL_TITLE[col] + (f"\nmean {ML[col]:.3g} ml" if col in ML else "\nscale, no ml")
-    fit.append(ax.set_title(title, loc="left", fontsize=12, color=TEXT))  # the column must also fit its title
+    if st["title_fn"] is None:
+        title = COL_TITLE[col] + (f"\nmean {ML[col]:.3g} ml" if col in ML else "\nscale, no ml")
+    else:
+        title = st["title_fn"](col)
+    fit.append(ax.set_title(title, loc="left", fontsize=fs, color=TEXT))  # the column must also fit its title
     return fit
 
 
@@ -319,15 +335,22 @@ def _top_axes(fig, xlim):
     return outer, top, {c: fig.add_subplot(cols[0, i]) for i, c in enumerate(COLS)}
 
 
-def fit_xlim(parts, sub, iters=6):
+def fit_xlim(parts, sub, iters=6, layout="full"):
     """Column ranges in % units: each column is as wide as its bars and labels need, and every column keeps the
     same length per percent (width ratios = ranges). Text has a fixed size in pixels, so the ranges are found by
-    drawing, measuring the right edge of every label in data units, and repeating until they stop changing."""
+    drawing, measuring the right edge of every label in data units, and repeating until they stop changing.
+    layout "paper" measures in the print-size figure (paper_axes, PAPER_STYLE) instead of the 24 x 14 in one."""
     xlim = {c: 8.0 for c in COLS}
+    gap = PAPER_COL_GAP if layout == "paper" else COL_GAP
     for _ in range(iters):
-        fig = plt.figure(figsize=(24, 14), dpi=150)
-        _, _, axes = _top_axes(fig, xlim)
-        fits = {c: draw_column(axes[c], c, parts, sub, xlim[c]) for c in COLS}
+        if layout == "paper":
+            fig = plt.figure(figsize=(PAPER_W, PAPER_H), dpi=300)
+            axes = paper_axes(fig, xlim)
+            fits = {c: draw_column(axes[c], c, parts, sub, xlim[c], PAPER_LAY, PAPER_STYLE) for c in COLS}
+        else:
+            fig = plt.figure(figsize=(24, 14), dpi=150)
+            _, _, axes = _top_axes(fig, xlim)
+            fits = {c: draw_column(axes[c], c, parts, sub, xlim[c]) for c in COLS}
         fig.canvas.draw()
         rend = fig.canvas.get_renderer()
         new = {}
@@ -335,12 +358,126 @@ def fit_xlim(parts, sub, iters=6):
             inv = axes[c].transData.inverted()
             right = max([inv.transform((t.get_window_extent(rend).x1, 0))[0] for t in fits[c]] + [0.0])
             bars = max(np.sqrt(sum(v * v for v in p.values())) for (k, cc), p in parts.items() if cc == c)
-            new[c] = max(right, bars, 2.0) + COL_GAP
+            new[c] = max(right, bars, 2.0) + gap
         plt.close(fig)
         if all(abs(new[c] - xlim[c]) < 0.02 for c in COLS):
             break
         xlim = new
     return new
+
+
+# ---- print-size layout (--layout paper, 2026-12-08): 6.3 in text width, DejaVu Sans, >= 7 pt -------------
+# Same values() and the same drawing code as the full layout; what changes is size and what is drawn: the
+# coverage grid, the footnote lines, the in-plot sub-bar notes, the ml equivalents next to each bar and the two
+# rows without data (Maclaren, Traveling Human Phantom) are left out (that text belongs in the caption).
+PAPER_W, PAPER_H = 6.3, 4.2
+PAPER_GROUPS = GROUPS[:3]  # "Not yet in the budget" has no bars
+PAPER_LAY = _layout(PAPER_GROUPS)[0], _layout(PAPER_GROUPS)[1], _layout(PAPER_GROUPS)[3]
+PAPER_HEADS = _layout(PAPER_GROUPS)[2]
+PAPER_COL_GAP = 0.9  # % units of air after a column's widest label
+PAPER_NAME_W = 1.45  # in, dataset names left of the first column
+PAPER_RIGHT = 0.06  # in, right margin
+PAPER_ROWS_TOP, PAPER_ROWS_BOTTOM = 3.47, 1.50  # in, from the bottom of the figure
+PAPER_D_H = 1.0  # in, height of the brain strip (panel d)
+PAPER_RC = {"font.family": "DejaVu Sans", "font.size": 7, "axes.edgecolor": GRID, "axes.labelcolor": TEXT,
+            "xtick.color": TEXT2, "ytick.color": TEXT, "hatch.linewidth": 0.5, "axes.titlepad": 2.0,
+            "xtick.major.size": 2.0, "xtick.major.pad": 1.5, "xtick.major.width": 0.5, "xtick.labelsize": 7,
+            "axes.linewidth": 0.5}
+PAPER_LEGEND = {"repeat": "Same-scanner repeat", "scanner": "Scanner offset", "protocol": "Protocol (voxel size)",
+                "geometry": "Head position (post hoc)", "motion": "Head motion"}
+
+
+PAPER_SUBLABEL = {"srpbs": "9 people, 11 sites", "mrart": "125 people, worst motion"}  # shorter, to fit 7 pt
+
+
+def paper_title(col):
+    return "Skull scale\nno ml" if col == "skull" else f"{COL_TITLE[col]}\nmean {ML[col]:.3g} ml"
+
+
+PAPER_STYLE = dict(fs=7, bar_h=0.40, sub_h=0.26, part_min=2.0, inside_min=99.0, ml=False, notes=False,
+                   pad=0.12, part_pad=0.1, gap=0.06, tick_step=2, grid_lw=0.5, title_fn=paper_title)
+
+
+def paper_axes(fig, xlim):
+    """One axes per column, side by side, width proportional to its % range (same length per percent)."""
+    W, H = fig.get_size_inches()
+    x0, x1 = PAPER_NAME_W / W, 1 - PAPER_RIGHT / W
+    y0, y1 = PAPER_ROWS_BOTTOM / H, PAPER_ROWS_TOP / H
+    tot = sum(xlim[c] for c in COLS)
+    axes, x = {}, x0
+    for c in COLS:
+        w = (x1 - x0) * xlim[c] / tot
+        axes[c] = fig.add_axes([x, y0, w, y1 - y0])
+        x += w
+    return axes
+
+
+def figure_paper(out, sources, myc_skull, brain_fn=None):
+    """Print-size main figure (6.3 x 4.2 in): panels a-c (bars) and d (brain strip). Writes PNG (300 dpi), PDF
+    and figure_values_paper.tsv (same rows as figure_values_full.tsv)."""
+    src = pd.read_csv(sources, sep="\t")
+    parts, rot, rnd = values(src, myc_skull)
+    sub = sub_bars(rot, rnd)
+    with plt.rc_context(PAPER_RC):
+        xlim = fit_xlim(parts, sub, layout="paper")
+        fig = plt.figure(figsize=(PAPER_W, PAPER_H), dpi=300)
+        axes = paper_axes(fig, xlim)
+        for c in COLS:
+            draw_column(axes[c], c, parts, sub, xlim[c], PAPER_LAY, PAPER_STYLE)
+        a0 = axes["skull"]
+        rows, row_y, _ = PAPER_LAY
+        fig_x = blended_transform_factory(fig.transFigure, a0.transData)
+        for title, yh in PAPER_HEADS:
+            a0.text(0.04 / PAPER_W, yh, title, transform=fig_x, ha="left", va="center", fontsize=7, color=TEXT,
+                    style="italic")
+            for c in COLS:
+                axes[c].axhline(yh + 0.24, color=GRID, lw=0.5, zorder=0)
+        name_x = (PAPER_NAME_W - 0.06) / PAPER_W
+        for r, (key, name, subl) in zip(row_y, rows):
+            subl = PAPER_SUBLABEL.get(key, subl)
+            a0.text(name_x, r - 0.2, name, transform=fig_x, ha="right", va="center", fontsize=7, color=TEXT,
+                    fontweight="bold")
+            a0.text(name_x, r + 0.26, subl, transform=fig_x, ha="right", va="center", fontsize=7, color=TEXT2)
+        top_in = PAPER_ROWS_TOP + 0.33  # above the two-line column titles
+        for c, letter, label in (("skull", "a", "Bone"), ("cortex", "b", "Cortex"),
+                                 ("hippocampus", "c", "Deep structures")):
+            fig.text(axes[c].get_position().x0, top_in / PAPER_H, letter, fontsize=9, fontweight="bold", color=TEXT,
+                     va="baseline")
+            fig.text(axes[c].get_position().x0 + 0.13 / PAPER_W, top_in / PAPER_H, label, fontsize=8, color=TEXT,
+                     va="baseline")
+        xc = (axes["skull"].get_position().x0 + axes["thalamus"].get_position().x1) / 2
+        fig.text(xc, (PAPER_ROWS_BOTTOM - 0.19) / PAPER_H, "SD, % of structure volume (same scale in every column)",
+                 ha="center", va="top", fontsize=8, color=TEXT)
+        handles = [Patch(color=SRC[s][1], label=PAPER_LEGEND[s]) for s in STACK]
+        handles += [Patch(color=ROT_COL, label="Image rotation (not in total)"),
+                    Patch(facecolor="white", edgecolor=ROUND_EDGE, hatch=ROUND_HATCH, lw=0.5,
+                          label="Rounding (part of the repeat)"),
+                    Patch(color="none", label="n.m.  not measured")]
+        # the legend fills column by column: row 1 = repeat, scanner, protocol, head position;
+        # row 2 = motion, image rotation, rounding, n.m.
+        handles = [handles[i] for i in (0, 4, 2, 5, 3, 6, 1, 7)]
+        fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.03 / PAPER_W, 1 - 0.02 / PAPER_H), ncol=4,
+                   frameon=False, fontsize=7, handlelength=1.2, handleheight=0.8, columnspacing=1.0,
+                   labelspacing=0.3, handletextpad=0.5, borderaxespad=0.0, borderpad=0.0)
+        d_top = PAPER_D_H + 0.06
+        fig.text(0.04 / PAPER_W, d_top / PAPER_H, "d", fontsize=9, fontweight="bold", color=TEXT, va="baseline")
+        fig.text(0.17 / PAPER_W, d_top / PAPER_H, "Within-person SD by region, median over 4 datasets "
+                 "(all sources together)", fontsize=8, color=TEXT, va="baseline")
+        if brain_fn is not None:
+            axb = fig.add_axes([0.04 / PAPER_W, 0.02 / PAPER_H, 1 - 0.08 / PAPER_W, (PAPER_D_H - 0.02) / PAPER_H])
+            brain_fn(fig, axb, paper=True)
+        out.mkdir(parents=True, exist_ok=True)
+        png = out / "budget_main_figure_v2_paper.png"
+        fig.savefig(png, dpi=300)
+        fig.savefig(png.with_suffix(".pdf"))
+        plt.close(fig)
+    pd.DataFrame([dict(dataset=k, structure=c, source=s, sd_pct=v) for (k, c), p in parts.items()
+                  for s, v in p.items()] + [dict(dataset=k, structure=c, source="rotation_apart", sd_pct=v)
+                                            for (k, c), v in rot.items()]
+                 + [dict(dataset=k, structure=c, source="rounding_inside_repeat", sd_pct=v)
+                    for (k, c), v in rnd.items()]).to_csv(out / "figure_values_paper.tsv", sep="\t", index=False,
+                                                          float_format="%.3f")
+    return png
 
 
 def myc_position_footnote(raw, parts, regression_tsv):
@@ -456,6 +593,8 @@ def main():
                    help="MyConnectome skull bar: protocol split (before 2026-12-09) or position-adjusted (variant B)")
     p.add_argument("--position-regression", type=Path,
                    help="position_regression.tsv; required with --myc-skull position_adjusted")
+    p.add_argument("--layout", choices=["full", "paper"], default="full",
+                   help="full: the 24 x 14 in layout (default, unchanged); paper: 6.3 x 4.2 in print layout")
     a = p.parse_args()
     if a.myc_skull == "position_adjusted" and not a.position_regression:
         p.error("--myc-skull position_adjusted needs --position-regression")
@@ -467,8 +606,13 @@ def main():
         sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I drops the script dir
         from budget_brain_panel import make_brain_fn  # noqa: PLC0415
         brain_fn = make_brain_fn(a.region_sd, a.brain_dir, a.heat_max, a.out)
-    png = figure(a.mode, a.out, a.sources, a.myc_skull, brain_fn, a.position_regression)
-    (a.out / f"run_config_{a.mode}.json").write_text(json.dumps({k: str(v) for k, v in vars(a).items()}, indent=2))
+    if a.layout == "paper":
+        if a.mode != "full":
+            p.error("--layout paper draws the full figure; use --mode full")
+        png = figure_paper(a.out, a.sources, a.myc_skull, brain_fn)
+    else:
+        png = figure(a.mode, a.out, a.sources, a.myc_skull, brain_fn, a.position_regression)
+    (a.out / f"run_config_{a.mode}{'_paper' if a.layout == 'paper' else ''}.json").write_text(json.dumps({k: str(v) for k, v in vars(a).items()}, indent=2))
     print(png)
 
 
