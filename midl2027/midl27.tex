@@ -105,7 +105,7 @@ Appendix~\ref{app:datasets} gives which subsets enter which estimate and which f
 \toprule
 Dataset & Design & RQ\\
 \midrule
-SIMON \citep{Duchesne2019,Potvin2019} & 1 person scanned on many scanners over 17 years; 73 sessions in the release we used & 1, 2a, 2c, 4\\
+SIMON \citep{Duchesne2019SIMON,Duchesne2019,Potvin2019} & 1 person scanned on many scanners over 17 years; 73 sessions in the release we used & 1, 2a, 2c, 4\\
 SRPBS traveling subjects \citep{Tanaka2021,Yamashita2019} & 9 people at several sites; 95 unique T1-weighted scans at 11 sites & 2a\\
 ON-Harmony \citep{Warrington2025} & 20 people, 3\,T, 3 vendors, 8 scanner codes; 165 sessions & 1, 2a, 2b\\
 MyConnectome \citep{Poldrack2015} & 1 person, 20 sessions on one scanner over months & 1\\
@@ -120,7 +120,7 @@ M4Raw \citep{Lyu2023} & 30 people at 0.3\,T, three repetitions without repositio
 
 \subsection{Segmentation}
 The budget (RQ1 to RQ3) uses FastSurfer 2.5.3 in segmentation-only mode; M4Raw uses SynthSeg.
-For RQ4, nine reference segmenters were run on the same SIMON scans: FastSurfer, FreeSurfer 7.4 (cross-sectional and longitudinal \citep{Reuter2012}), FreeSurfer 8, SAMSEG \citep{Puonti2016}, SynthSeg, TigerBX 0.5.1, and two brainchop 1.1.7 models (mindmap, mindsnap).
+For RQ4, nine reference segmenters were run on the same SIMON scans: FastSurfer, FreeSurfer 7.4 (cross-sectional and longitudinal \citep{Reuter2012}), FreeSurfer 8, SAMSEG \citep{Puonti2016}, SynthSeg, TigerBX 0.5.1 \citep{Weng2023TigerBx,Wang2024TigerBx}, and two brainchop 1.1.7 models (mindmap, mindsnap) \citep{Masoud2023brainchop}.
 Labels with the same name do not always cover the same region, so a label is compared across tools only after its definition is checked (Appendix~\ref{app:datasets}).
 
 \subsection{Measures}
@@ -324,7 +324,14 @@ Under motion, the skull measure moved by a median of 0.17\%, so it can serve as 
 
 \section*{Ethics statement}
 This is a secondary analysis of existing data; no participant was recruited or scanned for it.
-Each dataset was collected under the ethics approval and informed consent described by its providers.
+Each dataset was collected under the ethics approval and consent described by its providers.
+SIMON: approved by the ethics committees of the coordinating centers (CIMA-Q, CCNA, ONDRI) or of each scanning institution; the volunteer consented to unrestricted release \citep{Duchesne2019SIMON}.
+SRPBS: written informed consent; approved by the institutional review board of each site \citep{Tanaka2021}.
+ON-Harmony: informed consent, including consent to share de-identified data; approved by the University of Nottingham FMHS Research Ethics Committee (FMHS-REC 452-0122) and the University of Oxford Medical Sciences Research Ethics Committee (R79669/RE001) \citep{Warrington2025}.
+MyConnectome: judged not to be human-subjects research by the University of Texas at Austin \citep{Poldrack2015}.
+MR-ART: written informed consent; approved by the Hungarian National Institute of Pharmacy and Nutrition (OGY\'EI/70184/2017) \citep{Narai2022}.
+M4Raw: written informed consent, including public release in anonymized form; approved by the institutional review board of Shenzhen Technology University \citep{Lyu2023}.
+\acs{THP}: informed consent under the institutional review board of each imaging site \citep{Magnotta2012}.
 The SRPBS traveling-subject data were obtained from the Advanced Telecommunications Research Institute International (ATR) for this line of work, of which this study is a continuation; they are processed locally under the provider's terms, are not redistributed, and only aggregate results are reported.
 The analyses do not attempt to identify any participant.
 
@@ -337,6 +344,9 @@ Analysis code: \url{https://github.com/kondratevakate/brain-mri-segmentation-mid
 
 \section*{Acknowledgments}
 This material is based upon work supported by the Google Cloud Research Credits program with the award GCP19980904.
+SIMON data were obtained from the International Neuroimaging Data-Sharing Initiative. The SIMON providers ask for the following acknowledgment:
+``We would like to acknowledge several organizations and projects which have contributed to the elaboration of the CDIP protocol and the acquisition of SIMON sample data, namely CIMA-Q (www.cima-q.ca); the CCNA (www.ccna-ccnv.ca); the ONDRI (ondri.ca); and courtesy scans at MR manufacturers. CIMA-Q is financed through the Fonds de recherche du Qu\'ebec -- Sant\'e / Pfizer Canada Innovation Fund (\#27239). The CCNA is financed through the Canadian Institutes for Health Research (2014-2019) with funding from several partners. The Ontario Brain Institute is financed by the Government of Ontario and the Ontario Brain Institute Foundation. Financial support was obtained from the Alzheimer's Society of Canada (\#13-32), the Canadian Institutes for Health Research (\#117121), and the Fonds de recherche du Qu\'ebec -- Sant\'e / Pfizer Canada - Pfizer-FRQS Innovation Fund (\#25262). S.D. is a Research Scholar from the Fonds de recherche du Qu\'ebec -- Sant\'e (\#30801). We also wish to thank the Cuban Neuroscience Center, specifically its Human Brain Mapping Unit, and the University of Electronic Science and Technology of China for their interest in importing the Canadian Dementia Imaging Protocol, with support from the Fonds de recherche du Qu\'ebec -- Sant\'e `Tri-national Axis on Normal and Pathological Aging' collaboration program.''
+
 An AI assistant (Claude, Anthropic) was used to write analysis code, which the authors checked, and to edit the text; the study design, analyses and results are the authors' own.
 
 \bibliography{midl2027/extension}
