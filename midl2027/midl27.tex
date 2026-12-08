@@ -84,55 +84,8 @@ RQ5 can confirm or refute the whole budget.
 \end{description}
 Methods that correct these errors are the subject of a separate study.
 
-% Main figures are placed early in the source so they float near their first mention.
-\begin{figure}[!tp]
-\centering
-\maybefig{fig1_budget.png}
-\caption{Error budget of brain structure volumes, per dataset (exploratory).
-(A to C) Each row is one dataset, each column one measure.
-Bar length is the total \acs{SD} in percent of the structure's volume: the square root of the sum of the squared \acsp{SD} of the sources measured in that dataset, which assumes independent sources.
-Each colored part is proportional to that source's share of the variance; the number in it is the source's own \acs{SD}.
-Thin bars under a total are shown for scale and are not added to it.
-Sources that were not measured are not drawn; they are not zero.
-The motion part is the \acs{SD} of the signed change, not the median absolute change of Table~\ref{tab:budget}.
-(D) Within-person \acs{SD} of each \acs{DKT} cortical region over all scans, median over four datasets.
-Appendix~\ref{app:fig1} defines every source.
-A change of scanner adds more error than a repeat scan, and strong motion gives the largest errors, while the skull measure barely moves.}
-\label{fig:budget}
-\end{figure}
 
-\begin{figure}[!tp]
-\centering
-\maybefig{fig2_segmenters.png}
-\caption{Is a change between sessions made by the scan or by the segmenter? One person (SIMON), 9 scans on different scanners between 2001 and 2018, 9 reference segmenters.
-(a) Hippocampus, left plus right.
-For each scan, gray dots are the 9 segmenters, each relative to its own mean over the scans (box: 25th to 75th percentile, line: range).
-The orange bar is their average, the part all segmenters share.
-The narrow blue box is the rotation floor of single segmenters on that scan (Section~\ref{sec:measures}), pooled over 7 segmenters.
-(b) For each structure, the share of the session-to-session variance shared by all $k$ segmenters (orange) and the share that differs between them (purple), with 95\% bootstrap intervals over sessions.
-In one person, the shared part combines the scanner and 17 years of ageing.
-For the hippocampus, segmenters disagree more than the scan moves them together, and rotating an image changes a segmenter's volume much less than switching segmenter does.}
-\label{fig:segmenters}
-\end{figure}
 
-\begin{figure}[!tp]
-\centering
-\begin{minipage}{0.85\linewidth}\maybefig{fig3_correlation.png}\end{minipage}
-\caption{Which volume errors move together, and whether one dataset predicts another (exploratory).
-Hip, hippocampus; Amy, amygdala; Tha, thalamus; Ctx, cerebral cortex; WM, white matter; Vent, lateral ventricles.
-(a) Spearman correlation between the volume errors of two structures in ON-Harmony.
-Left: deviations of repeated scans from their mean on one scanner.
-Right: deviations of each scanner's mean from the person's mean.
-Bold: the 95\% bootstrap interval over people excludes zero (no correction for multiple testing).
-(b) Observed within-person \acs{SD} across scanners against the \acs{SD} predicted from the other multi-scanner dataset plus repeat variance; bars are 95\% intervals of the prediction, the diagonal is observed equal to predicted.
-The third plot is reserved for the held-out \acs{THP}.
-(c) Variance of the error per structure.
-Gray: repeat variance on one scanner, averaged over MyConnectome, SIMON and ON-Harmony.
-Blue and orange: between-site variance on SRPBS, measured with FastSurfer and FreeSurfer 8 on the 86 sessions and 10 sites where both tools have a volume; blue is the part in the average of the two tools, orange the part in their difference.
-``Fixed offset'' is the constant difference of FreeSurfer 8 from FastSurfer, which is not part of the bars.
-Ventricle errors move against those of all other structures, and the prediction falls inside its interval in only 2 of 12 cases.}
-\label{fig:correlation}
-\end{figure}
 
 \section{Methods}
 
@@ -192,6 +145,22 @@ With 5 people at 3\,T and two vendors, the test covers RQ1 and RQ2a only: a pass
 
 \section{Results (exploratory)}
 Table~\ref{tab:budget} lists the measured error sizes; Figure~\ref{fig:budget} shows them as a budget per dataset, and Figure~\ref{fig:budget3d} shows where in the brain the largest errors sit.
+
+\begin{figure}[!htbp]
+\centering
+\maybefig{fig1_budget.png}
+\caption{Error budget of brain structure volumes, per dataset (exploratory).
+(A to C) Each row is one dataset, each column one measure.
+Bar length is the total \acs{SD} in percent of the structure's volume: the square root of the sum of the squared \acsp{SD} of the sources measured in that dataset, which assumes independent sources.
+Each colored part is proportional to that source's share of the variance; the number in it is the source's own \acs{SD}.
+Thin bars under a total are shown for scale and are not added to it.
+Sources that were not measured are not drawn; they are not zero.
+The motion part is the \acs{SD} of the signed change, not the median absolute change of Table~\ref{tab:budget}.
+(D) Within-person \acs{SD} of each \acs{DKT} cortical region over all scans, median over four datasets.
+Appendix~\ref{app:fig1} defines every source.
+A change of scanner adds more error than a repeat scan, and strong motion gives the largest errors, while the skull measure barely moves.}
+\label{fig:budget}
+\end{figure}
 
 \begin{table}[!htbp]
 \centering\footnotesize
@@ -271,6 +240,20 @@ A known scale change applied to 12 motion scans was recovered, so this stability
 \end{figure}
 
 \subsection{RQ4: image or segmenter}
+
+\begin{figure}[!htbp]
+\centering
+\maybefig{fig2_segmenters.png}
+\caption{Is a change between sessions made by the scan or by the segmenter? One person (SIMON), 9 scans on different scanners between 2001 and 2018, 9 reference segmenters.
+(a) Hippocampus, left plus right.
+For each scan, gray dots are the 9 segmenters, each relative to its own mean over the scans (box: 25th to 75th percentile, line: range).
+The orange bar is their average, the part all segmenters share.
+The narrow blue box is the rotation floor of single segmenters on that scan (Section~\ref{sec:measures}), pooled over 7 segmenters.
+(b) For each structure, the share of the session-to-session variance shared by all $k$ segmenters (orange) and the share that differs between them (purple), with 95\% bootstrap intervals over sessions.
+In one person, the shared part combines the scanner and 17 years of ageing.
+For the hippocampus, segmenters disagree more than the scan moves them together, and rotating an image changes a segmenter's volume much less than switching segmenter does.}
+\label{fig:segmenters}
+\end{figure}
 \textbf{C7. In one person, most of the session-to-session change of the hippocampus differs between segmenters.}
 Nine segmenters were run on the same 9 SIMON scans (Figure~\ref{fig:segmenters}).
 The share of the session-to-session variance that all of them shared was 31\% for the hippocampus (95\% interval 7 to 46\%).
@@ -280,6 +263,25 @@ So a segmenter's own sensitivity is small, but segmenters respond differently to
 In one person, the shared part combines the scanner and 17 years of ageing.
 
 \subsection{RQ5: does the budget add up?}
+
+\begin{figure}[!htbp]
+\centering
+\begin{minipage}{0.85\linewidth}\maybefig{fig3_correlation.png}\end{minipage}
+\caption{Which volume errors move together, and whether one dataset predicts another (exploratory).
+Hip, hippocampus; Amy, amygdala; Tha, thalamus; Ctx, cerebral cortex; WM, white matter; Vent, lateral ventricles.
+(a) Spearman correlation between the volume errors of two structures in ON-Harmony.
+Left: deviations of repeated scans from their mean on one scanner.
+Right: deviations of each scanner's mean from the person's mean.
+Bold: the 95\% bootstrap interval over people excludes zero (no correction for multiple testing).
+(b) Observed within-person \acs{SD} across scanners against the \acs{SD} predicted from the other multi-scanner dataset plus repeat variance; bars are 95\% intervals of the prediction, the diagonal is observed equal to predicted.
+The third plot is reserved for the held-out \acs{THP}.
+(c) Variance of the error per structure.
+Gray: repeat variance on one scanner, averaged over MyConnectome, SIMON and ON-Harmony.
+Blue and orange: between-site variance on SRPBS, measured with FastSurfer and FreeSurfer 8 on the 86 sessions and 10 sites where both tools have a volume; blue is the part in the average of the two tools, orange the part in their difference.
+``Fixed offset'' is the constant difference of FreeSurfer 8 from FastSurfer, which is not part of the bars.
+Ventricle errors move against those of all other structures, and the prediction falls inside its interval in only 2 of 12 cases.}
+\label{fig:correlation}
+\end{figure}
 The test on the \ac{THP} dataset has not been run at the time of submission.
 
 \textbf{C8. Between the already-seen datasets, the budget rarely predicts the observed spread.}
