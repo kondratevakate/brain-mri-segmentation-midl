@@ -231,12 +231,6 @@ Score 3, bad ($n=197$) & 1.20 & 5.05 & 2.34 & 3.27 & 1.93 & 0.89\\
 \caption{FastSurfer segmentations of one ON-Harmony participant on six scanners (columns), on a coronal slice through the hippocampus; the bottom row enlarges the center. Contours show the hippocampus, thalamus and lateral ventricles. Titles give the scanner and the hippocampal volume of that scan relative to the mean of the six. The GE MR750 image has a different gray to white matter contrast, and its hippocampus is the smallest ($-6.6\%$).}
 \label{fig:segmentations}
 \end{figure}
-\begin{figure}[!tp]
-\centering
-\maybefig{fig_onharmony_contrast.png}
-\caption{ON-Harmony, 20 people. Top: hippocampus; bottom: thalamus. Vertical axis: volume of one scan relative to the mean of the same person. Horizontal axis: an intensity ratio of the same scan (column title), relative to the person's mean. Color and marker identify the scanner. The GE Discovery MR750 (red diamonds) stands apart, with hippocampal volumes about 7.5\% low; among the other seven scanners no common trend holds.}
-\label{fig:contrast}
-\end{figure}
 
 \subsection{RQ1: repeatability}
 \textbf{C1. Repeated scans on one scanner vary by about 1\% in the hippocampus.}
@@ -252,7 +246,7 @@ The spread of hippocampal scanner offsets was 1.79\% in SIMON, 2.23\% in SRPBS a
 \textbf{C3. In ON-Harmony, one scanner with a different protocol carries most of the spread (RQ2b).}
 On the GE Discovery MR750, which uses a shorter \ac{TI} (0.45\,s against 0.88\,s), hippocampal volumes were 7.5\% below the person's mean.
 Without it, the spread of the other seven scanners was 0.82\%, about the size of repeatability.
-Its images also show a different contrast between hippocampus and white matter (Figures~\ref{fig:segmentations} and~\ref{fig:contrast}).
+Its images also show a different contrast between hippocampus and white matter (Figure~\ref{fig:segmentations}; per-scanner contrast in Appendix~\ref{app:figures}).
 Whether the \ac{TI}, another property of that scanner, or the segmenter's response causes the offset is not established.
 
 \textbf{C4. Software version and head geometry do not explain the hippocampal offsets (RQ2c).}
@@ -386,4 +380,13 @@ In a simulation on 5 people, a radial distortion of 2\,mm at 100\,mm from the he
 \paragraph{Time of day and negative controls.} Pooled over SIMON and MyConnectome, lateral ventricle volume changed by $+7.4\%$ per 8 hours of the day (90\% interval 5.3 to 9.4), with the MyConnectome part resting on a single morning scan; diurnal brain volume changes have been reported \citep{Nakamura2015}.
 For the hippocampus, lunar phase, geomagnetic activity \citep{Matzka2021} and time of day showed no effect that survived correction for multiple testing, but the data are too few to show the absence of an effect.
 
+\section{Additional figure}
+\label{app:figures}
+
+\begin{figure}[!htbp]
+\centering
+\maybefig{fig_onharmony_contrast.png}
+\caption{ON-Harmony, 20 people. Top: hippocampus; bottom: thalamus. Vertical axis: volume of one scan relative to the mean of the same person. Horizontal axis: an intensity ratio of the same scan (column title), relative to the person's mean. Color and marker identify the scanner. The GE Discovery MR750 (red diamonds) stands apart, with hippocampal volumes about 7.5\% low; among the other seven scanners no common trend holds.}
+\label{fig:contrast}
+\end{figure}
 \end{document}
