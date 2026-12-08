@@ -65,6 +65,7 @@ ROUND = {"hippocampus": lambda n: n.isin(["Left-Hippocampus", "Right-Hippocampus
          "thalamus": lambda n: n.isin(["Left-Thalamus", "Right-Thalamus"]),
          "cortex": lambda n: n.str.startswith("ctx-")}
 ROUND_NROWS = {"hippocampus": 2, "amygdala": 2, "thalamus": 2, "cortex": 62}
+CLAIM_C2_SIMON_HIP_REPEAT = 1.40  # claim C2 of extension_draft.tex (same-session pairs)
 TABLE_SIMON_SCANNER = {"hippocampus": 1.79, "amygdala": 3.31, "thalamus": 3.89, "cortex": 2.15}  # tab:budget
 
 
@@ -228,6 +229,15 @@ def main():
             a.skull_simon, n=n)
         if abs(v - TABLE_SIMON_SCANNER[st]) > 0.02:
             raise SystemExit(f"anchor: SIMON scanner SD {st} {v:.3f} vs table {TABLE_SIMON_SCANNER[st]}")
+        # Kate's decision 2026-12-08 (post hoc): the repeat drawn for SIMON uses only the sessions whose scans
+        # pass the skull fit (the same skull-ok set as the scanner SD); the all-sessions repeat above keeps
+        # scans with a failed skull fit.
+        v, n = pooled_within(sk, "session", f"{st}_ml")
+        add("SIMON", st, "repeat_skull_ok", v, "pooled within-session SD, same-session repeats, sessions in the "
+            "skull-ok set (post hoc)", a.skull_simon, n=n)
+        if st == "hippocampus" and abs(v - CLAIM_C2_SIMON_HIP_REPEAT) > 0.06:
+            raise SystemExit(f"anchor: SIMON hippocampus repeat (skull-ok) {v:.3f} vs claim C2 "
+                             f"{CLAIM_C2_SIMON_HIP_REPEAT}")
 
     seg = pd.read_csv(a.segmenters, sep="\t")
     for st in STRUCT:
@@ -249,6 +259,12 @@ def main():
         add(f"MR-ART score {score}", MRART[name], "motion", float(np.std(x, ddof=1)),
             "SD (ddof=1) of change_pct from the still scan, computed", a.mrart, n=len(x),
             extra=f"mean change {x.mean():+.2f}%; median |change| {np.median(np.abs(x)):.2f}%")
+        if score == 3:  # comparison only (caption): without the scans Kate flagged as visibly broken
+            y = g.loc[~g["kate_failure"].astype(bool), "change_pct"].to_numpy(float)
+            add(f"MR-ART score {score}", MRART[name], "motion_without_flagged", float(np.std(y, ddof=1)),
+                "SD (ddof=1) of change_pct, without kate_failure scans (comparison only, not drawn)", a.mrart,
+                n=len(y), status="not_drawn", mean=float(y.mean()),
+                extra=f"{len(x) - len(y)} flagged scans removed; mean change all scans {x.mean():+.2f}%")
 
     bone = pd.read_csv(a.mrart_bone, sep="\t")
     for score, g in bone.groupby("radiologist_score"):

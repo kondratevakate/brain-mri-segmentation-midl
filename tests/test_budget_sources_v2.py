@@ -140,3 +140,148 @@ def test_rotation_sd_sums_the_hemispheres_and_ignores_other_structures():
     assert sd == pytest.approx(np.std(100.0 * np.log(vol), ddof=1))
     with pytest.raises(SystemExit, match="cortex"):
         bs.rotation_sd(fl, "cortex")  # no ctx- rows in this frame
+
+
+def test_main_figure_columns_fit_labels_and_ticks():
+    """Every label ends inside its column, no tick sits within 1% of the column edge (no "40" or "100" where two
+    columns meet), and the column range covers the longest bar. Regression for the v2 layout fixes of 2026-12-08."""
+    import matplotlib.pyplot as plt
+    import budget_main_figure_v2 as mf
+
+    parts = {("simon", c): {"repeat": 1.4, "scanner": 3.0} for c in mf.COLS}
+    parts[("mrart", "amygdala")] = {"motion": 10.3}  # long single-part bar: label inside
+    parts[("srpbs", "thalamus")] = {"scanner": 4.85}  # the case that ran past the last tick before
+    sub = {("simon", c): ("rotation", 0.3) for c in mf.COLS}
+    sub[("onh", "cortex")] = ("rounding", 0.25)
+    parts[("onh", "cortex")] = {"repeat": 0.64, "scanner": 1.58}
+    xlim = mf.fit_xlim(parts, sub)
+    fig = plt.figure(figsize=(24, 14), dpi=150)
+    _, _, axes = mf._top_axes(fig, xlim)
+    fits = {c: mf.draw_column(axes[c], c, parts, sub, xlim[c]) for c in mf.COLS}
+    fig.canvas.draw()
+    rend = fig.canvas.get_renderer()
+    for c in mf.COLS:
+        inv = axes[c].transData.inverted()
+        right = max(inv.transform((t.get_window_extent(rend).x1, 0))[0] for t in fits[c])
+        assert right <= xlim[c] - mf.COL_GAP + 0.05, c
+        assert max(axes[c].get_xticks()) <= xlim[c] - 1.0 + 1e-9, c
+    assert xlim["amygdala"] > 10.3 and max(axes["thalamus"].get_xticks()) >= 6
+    plt.close(fig)
+
+
+def _figure_sources(simon_hip_repeat_skull_ok: float) -> pd.DataFrame:
+    """Minimal sources_long.tsv frame with every row budget_main_figure_v2.values() reads."""
+    import budget_main_figure_v2 as mf
+
+    rows = []
+    for st, i in mf.STRUCT_I.items():
+        rows += [("SIMON", st, "rotation", 0.3), ("SIMON", st, "repeat_skull_ok", 9.0),
+                 ("MyConnectome", st, "repeat_within_protocol", mf.T_MYC_REP[i]), ("MyConnectome", st, "protocol", 0.0),
+                 ("ON-Harmony", st, "rounding_same_scanner", 0.2), ("MyConnectome", st, "rounding_within_protocol", 0.2),
+                 ("MR-ART score 3", st, "motion", 4.0), ("M4Raw", st, "repeat", 1.0)]
+    rows = [r for r in rows if not (r[1] == "hippocampus" and r[2] == "repeat_skull_ok")]
+    rows.append(("SIMON", "hippocampus", "repeat_skull_ok", simon_hip_repeat_skull_ok))
+    rows += [("ON-Harmony", "skull", "repeat", 0.1), ("ON-Harmony", "skull", "scanner", 0.5),
+             ("SIMON", "skull", "repeat", 0.05), ("SIMON", "skull", "scanner", 0.94),
+             ("MR-ART score 3", "skull", "motion", 0.25)]
+    return pd.DataFrame(rows, columns=["dataset", "structure", "source", "sd_pct"])
+
+
+def test_main_figure_simon_repeat_comes_from_the_sources_table_and_only_for_hippocampus():
+    """Regression: the SIMON hippocampus repeat was a hardcoded 1.40; it is now the skull-ok value of the sources
+    table (Kate's decision 2026-12-08), and the other structures still draw no SIMON repeat."""
+    import budget_main_figure_v2 as mf
+
+    parts, _, _ = mf.values(_figure_sources(1.4548))
+    assert parts[("simon", "hippocampus")]["repeat"] == pytest.approx(1.4548)
+    for st in ("amygdala", "thalamus", "cortex"):
+        assert "repeat" not in parts[("simon", st)]
+
+
+def test_bootstrap_resample_turns_a_twice_drawn_person_into_two_people():
+    import budget_bootstrap_ci as bb
+
+    d = pd.DataFrame({"person": ["a", "a", "a", "b", "b", "b"], "y": [0.0, 1.0, 2.0, 5.0, 5.0, 5.0]})
+    assert bb.m4raw_total(d) == pytest.approx(np.sqrt(2.0 / 4))  # pooled within-person SD, df = 6 - 2
+    rng = np.random.default_rng(0)
+    for _ in range(20):
+        r = bb.resample(d, rng)
+        assert r["person"].nunique() == 2 and len(r) == 6
+        assert bb.m4raw_total(r) == pytest.approx(np.sqrt(r.groupby("person")["y"].var(ddof=1).sum() / 2))
+
+
+def test_bootstrap_onharmony_total_splits_repeat_and_scanner():
+    import budget_bootstrap_ci as bb
+
+    rows = []
+    for p in ("p1", "p2", "p3"):
+        for g, shift in (("A", 0.0), ("B", 0.02)):
+            for k, noise in enumerate((-0.01, 0.01)):
+                rows.append(dict(person=p, group=g, hippocampus=np.exp((100 * np.log(10.0) + 100 * shift
+                                                                       + 100 * noise) / 100)))
+    tot, rep, scan = bb.onh_total(pd.DataFrame(rows), "hippocampus")
+    assert rep == pytest.approx(np.sqrt(6 * 2 * 1.0 ** 2 / 6))  # each cell: -1, +1 around its mean, df = 12 - 6
+    assert scan == pytest.approx(np.std([-1.0, 1.0], ddof=1))  # scanner means -1 and +1 around the person mean
+    one = pd.DataFrame(rows[:1] + rows[4:5])  # a scanner with one scan does not count (groups with >= 2 scans)
+    assert np.isnan(bb.scanner_sd(one, "hippocampus"))
+    assert tot == pytest.approx(np.hypot(rep, scan))
+
+
+def _crossed(people=("a", "b", "c"), groups=("A", "B", "C"), scans=2):
+    return pd.DataFrame([dict(person=p, group=g, k=k, hippocampus=10.0 + i + 0.1 * j + 0.01 * k)
+                         for i, p in enumerate(people) for j, g in enumerate(groups) for k in range(scans)])
+
+
+class _FixedRng:
+    """Returns the given picks in order, so the two-level draw is deterministic in the test."""
+
+    def __init__(self, *picks):
+        self.picks = list(picks)
+
+    def choice(self, a, size, replace):
+        assert replace and size == len(a)
+        return np.array(self.picks.pop(0), dtype=object)
+
+
+def test_two_level_resample_turns_a_twice_drawn_scanner_into_two_scanners():
+    import budget_bootstrap_ci as bb
+
+    d = _crossed()
+    r = bb.resample_people_scanners(d, _FixedRng(["a", "b", "c"], ["A", "A", "C"]))
+    assert sorted(r["group"].unique()) == ["A#0", "A#1", "C#2"]
+    assert len(r) == 3 * 3 * 2  # every (person, scanner) pair keeps both scans
+    # the two copies of A carry identical volumes, so they enter as two scanners with the same mean
+    a0 = r[r["group"] == "A#0"].sort_values(["person", "k"])["hippocampus"].to_numpy()
+    a1 = r[r["group"] == "A#1"].sort_values(["person", "k"])["hippocampus"].to_numpy()
+    assert np.array_equal(a0, a1)
+    assert r.groupby("group").size().ge(2).sum() == 3  # three scanners count in scanner_sd
+
+
+def test_two_level_resample_renames_people_per_draw():
+    import budget_bootstrap_ci as bb
+
+    d = _crossed()
+    r = bb.resample_people_scanners(d, _FixedRng(["b", "b", "a"], ["A", "B", "C"]))
+    assert sorted(r["person"].unique()) == ["a#2", "b#0", "b#1"]
+    assert r.groupby("person").size().eq(3 * 2).all()
+    # person-mean centering uses the renamed people, so the two copies of b give two equal person means
+    assert np.isfinite(bb.scanner_sd(r, "hippocampus"))
+
+
+def test_two_level_resample_with_one_distinct_scanner_has_no_scanner_sd_and_is_counted():
+    import budget_bootstrap_ci as bb
+
+    d = _crossed()
+    r = bb.resample_people_scanners(d, _FixedRng(["a", "b", "c"], ["B", "B", "B"]))
+    # three copies of B are three scanners with identical means: SD 0, finite (not a failure)
+    assert bb.scanner_sd(r, "hippocampus") == pytest.approx(0.0)
+    one = d[d["group"] == "A"]  # only one scanner: SD undefined
+    assert np.isnan(bb.scanner_sd(one, "hippocampus"))
+
+    class Rng:
+        def choice(self, a, size, replace):
+            return np.array([a[0]] * size, dtype=object)
+
+    with pytest.raises(SystemExit):  # all replicates non-finite -> the run fails, never silently
+        bb.boot(one.assign(group=["A"] * len(one)), lambda x: bb.scanner_sd(x, "hippocampus"), 20, Rng(),
+                bb.resample_people_scanners)
