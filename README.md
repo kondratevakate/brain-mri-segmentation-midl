@@ -1,53 +1,85 @@
-# How much of a brain volume change is the scanner?
+# Brain MRI morphometry across scanners: reproducibility (MIDL 2026) and an error budget (MIDL 2027)
 
-Software can turn a brain MRI scan into volumes of brain structures. These numbers also change when nothing in the brain has changed: on another scanner, with another protocol, or when the person moves. This repository holds two studies of that problem.
+Software such as FreeSurfer, FastSurfer and SynthSeg turns one T1-weighted brain MRI scan into volumes of brain structures (hippocampus, amygdala, cortex, ventricles). These volumes also change when nothing in the brain has changed: on another scanner, with another protocol, when the person moves, or with another segmenter. This repository holds two papers on how large that non-biological change is.
 
 | | MIDL 2026 | MIDL 2027 |
 |---|---|---|
-| Question | How reproducible are segmentation pipelines across scanners? | How large is each source of error, and do the parts add up on new data? |
-| Status | [Published](https://proceedings.mlr.press/v315/kondrateva26a.html) | Draft in progress; results so far are exploratory |
-| Paper source | [`midl2026/midl26_18.tex`](midl2026/midl26_18.tex), `midl2026/midl26_18.bib` | [`midl2027/midl27.tex`](midl2027/midl27.tex), `midl2027/extension.bib` |
+| Title | Benchmarking the Reproducibility of Brain Tissue Segmentation Across MRI Scanners | An error budget for MRI brain morphometry across scanners, protocols, motion and segmenters |
+| Question | How reproducible are segmentation pipelines across scanners and sites? | How large is each source of error, and do the parts add up on a held-out dataset? |
+| Status | Published: [PMLR 315:4240-4271](https://proceedings.mlr.press/v315/kondrateva26a.html) | Draft, submission to MIDL 2027 (Clinical Translation & Validation track); results so far are exploratory |
+| Source | [`midl2026/`](midl2026/README.md) | [`midl2027/midl27.tex`](midl2027/midl27.tex) |
+| Code | [kondratevakate/brain-mri-segmentation](https://github.com/kondratevakate/brain-mri-segmentation) | [`analysis/`](analysis/) in this repository |
 
-## What is where
+**Keywords:** brain MRI, morphometry, segmentation, reproducibility, test-retest, traveling subjects, multi-site, scanner effect, harmonization, head motion, FreeSurfer, FastSurfer, SynthSeg, hippocampus volume, error budget, minimal detectable change.
 
-| Path | Content |
+## Repository map
+
+| Path | What it holds |
 |---|---|
-| `midl2027/` | MIDL 2027 paper and its figures |
-| `analysis/` | Analysis scripts for the MIDL 2027 paper ([notes on the skull measure](analysis/README.md)) |
-| `tests/` | Tests of the analysis code on synthetic data |
-| [`docs/PREREGISTRATION_extension.md`](docs/PREREGISTRATION_extension.md) | Research questions, measures and decision rules of the MIDL 2027 study (draft) |
-| `midl2026/` | MIDL 2026 paper (`midl26_18.tex`, `midl26_18.bib`, `images/`), its camera-ready package (`camera_ready_fullpaper/`), template variants (`midl-fullpaper.tex`, `midl-shortpaper.tex`, `hacks/`, `Makefile`) and `NEXT_STEPS.md`. The tag `midl2026-camera-ready` marks the camera-ready state at the old root paths. Build from inside `midl2026/` with the repository root on `TEXINPUTS` (for `midl.cls`) |
+| [`midl2027/`](midl2027/) | MIDL 2027 paper: `midl27.tex`, `extension.bib`, figures (`fig1_budget.png` error budget, `fig2_segmenters.png` scan vs segmenter, `fig3_correlation.png` error correlation, `fig_budget_3d.png` 3D render) |
+| [`analysis/`](analysis/) | Scripts behind the MIDL 2027 numbers and figures; groups below |
+| [`tests/`](tests/) | Tests of the analysis code on synthetic data, plus a check that no personal paths are committed |
+| [`docs/PREREGISTRATION_extension.md`](docs/PREREGISTRATION_extension.md) | Research questions RQ1 to RQ5, measures and decision rules of the MIDL 2027 study; frozen versions are git tags (`prereg-v0.14`) |
+| [`midl2026/`](midl2026/README.md) | MIDL 2026 paper, camera-ready package, template variants and notes; see its README |
 | `midl.cls`, `orcid.png` | MIDL LaTeX class, used by both papers |
-| `FUTURE_WORK.md` | Notes written after the MIDL 2026 acceptance |
+| [`FUTURE_WORK.md`](FUTURE_WORK.md) | Ideas written after the MIDL 2026 acceptance |
+| [`AGENTS.md`](AGENTS.md) | Short guide for coding agents: where to look, rules, how to build and test |
+
+### Analysis scripts by topic
+
+Every script starts with a one-line docstring that says what it computes; `grep -h -m1 '^"""' analysis/*.py` lists them.
+
+| Topic | Scripts |
+|---|---|
+| Error budget figures and tables (RQ1 to RQ3) | `budget_sources_v2.py` (per-source SDs used in Figure 1), `budget_main_figure_v2.py`, `budget_bootstrap_ci*.py`, `budget_worst_scanner.py`, `budget_region_sd.py`, `budget_brain_panel.py` |
+| Which errors move together (Figure 3) | `budget_fig3_v2.py`, `budget_fig3_correlation.py`, `budget_fig3_segmenter_split.py`, `budget_covariance.py`, `budget_followups.py` |
+| Scan or segmenter (RQ4, Figure 2) | `fig2_decomposition_v3.py`, `fig2_segmenters_v2.py`, `fig2_segmenters_extract_v2.py`, `segextra/` (extra segmenters), `tta_*.py` (test-time augmentation), `fastsurfer_floor_simon.py` (rotation floor) |
+| Head motion (RQ3, MR-ART) | `mrart_motion_volumes.py`, `mrart_qc_sheet.py`, `ds004332_motion/` |
+| Skull measure, a head-size reference that should not change | `simon_bone_*.py`, `onharmony_bone_*.py`, `mrart_bone_*.py`, `bone_*.py`, `skull_reg_methods_qc.py`, `simon_skull_fit_qc.py`, `pseudoct_simon.py`; notes in [`analysis/README.md`](analysis/README.md) |
+| Image contrast against volume | `simon_contrast_offset.py`, `contrast_offset_multi.py`, `onharmony_clip0/` |
+| Simulation and averaging pilots | `perturb_pilot*.py`, `pilot_*.py`, `m4raw_*.py` |
+| Clinical precision and negative controls | `precision_two_questions.py`, `precision_checks_now.py`, `placebo_exposures.py` |
+| 3D render (Figure 4) | `extension_render_budget3d_v7.py` (current), `extension_render_figures.py` |
+| Held-out test (RQ5, Traveling Human Phantom) | `thp_rq5/`; not run yet, see the preregistration |
+
+Older versions of a script (`_v5`, `_v6`, `budget_main_figure.py`) are kept so that earlier figures can be reproduced.
 
 ## Data
 
-No imaging data is included, and this repository grants no rights to third-party data. Get each dataset from its provider and follow its terms.
+No imaging data is included, and this repository grants no rights to third-party data. Get each dataset from its provider and follow its terms. Scripts take data locations as required arguments.
 
-| Dataset | Access |
-|---|---|
-| MR-ART (`ds004173`), ON-Harmony, MyConnectome, Maclaren test-retest, Traveling Human Phantom | OpenNeuro, CC0 |
-| M4Raw | Zenodo, CC BY 4.0 |
-| SIMON | International Neuroimaging Data-Sharing Initiative, CC BY-SA 4.0 |
-| SRPBS traveling subjects | Agreement with the provider (ATR); no redistribution |
-| ADNI | ADNI Data Use Agreement; no redistribution. Planned, no results yet |
+| Dataset | Used for | Access |
+|---|---|---|
+| ON-Harmony | repeats and scanner change (RQ1, RQ2) | OpenNeuro, CC0 |
+| SIMON | one person on many scanners over 17 years (RQ2, RQ4) | International Neuroimaging Data-Sharing Initiative, CC BY-SA 4.0 |
+| SRPBS traveling subjects | site change (RQ2) | Agreement with the provider (ATR); no redistribution |
+| MR-ART (`ds004173`) | head motion (RQ3) | OpenNeuro, CC0 |
+| MyConnectome | repeats over months on one scanner (RQ1) | OpenNeuro, CC0 |
+| Maclaren test-retest | planned: repeats with repositioning (RQ1); not segmented yet | OpenNeuro, CC0 |
+| M4Raw | repeats at low field with thick slices (RQ1), averaging pilot | Zenodo, CC BY 4.0 |
+| Traveling Human Phantom | held-out test (RQ5), used once | OpenNeuro, CC0 |
+| ADNI | planned 1.5 T against 3 T; no results yet | ADNI Data Use Agreement; no redistribution |
 
-## Run
+## Build and test
 
-Tests (Python 3.11, numpy, scipy, pandas, matplotlib, nibabel, SimpleITK, pytest):
+Tests (Python 3.11 with numpy, scipy, pandas, matplotlib, nibabel, SimpleITK, pytest):
 
 ```
 python -m pytest -q tests
 ```
 
-MIDL 2027 paper, from the repository root:
+MIDL 2027 paper, from the repository root (on Overleaf the main document is `midl2027/midl27.tex`):
 
 ```
 latexmk -pdf midl2027/midl27.tex
 ```
 
-The analysis scripts take their inputs as required arguments. The code of the MIDL 2026 paper is linked from that paper: [brain-mri-segmentation](https://github.com/kondratevakate/brain-mri-segmentation).
+MIDL 2026 paper: see [`midl2026/README.md`](midl2026/README.md).
 
-## Template license
+## Cite
 
-The LaTeX template material is subject to the [LaTeX Project Public License](http://www.ctan.org/license/lppl1.3).
+For the published MIDL 2026 paper, use the BibTeX in [`midl2026/README.md`](midl2026/README.md) or GitHub's "Cite this repository" button, which reads [`CITATION.cff`](CITATION.cff).
+
+## License
+
+The LaTeX template material (`midl.cls`, template variants) is subject to the [LaTeX Project Public License](https://www.latex-project.org/lppl/lppl-1-3c/). The published MIDL 2026 paper is CC BY 4.0.
