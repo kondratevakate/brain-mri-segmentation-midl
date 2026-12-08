@@ -1,0 +1,42 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite the MIDL 2026 paper below."
+title: "Brain MRI morphometry across scanners: reproducibility (MIDL 2026) and an error budget (MIDL 2027)"
+type: software
+repository-code: "https://github.com/kondratevakate/brain-mri-segmentation-midl"
+keywords:
+  - brain MRI
+  - morphometry
+  - segmentation
+  - reproducibility
+  - traveling subjects
+  - FreeSurfer
+  - FastSurfer
+  - SynthSeg
+authors:
+  - family-names: Kondrateva
+    given-names: Ekaterina
+    orcid: "https://orcid.org/0000-0003-3623-6106"
+  - family-names: Kofler
+    given-names: Florian
+    orcid: "https://orcid.org/0000-0003-0642-7884"
+preferred-citation:
+  type: conference-paper
+  title: "Benchmarking the Reproducibility of Brain Tissue Segmentation Across MRI Scanners"
+  authors:
+    - family-names: Kondrateva
+      given-names: Ekaterina
+    - family-names: Mohamed
+      given-names: Abdalla Z
+    - family-names: Barg
+      given-names: Sandzhi
+    - family-names: Kofler
+      given-names: Florian
+  collection-title: "Proceedings of The 9th International Conference on Medical Imaging with Deep Learning"
+  collection-type: proceedings
+  publisher:
+    name: PMLR
+  volume: 315
+  start: 4240
+  end: 4271
+  year: 2026
+  url: "https://proceedings.mlr.press/v315/kondrateva26a.html"
