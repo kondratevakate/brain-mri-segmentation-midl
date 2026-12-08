@@ -297,3 +297,9 @@ Section 2.3 also words the interval in two ways ("95% prediction interval" in th
 ### 7.2 Scope change, 2026-12-08
 
 RQ2d (1.5 T against 3 T) and RQ2e (modality) move to future work (author's decision).
+
+### 7.3 Deviation: two GPU models for the THP segmentations, 2026-12-08
+
+- sub-THP0005 DART1 run-04, DART1 run-05 and UW1 run-01 were segmented on an NVIDIA L4, the other 62 THP scans on a T4 (no T4 capacity was available when the interrupted run resumed). Container image and FastSurfer flags were the same. Of these three, only UW1 run-01 enters the primary test; the two DART1 runs have 0.6 mm voxels and are excluded.
+- Control: sub-THP0005 CCF1 run-01 was segmented on both cards. 362 of 1,120,160 labelled voxels (union of the two runs) differ; hippocampus Dice is 0.99989 (left) and 0.99948 (right).
+- Repeatability on the same card was not measured, so the difference is not attributed to the card.
