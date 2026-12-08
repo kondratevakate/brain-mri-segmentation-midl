@@ -1,8 +1,16 @@
 """Figure 2 v3 (RQ4, image or segmenter) on SIMON: two-way decomposition of the session effect.
 
 Usage (all arguments required):
-  python -I fig2_decomposition_v3.py <fig2_v2_per_session.tsv> <fig2_v2_plotted_values.tsv> <simon_manifest.csv>
-                                    <out_dir> <seed> <n_boot>
+  v3b: python -I fig2_decomposition_v3.py <fig2_v2_per_session.tsv> <fig2_v2_plotted_values.tsv>
+                                         <simon_manifest.csv> <out_dir> <seed> <n_boot>
+  v3c: python -I fig2_decomposition_v3.py v3c <fig2_v2_per_session.tsv> <fig2_v2_plotted_values.tsv>
+                                         <simon_manifest.csv> <volumes_long.tsv> <out_dir> <seed> <n_boot>
+
+v3c layout (Kate, 2026-12-08): panel a shows the hippocampus (the paper's anchor structure, Figure 1) as
+distributions per session: a wide grey box of the reference segmenters' volumes, each centred on its own
+mean; the orange all-segmenter mean; a narrow inner box of the test-time spread of single segmenters, from
+the 4 copies of each image rotated by 0, 1, 3 and 5 degrees (r0, r1, r3, r5 in volumes_long.tsv; FS 7.4 has
+no copies). Panel b is the v3b panel b.
 
 v3b layout (Kate, 2026-12-08, option A): panel a shows one structure as it is (one line per segmenter,
 the all-segmenter mean in orange); panel b gives the image share of the session variance per structure.
@@ -46,7 +54,8 @@ STRUCTURES = [
     ("lat_ventricles", "Lateral ventricles"),
     ("csf_ext", "CSF outside the brain"),
 ]
-EXAMPLE = "thalamus"
+EXAMPLE = "thalamus"  # v3b example structure (picked as the extreme case)
+EXAMPLE_V3C = "hippocampus"  # v3c: the anchor structure of Figure 1
 OUT_FILES = ["fig2_v3b.png", "fig2_v3b_sd_panel.png", "fig2_v3b_plotted_values.tsv",
              "fig2_v3b_example_per_session.tsv", "run_config_v3b.json"]
 
@@ -263,7 +272,172 @@ def main(per_session: str, plotted: str, manifest: str, out: str, seed: str, n_b
                 "share_ci_lo", "share_ci_hi"]].round(2).to_string())
 
 
+TTA_COPIES = ("r0", "r1", "r3", "r5")
+OUT_FILES_V3C = ["fig2_v3c.png", "fig2_v3c_plotted_values.tsv", "fig2_v3c_example_per_session.tsv",
+                 "fig2_v3c_tta_per_copy.tsv", "fig2_v3c_tta_per_session.tsv", "run_config_v3c.json"]
+C_TTA = "#1d4ed8"
+
+
+def tta_deviations(vol: pd.DataFrame, structure: str, methods: list, sessions: list) -> pd.DataFrame:
+    """Test-time spread of single segmenters: per (method, session) the deviation of each rotated copy's
+    100*ln(ml) from the mean over the copies of that image. Only methods with all 4 copies on every
+    session enter; others (FS 7.4, no copies) are left out and listed by the caller."""
+    q = vol[(vol.measure == structure) & vol.image.isin(TTA_COPIES) & vol.method.isin(methods)
+            & vol.session.isin(sessions)].copy()
+    if (q.ml <= 0).any():
+        raise ValueError(f"{structure}: non-positive volume in the rotated copies")
+    q["y"] = 100 * np.log(q.ml)
+    n = q.groupby("method").apply(lambda g: g.groupby("session").image.nunique().reindex(sessions).fillna(0).min(),
+                                  include_groups=False)
+    full = sorted(n[n == len(TTA_COPIES)].index)
+    q = q[q.method.isin(full)]
+    if q.duplicated(["method", "session", "image"]).any():
+        raise ValueError(f"{structure}: duplicate rotated copies")
+    q["dev"] = q.y - q.groupby(["method", "session"]).y.transform("mean")
+    return q[["method", "session", "image", "ml", "dev"]].sort_values(["session", "method", "image"])
+
+
+def check_r0_matches(ps: pd.DataFrame, tta: pd.DataFrame, structure: str, tol: float = 1e-3) -> None:
+    """The panel-a volumes (v2, r0 copy) and the TTA r0 copy must be the same segmentation."""
+    a = ps[ps.structure == structure].set_index(["method", "session"]).ml
+    b = tta[tta.image == "r0"].set_index(["method", "session"]).ml
+    j = pd.concat([a, b], axis=1, keys=["v2", "r0"], join="inner")
+    if j.empty or (j.v2 - j.r0).abs().max() > tol:
+        raise ValueError(f"{structure}: v2 per-session volumes differ from the r0 copies")
+
+
+def box_stats(v: np.ndarray) -> dict:
+    q1, med, q3 = np.percentile(v, [25, 50, 75])
+    return {"n": int(v.size), "min": float(v.min()), "q1": float(q1), "median": float(med), "q3": float(q3),
+            "max": float(v.max())}
+
+
+def figure_v3c(summ: pd.DataFrame, ex: pd.DataFrame, tta_s: pd.DataFrame, labels: list, n_tta_methods: int,
+               example: str, path: Path) -> None:
+    """a: per session, grey box + dots of the centred segmenter volumes, orange mean, inner blue box of the
+    pooled TTA deviations placed on the mean. b: v3b panel b."""
+    fig = plt.figure(figsize=(13.0, 5.9))
+    gs = fig.add_gridspec(1, 2, width_ratios=[1.25, 1.0], wspace=0.5)
+    ax = fig.add_subplot(gs[0])
+    meths = [c for c in ex.columns if c != "all_methods_mean"]
+    x = np.arange(len(ex))
+    jit = np.linspace(-0.2, 0.2, len(meths))
+    for i, (ses, row) in enumerate(ex.iterrows()):
+        v = row[meths].to_numpy(float)
+        b = box_stats(v)
+        ax.plot([i, i], [b["min"], b["max"]], color="#b3b3b3", lw=1.2, zorder=1, solid_capstyle="round")
+        ax.add_patch(plt.Rectangle((i - 0.3, b["q1"]), 0.6, b["q3"] - b["q1"], fc="#e6e6e6", ec="#b3b3b3",
+                                   lw=0.8, zorder=1))
+        ax.scatter(i + jit, np.sort(v), s=13, color="#8c8c8c", zorder=2, lw=0)
+        t = tta_s.loc[ses]
+        m = row["all_methods_mean"]
+        ax.plot([i - 0.3, i + 0.3], [m, m], color=C_SHARED, lw=3.0, zorder=3, solid_capstyle="butt")
+        ax.plot([i, i], [m + t["min"], m + t["max"]], color=C_TTA, lw=1.4, zorder=5)
+        ax.add_patch(plt.Rectangle((i - 0.08, m + t["q1"]), 0.16, t["q3"] - t["q1"], fc=C_TTA, ec="white",
+                                   lw=0.8, zorder=6))
+    ax.plot(x, ex["all_methods_mean"], color=C_SHARED, lw=1.4, zorder=2, alpha=0.8)
+    ax.axhline(0, color=TEXT2, lw=0.6, zorder=0)
+    ax.set_xticks(x, labels, fontsize=8, color=TEXT, rotation=40, ha="right", rotation_mode="anchor")
+    ax.set_ylabel("Volume vs the segmenter's own mean, %", fontsize=9.5, color=TEXT)
+    ttl = summ.set_index("structure").loc[example]
+    ax.set_title(f"a  {ttl.display_name} (left + right): {len(meths)} segmenters on the same {len(ex)} scans",
+                 loc="left", fontsize=11, color=TEXT, fontweight="bold", pad=22)
+    xr = len(ex) - 0.5
+    ax.text(xr, ex["all_methods_mean"].iloc[-1] - 0.6, "orange = average of all\nsegmenters: the change\nthe scan brings",
+            fontsize=8.3, color=C_SHARED, ha="left", va="top")
+    ax.text(xr, ex[meths].values.min(), "grey = the segmenters\n(dots; box 25-75 %,\nline min-max): the\n"
+            "segmenter's own part", fontsize=8.3, color=TEXT2, ha="left", va="bottom")
+    ax.text(xr, ex[meths].values.max() + 0.8, f"blue = test-time spread\nof one segmenter: only\n4 rotated copies (0-5 deg),\n"
+            f"{n_tta_methods} segmenters pooled\n(box 25-75 %, line min-max)", fontsize=8.3, color=C_TTA, ha="left", va="top")
+    ax.set_xlim(-0.5, len(ex) + 2.1)
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+    ax.grid(axis="y", color=GRID, lw=0.6, zorder=0)
+    ax.tick_params(axis="y", colors=TEXT2, labelsize=9)
+
+    bx = fig.add_subplot(gs[1])
+    n = len(summ)
+    ys = np.arange(n)[::-1]
+    for y, (_, r) in zip(ys, summ.iterrows()):
+        s = 100 * r.shared_share_of_variance
+        bx.barh(y, s, color=C_SHARED, height=0.62, zorder=2)
+        bx.barh(y, 100 - s, left=s, color=C_MXS, height=0.62, zorder=2)
+        yc = y - 0.42
+        bx.plot([100 * r.share_ci_lo, 100 * r.share_ci_hi], [yc, yc], color=TEXT, lw=1.2, zorder=3)
+        bx.plot([s], [yc], marker="|", ms=7, mew=1.5, color=TEXT, zorder=3)
+        bx.text(2, y, f"{s:.0f} %", va="center", ha="left", fontsize=9, color="white", fontweight="bold", zorder=4)
+        bx.text(98, y, f"{100 - s:.0f} %", va="center", ha="right", fontsize=9, color="white", fontweight="bold",
+                zorder=4)
+    bx.set_yticks(ys, [f"{t} (k={k})" for t, k in zip(summ.display_name, summ.k_methods)], fontsize=9.5,
+                  color=TEXT)
+    for lab, key in zip(bx.get_yticklabels(), summ.structure):
+        if key == example:
+            lab.set_fontweight("bold")
+    bx.axvline(50, color="white", lw=1, ls=(0, (2, 2)), zorder=3)
+    bx.set_xlim(0, 100)
+    bx.set_ylim(-0.8, n - 0.25)
+    bx.set_xlabel("Share of the session-to-session variance, %\n(black line: 95 % bootstrap interval)",
+                  fontsize=9.5, color=TEXT)
+    bx.set_title("b  Whose change is it?", loc="left", fontsize=11, color=TEXT, fontweight="bold", pad=22)
+    bx.text(0, n - 0.3, "the scan (shared by all segmenters)", color=C_SHARED, fontsize=9, ha="left", va="bottom")
+    bx.text(100, n - 0.3, "the segmenter", color=C_MXS, fontsize=9, ha="right", va="bottom")
+    for s in ("top", "right", "left"):
+        bx.spines[s].set_visible(False)
+    bx.tick_params(axis="y", length=0)
+    bx.tick_params(axis="x", colors=TEXT2, labelsize=9)
+    fig.subplots_adjust(left=0.06, right=0.97, top=0.86, bottom=0.21)
+    fig.savefig(path, dpi=200)
+    plt.close(fig)
+
+
+def main_v3c(per_session: str, plotted: str, manifest: str, volumes: str, out: str, seed: str,
+             n_boot: str) -> None:
+    out = Path(out)
+    if any((out / f).exists() for f in OUT_FILES_V3C):
+        raise SystemExit(f"refusing to overwrite outputs in {out}")
+    ps = pd.read_csv(per_session, sep="\t")
+    pv = pd.read_csv(plotted, sep="\t")
+    vol = pd.read_csv(volumes, sep="\t")
+    summ = summarise(ps, pv, int(seed), int(n_boot))
+    ex = example_table(ps, pv, EXAMPLE_V3C)
+    meths = [c for c in ex.columns if c != "all_methods_mean"]
+    sessions = list(ex.index)
+    labels = session_labels(manifest, sessions)
+    tta = tta_deviations(vol, EXAMPLE_V3C, meths, sessions)
+    check_r0_matches(ps, tta, EXAMPLE_V3C)
+    tta_methods = sorted(tta.method.unique())
+    if len(tta_methods) < 2:
+        raise ValueError("fewer than 2 segmenters with rotated copies")
+    tta_s = pd.DataFrame({s: box_stats(g.dev.to_numpy()) for s, g in tta.groupby("session")}).T.reindex(sessions)
+    tta_s["sd_pooled"] = tta.groupby("session").apply(
+        lambda g: float(np.sqrt((g.dev ** 2).sum() / (len(g) - g.method.nunique()))), include_groups=False)
+    tta_s["methods"] = ",".join(tta_methods)
+    exs = ex.copy()
+    for k in ("min", "q1", "median", "q3", "max"):
+        exs[f"segmenters_{k}"] = [box_stats(r[meths].to_numpy(float))[k] for _, r in ex.iterrows()]
+    exs["label"] = labels
+    out.mkdir(parents=True, exist_ok=True)
+    summ.to_csv(out / OUT_FILES_V3C[1], sep="\t", index=False, float_format="%.4f")
+    exs.to_csv(out / OUT_FILES_V3C[2], sep="\t", float_format="%.4f")
+    tta.to_csv(out / OUT_FILES_V3C[3], sep="\t", index=False, float_format="%.4f")
+    tta_s.to_csv(out / OUT_FILES_V3C[4], sep="\t", index_label="session", float_format="%.4f")
+    figure_v3c(summ, ex, tta_s, labels, len(tta_methods), EXAMPLE_V3C, out / OUT_FILES_V3C[0])
+    (out / OUT_FILES_V3C[5]).write_text(json.dumps(
+        {"per_session": Path(per_session).name, "plotted_values": Path(plotted).name,
+         "manifest": Path(manifest).name, "volumes_long": Path(volumes).name, "example_structure": EXAMPLE_V3C,
+         "seed": int(seed), "n_boot": int(n_boot), "tta_copies": list(TTA_COPIES),
+         "tta_rotation_deg": [0, 1, 3, 5], "tta_methods": tta_methods,
+         "panel_a_methods": meths, "estimator": "two-way decomposition of 100*ln(ml), reference methods, "
+         "complete sessions; shared var = var(row means) - s2e/k; TTA = deviation of each copy's 100*ln(ml) "
+         "from the mean of the 4 copies of the same image, pooled over methods"}, indent=2))
+    print(summ[["structure", "shared_share_of_variance", "share_ci_lo", "share_ci_hi"]].round(3).to_string())
+    print(tta_s.round(2).to_string())
+
+
 if __name__ == "__main__":
+    if len(sys.argv) == 9 and sys.argv[1] == "v3c":
+        main_v3c(*sys.argv[2:])
+        sys.exit(0)
     if len(sys.argv) != 7:
         print(__doc__, file=sys.stderr)
         sys.exit(2)

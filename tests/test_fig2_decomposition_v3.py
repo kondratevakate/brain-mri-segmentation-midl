@@ -62,3 +62,46 @@ def test_session_labels_require_every_session(tmp_path):
     assert f3.session_labels(str(f), ["ses-001"]) == ["2001 T5"]
     with pytest.raises(ValueError):
         f3.session_labels(str(f), ["ses-001", "ses-009"])
+
+
+def _vol(methods, sessions, copies, ml=lambda m, s, c: 10.0):
+    return pd.DataFrame([{"method": m, "session": s, "image": c, "measure": "hippocampus", "ml": ml(m, s, c)}
+                         for m in methods for s in sessions for c in copies])
+
+
+def test_tta_deviations_centre_each_image_and_drop_methods_without_copies():
+    vol = _vol(["a", "b"], ["s1", "s2"], f3.TTA_COPIES,
+               ml=lambda m, s, c: 10.0 * (1 + 0.01 * f3.TTA_COPIES.index(c)))
+    vol = pd.concat([vol, _vol(["fs74"], ["s1", "s2"], ["orig"])])
+    t = f3.tta_deviations(vol, "hippocampus", ["a", "b", "fs74"], ["s1", "s2"])
+    assert sorted(t.method.unique()) == ["a", "b"]
+    assert np.allclose(t.groupby(["method", "session"]).dev.sum(), 0.0)
+    assert len(t) == 2 * 2 * 4
+
+
+def test_tta_deviations_drop_method_missing_a_copy_on_one_session():
+    vol = _vol(["a", "b"], ["s1", "s2"], f3.TTA_COPIES)
+    vol = vol[~((vol.method == "b") & (vol.session == "s2") & (vol.image == "r5"))]
+    t = f3.tta_deviations(vol, "hippocampus", ["a", "b"], ["s1", "s2"])
+    assert list(t.method.unique()) == ["a"]
+
+
+def test_tta_deviations_reject_nonpositive_volume():
+    vol = _vol(["a"], ["s1"], f3.TTA_COPIES)
+    vol.loc[0, "ml"] = 0.0
+    with pytest.raises(ValueError):
+        f3.tta_deviations(vol, "hippocampus", ["a"], ["s1"])
+
+
+def test_r0_must_match_panel_a_volumes():
+    ps = pd.DataFrame({"structure": "hippocampus", "method": ["a"], "session": ["s1"], "ml": [10.0]})
+    tta = pd.DataFrame({"method": ["a"], "session": ["s1"], "image": ["r0"], "ml": [10.0]})
+    f3.check_r0_matches(ps, tta, "hippocampus")
+    tta.loc[0, "ml"] = 10.5
+    with pytest.raises(ValueError):
+        f3.check_r0_matches(ps, tta, "hippocampus")
+
+
+def test_box_stats():
+    b = f3.box_stats(np.array([0.0, 1.0, 2.0, 3.0, 4.0]))
+    assert (b["min"], b["q1"], b["median"], b["q3"], b["max"], b["n"]) == (0.0, 1.0, 2.0, 3.0, 4.0, 5)
