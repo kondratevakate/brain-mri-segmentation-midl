@@ -280,3 +280,20 @@ Scripts: `analysis/placebo_exposures.py` (commands `qc` and `test`), `analysis/b
 ## 6. Ethics and compute
 
 Public or licensed data under their terms plus the author's own scans; SRPBS only as its agreement allows [CONFIRM ethics wording with Maastricht]. Compute on local machines and GCP.
+
+## 7. Notes added after the freeze (tag prereg-v0.14)
+
+The text above is unchanged since the tag.
+
+### 7.1 RQ5: source of the predicted value, 2026-12-08, written before any THP volume was read
+
+Section 2.3 does not say which dataset supplies the "device component" and the repeatability. Decided by the author on 2026-12-08:
+- Primary prediction, per structure: sqrt(scanner variance + residual variance) of the REML model on ON-Harmony, all 8 scanners (`onharmony_variance_components.tsv`, run of 2026-12-07). Hippocampus: scanner 3.10%, residual 0.92%, predicted 3.23%.
+- Sensitivity analyses, reported whatever the primary result: (a) ON-Harmony without the GE MR750 (hippocampus 1.34%); (b) the SRPBS spread of site means as device term with the ON-Harmony residual as repeatability. Two SRPBS hippocampus spreads exist (2.23% and 2.78%) and the difference is not yet explained, so both are reported until it is.
+- The values were known when this choice was made. No THP segmentation volume was read.
+
+Section 2.3 also words the interval in two ways ("95% prediction interval" in the criterion, "95% interval by bootstrap over the 5 people" in the model). Reading used: the interval is the percentile bootstrap over the 5 THP people of the observed SD, sqrt(site + person:site + residual); RQ5 is confirmed if the predicted value lies inside it.
+
+### 7.2 Scope change, 2026-12-08
+
+RQ2d (1.5 T against 3 T) and RQ2e (modality) move to future work (author's decision).
