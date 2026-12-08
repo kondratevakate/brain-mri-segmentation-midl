@@ -394,7 +394,9 @@ def paper_title(col):
     return "Skull scale\nno ml" if col == "skull" else f"{COL_TITLE[col]}\nmean {ML[col]:.3g} ml"
 
 
-PAPER_STYLE = dict(fs=7, bar_h=0.40, sub_h=0.26, part_min=2.0, inside_min=99.0, ml=False, notes=False,
+# inside_min 9: the one bar above 9% (MR-ART amygdala) carries its label inside, so the amygdala column
+# does not leave an empty band before the thalamus column (Kate, 2026-12-08)
+PAPER_STYLE = dict(fs=7, bar_h=0.40, sub_h=0.26, part_min=2.0, inside_min=9.0, ml=False, notes=False,
                    pad=0.12, part_pad=0.1, gap=0.06, tick_step=2, grid_lw=0.5, title_fn=paper_title)
 
 

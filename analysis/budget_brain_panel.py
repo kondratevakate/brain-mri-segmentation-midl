@@ -23,7 +23,8 @@ from scipy import ndimage as ndi
 from extension_render_budget3d_v6 import camera, downsample, mesh, phong, vertex_normals
 
 # One hue (violet), light to dark: magnitude. Violet is not used by any error source in panel A.
-CMAP = LinearSegmentedColormap.from_list("violet", ["#ece8fc", "#bcaff3", "#8a74ea", "#5a3fc9", "#2c1c6e"])
+# blue-grey, so panel d does not reuse the violet that means "differs between segmenters" in Figs 2 and 3
+CMAP = LinearSegmentedColormap.from_list("bluegrey", ["#eef1f5", "#c5cdd8", "#8d9bb0", "#566883", "#2b3a52"])
 NODATA = np.array([0.80, 0.80, 0.80])
 WALL = np.array([0.93, 0.93, 0.93])
 MEDIAL_MM = 3.0
