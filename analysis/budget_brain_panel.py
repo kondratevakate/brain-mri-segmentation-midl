@@ -22,9 +22,10 @@ from scipy import ndimage as ndi
 
 from extension_render_budget3d_v6 import camera, downsample, mesh, phong, vertex_normals
 
-# One hue (violet), light to dark: magnitude. Violet is not used by any error source in panel A.
-# blue-grey, so panel d does not reuse the violet that means "differs between segmenters" in Figs 2 and 3
-CMAP = LinearSegmentedColormap.from_list("bluegrey", ["#eef1f5", "#c5cdd8", "#8d9bb0", "#566883", "#2b3a52"])
+# One hue (violet), light to dark: magnitude. Violet is not used by any error source in the bar panels.
+# v0.7 (2026-12-09, Kate): back to the violet of 3b6d450 (the blue-grey of 6ae2632 is withdrawn); the 3D render
+# (extension_render_budget3d_v7) imports this map, so the brain strip and the render share one colour scale hue.
+CMAP = LinearSegmentedColormap.from_list("violet", ["#ece8fc", "#bcaff3", "#8a74ea", "#5a3fc9", "#2c1c6e"])
 NODATA = np.array([0.80, 0.80, 0.80])
 WALL = np.array([0.93, 0.93, 0.93])
 MEDIAL_MM = 3.0

@@ -6,3 +6,15 @@ __pycache__/
 
 # Local session handoff notes (kept untracked by decision 2026-12-07)
 docs/HANDOFF_*.md
+
+# LaTeX build artifacts (latexmk at the repo root or in midl2027/); the paper PDF is shared from the notes folder
+/midl27.*
+!/midl27.tex
+midl2027/*.aux
+midl2027/*.bbl
+midl2027/*.blg
+midl2027/*.fdb_latexmk
+midl2027/*.fls
+midl2027/*.log
+midl2027/*.out
+midl2027/midl27.pdf

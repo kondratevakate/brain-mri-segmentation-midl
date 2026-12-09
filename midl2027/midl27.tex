@@ -152,14 +152,13 @@ Table~\ref{tab:budget} lists the measured error sizes; Figure~\ref{fig:budget} s
 \maybefig{fig1_budget.png}
 \caption{Error budget of brain structure volumes, per dataset (exploratory).
 Rows are datasets (Table~\ref{tab:datasets}); columns are measures, with the mean volume of the structure in the header.
-Panels A to C: skull scale, cerebral cortex and three deep structures.
+Panel A: within-person \acs{SD} of each \acs{DKT} region, median over four datasets (light to dark violet: low to high).
+Panels B to D: skull scale, cerebral cortex and three deep structures.
 Bar length is the total \acs{SD} in percent of the structure's volume: the square root of the sum of the squared \acsp{SD} of the sources measured in that dataset, which assumes independent sources.
 Each colored part is proportional to that source's share of the variance, with its own \acs{SD} inside where it fits.
 The grid on the right marks the sources measured in each dataset; sources not measured (``n.m.'') are not drawn, and they are not zero.
 Maclaren \citep{Maclaren2014} is pending (not yet segmented); the held-out \acs{THP} row gives the RQ5 result for the hippocampus (Section~\ref{sec:rq5rule}, Figure~\ref{fig:correlation}b).
-Thin bars under the total are not added to it: the rotation floor (pale blue) and rounding of voxel counts (dotted), which is already inside the repeat.
-Panel D: within-person \acs{SD} of each \acs{DKT} cortical region, median over four datasets, on one ON-Harmony brain.
-Appendix~\ref{app:fig1} defines every source and panel D.
+Thin bars under the total, the rotation floor (pale blue) and rounding of voxel counts (dotted, already inside the repeat), are not added to it; Appendix~\ref{app:fig1} defines every source and panel A.
 A change of scanner adds more error than a repeat scan, and strong motion gives the largest errors, while the skull measure barely moves.}
 \label{fig:budget}
 \end{figure}
@@ -247,11 +246,11 @@ A known scale change applied to 12 motion scans was recovered, so this stability
 \centering
 \maybefig{fig2_segmenters.png}
 \caption{Is a change between sessions made by the scan or by the segmenter? One person (SIMON), 9 scans on different scanners between 2001 and 2018, 9 reference segmenters.
-(a) Hippocampus, left plus right; each scan is labeled with its year and scanner model (manufacturers and field strengths in Appendix~\ref{app:figures}).
+(a) Hippocampus, left plus right; the horizontal axis gives the year of each scan (scanner models in Appendix~\ref{app:figures}).
 For each scan, gray dots are the 9 segmenters, each relative to its own mean over the scans (box: 25th to 75th percentile, line: range).
 The orange bar is their average, the part all segmenters share.
 The narrow blue box is the spread of single segmenters over 4 rotated copies of that scan (Section~\ref{sec:measures}), pooled over 7 segmenters.
-(b) For each structure, the share of the session-to-session variance shared by all $k$ segmenters (orange) and the share that differs between them (violet), with 95\% bootstrap intervals over sessions; $k$ is the number of segmenters that produce the structure.
+(b) For five structures, the share of the session-to-session variance shared by all segmenters (orange) and the share that differs between them (violet), with 95\% bootstrap intervals over sessions; Figure~\ref{fig:segmenters_all} shows all nine structures.
 In one person, the shared part combines the scanner and 17 years of ageing.
 For the hippocampus, segmenters disagree more than the scan moves them together, and rotating an image changes a segmenter's volume much less than switching segmenter does.}
 \label{fig:segmenters}
@@ -373,7 +372,7 @@ All columns share one percent scale; the mean volume in each column header is ta
 \emph{Rotation floor} (SIMON, pale blue thin bar, not in the total): FastSurfer, pooled over 10 sessions; 0.28\% hippocampus, 0.68\% amygdala, 0.35\% thalamus, 0.13\% cortex.
 \emph{Rounding} (dotted thin bar, not in the total): the difference between the volume counted from labeled voxels and the segmenter's partial-volume estimate; it is already part of the repeat (ON-Harmony 0.25\% to 0.76\%, MyConnectome 0.08\% to 0.40\% over the four structures).
 SRPBS has no repeat part (Appendix~\ref{app:datasets}).
-Panel D shows the within-person \acs{SD} of each \acs{DKT} cortical region over all scans, median over SIMON, SRPBS, ON-Harmony and MyConnectome, painted on one ON-Harmony brain; values above 8\% take the darkest color, and gray marks regions without a value.
+Panel A shows the within-person \acs{SD} of each \acs{DKT} cortical region over all scans, median over SIMON, SRPBS, ON-Harmony and MyConnectome, painted on one ON-Harmony brain; values above 8\% take the darkest color, and gray marks regions without a value.
 
 \section{Secondary analyses (exploratory)}
 \label{app:secondary}
@@ -392,6 +391,13 @@ For the hippocampus, lunar phase, geomagnetic activity \citep{Matzka2021} and ti
 \section{Additional figures}
 \label{app:figures}
 In Figure~\ref{fig:segmenters}a the SIMON scans are, by year: 2001 Philips T5 (1.5\,T), 2010 Philips Achieva, 2014 Siemens TrioTim, 2015 Siemens SonataVision (1.5\,T), 2016 Philips Intera, 2017 and 2018 Siemens Prisma fit, 2018 Siemens TrioTim, and 2018 Philips Achieva dStream; all others at 3\,T (manufacturer and model as recorded in the image headers).
+
+\begin{figure}[!htbp]
+\centering
+\begin{minipage}{0.67\linewidth}\maybefig{fig2_all_structures.png}\end{minipage}
+\caption{Figure~\ref{fig:segmenters}b for all nine structures; $k$ is the number of segmenters that produce the structure.}
+\label{fig:segmenters_all}
+\end{figure}
 
 \begin{figure}[!htbp]
 \centering

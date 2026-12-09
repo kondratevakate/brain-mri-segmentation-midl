@@ -95,14 +95,20 @@ def test_fig1_paper_layout_size_fonts_and_no_clipping(monkeypatch, tmp_path):
 def test_fig1_paper_has_old_layout_elements(monkeypatch, tmp_path):
     """Kate (2026-12-09): the 35d25e2 look: panels A-D, dataset subtitles, coverage grid, sub-bars, brain strip."""
     mf, fig, texts, _ = _fig1_paper_fig(monkeypatch, tmp_path)
-    for kept in ("A  Bone", "B  Cortex", "C  Deep structures", "Sources measured", "Repeat", "Rounding",
+    for kept in ("B  Bone", "C  Cortex", "D  Deep structures", "Sources measured", "Repeat", "Rounding",
                  mf.PAPER_ROT_LABEL, mf.PAPER_ROUND_LABEL):
         assert kept in texts, kept
-    assert any(t.startswith("D  Within-person SD by region") for t in texts)
+    assert any(t.startswith("A  Within-person SD by region") for t in texts)
     for _, members in mf.PAPER_GROUPS:
         for _, name, subtitle in members:
             assert name in texts and subtitle in texts, (name, subtitle)
     assert sum(1 for ax in fig.axes if ax.images) == 1  # the brain strip
+    # v0.7 (Kate, "render first"): the brain strip is panel A, above every bar panel and above the legend
+    brain = next(ax for ax in fig.axes if ax.images)
+    rend = fig.canvas.get_renderer()
+    assert all(brain.get_position().y0 >= ax.get_position().y1 for ax in fig.axes if ax is not brain
+               and not ax.images and ax.get_position().y1 < 0.99)
+    assert brain.get_position().y0 * fig.bbox.height >= fig.legends[0].get_window_extent(rend).y1 - 1
     heights = {round(r.get_height(), 6) for ax in fig.axes for r in ax.patches}
     assert mf.PAPER_STYLE["sub_h"] in heights  # rotation / rounding sub-bars are drawn
 
@@ -195,35 +201,48 @@ def test_fig2_paper_layout_size_fonts_and_no_clipping(monkeypatch, tmp_path):
     summ, ex, tta, labels = _fig2_inputs()
     figs = _capture(monkeypatch, f2)
     path = tmp_path / "fig2_v3c_paper.png"
-    f2.figure_v3c_paper(summ, ex, tta, labels, 7, "hippocampus", path)
+    f2.figure_v3c_paper(summ, ex, tta, labels, "hippocampus", path)
     assert path.exists() and path.with_suffix(".pdf").exists()
-    _check_print_size(figs[-1], f2.PAPER_W, f2.PAPER_H)
+    text = _check_print_size(figs[-1], f2.PAPER_W, f2.PAPER_H)
+    for gone in ("Whose change is it?", "orange =", "grey =", "blue =", "the scan (shared by all segmenters)"):
+        assert gone not in text, gone
+    assert "?" not in text
 
 
-def test_fig2_paper_has_old_layout_elements(monkeypatch, tmp_path):
-    """Kate (2026-12-09): the 35d25e2 look: full session labels, colour texts in a, all structures with k in b."""
+def test_fig2_paper_x_axis_years_only_and_five_structures_without_k(monkeypatch, tmp_path):
+    """v2 layout (Kate, 2026-12-09): panel a labels sessions by year only; panel b has 5 structures, no k=."""
     import fig2_decomposition_v3 as f2
 
     summ, ex, tta, labels = _fig2_inputs()
     figs = _capture(monkeypatch, f2)
-    f2.figure_v3c_paper(summ, ex, tta, labels, 7, "hippocampus", tmp_path / "f.png")
+    f2.figure_v3c_paper(summ, ex, tta, labels, "hippocampus", tmp_path / "f.png")
     fig = figs[-1]
     ax_a, ax_b = fig.axes[0], fig.axes[1]
-    assert [t.get_text() for t in ax_a.get_xticklabels()] == labels
-    text = " | ".join(t.get_text() for t in _shown_texts(fig))
-    for kept in ("b  Whose change is it?", "orange = average", "grey = the segmenters", "blue = test-time spread",
-                 "7 segmenters", "the scan (shared", "segmenter"):
-        assert kept in text, kept
-    names = [f"{t} (k=9)" for _, t in f2.STRUCTURES]
-    assert [t.get_text() for t in ax_b.get_yticklabels()] == names[::-1] or \
-        [t.get_text() for t in ax_b.get_yticklabels()] == names
-    assert text.count("(k=") == len(f2.STRUCTURES)
+    assert [t.get_text() for t in ax_a.get_xticklabels()] == [l.split()[0] for l in labels]
+    assert all(t.get_rotation() == 0 for t in ax_a.get_xticklabels())
+    names = dict(f2.STRUCTURES)
+    assert [t.get_text() for t in ax_b.get_yticklabels()] == [names[k] for k in f2.PAPER_B_STRUCTURES]
+    assert "k=" not in " ".join(t.get_text() for t in _shown_texts(fig))
 
 
-def test_fig2_main_has_no_appendix_figure():
+def test_fig2_year_labels_rejects_labels_without_year():
     import fig2_decomposition_v3 as f2
 
-    assert not hasattr(f2, "figure_v3c_b_full")
+    assert f2.year_labels(["2001 T5", "2018 Achieva dStream"]) == ["2001", "2018"]
+    with pytest.raises(ValueError, match="year"):
+        f2.year_labels(["T5 2001"])
+
+
+def test_fig2_appendix_panel_b_keeps_all_structures_with_k(monkeypatch, tmp_path):
+    import fig2_decomposition_v3 as f2
+
+    summ, _, _, _ = _fig2_inputs()
+    figs = _capture(monkeypatch, f2)
+    path = tmp_path / "b_full.png"
+    f2.figure_v3c_b_full(summ, "hippocampus", path)
+    assert path.exists() and path.with_suffix(".pdf").exists()
+    text = _check_print_size(figs[-1], f2.B_FULL_W, f2.B_FULL_H)
+    assert text.count("(k=") == len(f2.STRUCTURES)
 
 
 def test_fig2_main_v3c_rejects_unknown_layout(tmp_path):
@@ -361,21 +380,38 @@ def _paper_tex():
 
 
 def test_tex_figure_panels_match_restored_layouts():
-    """Fig 1 has panels A-D, Fig 3 has a (heatmaps), b (prediction), c (SRPBS); the appendix copies are gone."""
+    """Fig 1: brain strip is panel A, bars B-D (v0.7); Fig 6 has a (heatmaps), b (prediction), c (SRPBS); the
+    appendix copies of the brain strip and heatmaps are gone; Fig 5 keeps its v0.5 layout (five structures in b,
+    all nine in the appendix figure)."""
     tex = _paper_tex()
     cap1 = tex[tex.index(r"\caption{Error budget of brain"):tex.index(r"\label{fig:budget}")]
-    assert "Panel D" in cap1 and "Maclaren" in cap1 and "pending" in cap1 and "RQ5 result" in cap1
+    assert "Panel A: within-person" in cap1 and "Panels B to D" in cap1 and "Panel D" not in cap1
+    assert "Maclaren" in cap1 and "pending" in cap1 and "RQ5 result" in cap1
+    cap5 = tex[tex.index(r"\maybefig{fig2_segmenters.png}"):tex.index(r"\label{fig:segmenters}")]
+    assert "For five structures" in cap5 and r"Figure~\ref{fig:segmenters_all}" in cap5
+    assert r"\label{fig:segmenters_all}" in tex
+    assert (Path(__file__).resolve().parents[1] / "midl2027" / "fig2_all_structures.png").exists()
     cap3 = tex[tex.index(r"\maybefig{fig3_correlation.png}"):tex.index(r"\label{fig:correlation}")]
     for panel in ("(a) Spearman", "(b) Observed", "(c) Variance"):
         assert panel in cap3, panel
     assert "Models' share" in cap3
-    for gone in ("fig:brainstrip", "fig:segmenters_all", "fig:heatmaps", "fig_brain_strip.png",
-                 "fig2_all_structures.png", "fig3_heatmaps.png"):
+    for gone in ("fig:brainstrip", "fig:heatmaps", "fig_brain_strip.png", "fig3_heatmaps.png"):
         assert gone not in tex, gone
-    for png in ("fig_brain_strip.png", "fig2_all_structures.png", "fig3_heatmaps.png"):
+    for png in ("fig_brain_strip.png", "fig3_heatmaps.png"):
         assert not (Path(__file__).resolve().parents[1] / "midl2027" / png).exists()
     assert r"Figure~\ref{fig:correlation}b)" in tex  # C8 / C9: the prediction squares
     assert r"Figure~\ref{fig:correlation}c uses" in tex  # SRPBS appendix: the bars
+
+
+def test_brain_strip_and_3d_render_share_the_violet_map():
+    """Kate (2026-12-09): the brain colour is violet again, in the Fig 1 strip and in the 3D render."""
+    root = Path(__file__).resolve().parents[1] / "analysis"
+    panel = (root / "budget_brain_panel.py").read_text(encoding="utf-8")
+    assert 'from_list("violet", ["#ece8fc", "#bcaff3", "#8a74ea", "#5a3fc9", "#2c1c6e"])' in panel
+    assert "bluegrey" not in panel.split("CMAP =")[1].splitlines()[0]
+    render = (root / "extension_render_budget3d_v7.py").read_text(encoding="utf-8")
+    assert "from budget_brain_panel import CMAP" in render
+    assert "from extension_render_figures import CMAP" not in render
 
 
 def test_tex_cited_figure_labels_exist():

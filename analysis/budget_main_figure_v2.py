@@ -53,7 +53,7 @@ SRC = {  # key: (legend label, colour, text colour inside the part)
     "motion": ("Head motion (MR-ART, worst score)", "#ee7fac", TEXT),
 }
 STACK = list(SRC)
-GRID_SRC = ["repeat", "scanner", "protocol", "geometry", "motion", "rotation", "rounding"]  # only sources drawn in A-C
+GRID_SRC = ["repeat", "scanner", "protocol", "geometry", "motion", "rotation", "rounding"]  # only sources drawn in the bar panels
 GRID_HEAD = {"repeat": "Repeat", "scanner": "Scanner", "protocol": "Protocol", "geometry": "Head position",
              "motion": "Motion",
              "rotation": "Image rotation", "rounding": "Rounding"}
@@ -368,9 +368,9 @@ def fit_xlim(parts, sub, iters=12, layout="full"):
 
 # ---- print-size layout (--layout paper; v3 2026-12-09, Kate: "the old ones are better everywhere") ---------
 # The layout of commit 35d25e2 (the 24 x 14 in figure) redrawn at the 6.3 in text width with every text >= 7 pt:
-# legend on top, panels A-C with dataset names and subtitles, numbers inside the parts of stacked bars, the
-# image-rotation and rounding sub-bars, the coverage grid of measured sources on the right and the brain strip as
-# panel D. Left out because they do not fit at 7 pt: the ml equivalents next to the totals (the column headers keep
+# legend, panels B-D with dataset names and subtitles, numbers inside the parts of stacked bars, the
+# image-rotation and rounding sub-bars, the coverage grid of measured sources on the right; since v0.7 the brain
+# strip is panel A at the top. Left out because they do not fit at 7 pt: the ml equivalents next to the totals (the column headers keep
 # the mean volume) and the footnote lines (their content is in the caption and Appendix app:fig1).
 # Rows without data stay in the figure (Kate, 2026-12-09): Maclaren is pending; the THP row carries the measured RQ5
 # verdict from thp_rq5_verdict.tsv (passed explicitly, no default). THP volumes are never read here.
@@ -386,8 +386,11 @@ PAPER_NAME_W = 1.44  # in, dataset names and subtitles left of the first column
 PAPER_GRID_W = 1.0  # in, coverage grid right of the bars
 PAPER_GRID_GAP = 0.10  # in, between the last bar column and the grid
 PAPER_RIGHT = 0.04  # in, right margin
-PAPER_ROWS_TOP, PAPER_ROWS_BOTTOM = 4.18, 1.66  # in, from the bottom of the figure
-PAPER_BRAIN_H = 1.0  # in, panel D strip at the bottom
+# v0.7 (2026-12-09, Kate: render first): the brain strip is panel A at the top; the legend, bar panels B-D and the
+# grid sit below it, shifted down by PAPER_BRAIN_BLOCK. Canvas size and font sizes are those of v0.6.
+PAPER_BRAIN_H = 1.0  # in, panel A strip at the top
+PAPER_BRAIN_BLOCK = 1.25  # in, title + strip + air above the legend
+PAPER_ROWS_TOP, PAPER_ROWS_BOTTOM = 4.18 - PAPER_BRAIN_BLOCK, 1.66 - PAPER_BRAIN_BLOCK  # in, from the figure bottom
 PAPER_RC = {"font.family": "DejaVu Sans", "font.size": 7, "axes.edgecolor": GRID, "axes.labelcolor": TEXT,
             "xtick.color": TEXT2, "ytick.color": TEXT, "hatch.linewidth": 0.5, "axes.titlepad": 2.0,
             "xtick.major.size": 2.0, "xtick.major.pad": 1.5, "xtick.major.width": 0.5, "xtick.labelsize": 7,
@@ -465,8 +468,8 @@ def draw_grid_paper(ax, cover, thp_grid):
 
 
 def figure_paper(out, sources, myc_skull, thp, brain_fn):
-    """Print-size main figure in the 35d25e2 layout (6.3 x PAPER_H in): legend, panels A-C with sub-bars and part
-    values, coverage grid, panel D brain strip (brain_fn(fig, ax, paper=True)). thp: primary rows of
+    """Print-size main figure in the 35d25e2 layout (6.3 x PAPER_H in): panel A brain strip on top
+    (brain_fn(fig, ax, paper=True)), legend, panels B-D with sub-bars and part values, coverage grid. thp: primary rows of
     thp_rq5_verdict.tsv or None for an explicit 'pending'. Writes PNG (300 dpi), PDF and figure_values_paper.tsv
     (same rows as figure_values_full.tsv)."""
     src = pd.read_csv(sources, sep="\t")
@@ -501,8 +504,8 @@ def figure_paper(out, sources, myc_skull, thp, brain_fn):
                          color=TEXT2 if key == "maclaren" else TEXT, style="italic" if key == "maclaren" else "normal",
                          zorder=5, bbox=dict(fc="white", ec="none", pad=0.6))
         top_in = PAPER_ROWS_TOP + 0.52  # above the two-line column titles and the vertical grid heads
-        for c, letter, label in (("skull", "A", "Bone"), ("cortex", "B", "Cortex"),
-                                 ("hippocampus", "C", "Deep structures")):
+        for c, letter, label in (("skull", "B", "Bone"), ("cortex", "C", "Cortex"),
+                                 ("hippocampus", "D", "Deep structures")):
             fig.text(axes[c].get_position().x0, top_in / PAPER_H, f"{letter}  {label}", fontsize=8,
                      fontweight="bold", color=TEXT, va="baseline")
         fig.text(a0.get_position().x0, (PAPER_ROWS_BOTTOM - 0.19) / PAPER_H,
@@ -514,17 +517,19 @@ def figure_paper(out, sources, myc_skull, thp, brain_fn):
         draw_grid_paper(axg, cover, thp_grid)
         fig.text(1 - PAPER_RIGHT / PAPER_W, top_in / PAPER_H, "Sources measured", fontsize=8, fontweight="bold",
                  color=TEXT, va="baseline", ha="right")
-        axb = fig.add_axes([0.04 / PAPER_W, 0.02 / PAPER_H, 1 - 0.08 / PAPER_W, (PAPER_BRAIN_H - 0.04) / PAPER_H])
+        brain_top = PAPER_H - 0.27  # in, top of the strip; the view titles sit between it and the panel title
+        axb = fig.add_axes([0.04 / PAPER_W, (brain_top - PAPER_BRAIN_H + 0.04) / PAPER_H, 1 - 0.08 / PAPER_W,
+                            (PAPER_BRAIN_H - 0.04) / PAPER_H])
         brain_fn(fig, axb, paper=True)
-        fig.text(0.04 / PAPER_W, (PAPER_BRAIN_H + 0.12) / PAPER_H,
-                 "D  Within-person SD by region, median over 4 datasets (all sources together)", fontsize=8,
+        fig.text(0.04 / PAPER_W, (brain_top + 0.14) / PAPER_H,
+                 "A  Within-person SD by region, median over 4 datasets (all sources together)", fontsize=8,
                  fontweight="bold", color=TEXT, va="baseline")
         stack = [s for s in STACK if s != "geometry" or myc_skull == "position_adjusted"]
         handles = [Patch(color=SRC[s][1], label=PAPER_LEGEND[s]) for s in stack]
         handles += [Patch(color=ROT_COL, label=PAPER_ROT_LABEL),
                     Patch(facecolor="white", edgecolor=ROUND_EDGE, hatch=ROUND_HATCH, lw=0.5, label=PAPER_ROUND_LABEL),
                     Patch(facecolor=BLANK, edgecolor=GRID, lw=0.5, label="not measured (n.m.)")]
-        fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.04 / PAPER_W, 1 - 0.04 / PAPER_H), ncol=2,
+        fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.04 / PAPER_W, 1 - (0.04 + PAPER_BRAIN_BLOCK) / PAPER_H), ncol=2,
                    frameon=False, fontsize=7, handlelength=1.4, handleheight=0.8, columnspacing=1.5,
                    labelspacing=0.25, handletextpad=0.4, borderaxespad=0.0, borderpad=0.0)
         out.mkdir(parents=True, exist_ok=True)

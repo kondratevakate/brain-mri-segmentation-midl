@@ -33,7 +33,8 @@ from scipy import ndimage as ndi
 from scipy import sparse
 from skimage.measure import marching_cubes
 
-from extension_render_figures import CMAP, NORM, ORDER, SOURCES, STRUCTURES
+from budget_brain_panel import CMAP  # violet, shared with the Fig 1 brain strip (v0.7; was the blue map)
+from extension_render_figures import NORM, ORDER, SOURCES, STRUCTURES
 from mrart_bone_smoke import shell_mask
 
 DEEP = ["Hippocampus", "Amygdala", "Thalamus", "Lateral ventricles"]
