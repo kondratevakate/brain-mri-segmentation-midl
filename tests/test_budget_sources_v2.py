@@ -442,23 +442,67 @@ def test_m4raw_skull_repeat_stops_without_reruns(tmp_path):
         bs.m4raw_skull_repeat(full, empty)
 
 
-def test_optional_thp_and_maclaren_skull_readers(tmp_path):
+def test_thp_and_maclaren_skull_readers(tmp_path):
+    """v0.18: THP skull = ON-Harmony scanner formula (sites from the session label, IOWA1-3 pooled), the excluded
+    keys leave the drawn value only; Maclaren = pooled within-person repeat."""
     thp = tmp_path / "thp"
-    for p, base in (("THP0001", 0.0), ("THP0002", 1.0)):
+    for p in ("THP0001", "THP0002"):
         rows = [_skull_row(f"sub-{p}_ses-{p}DART1_run-01", f"sub-{p}_ses-{p}CCF1_run-01", float(np.exp(3.0 / 300))),
                 _skull_row(f"sub-{p}_ses-{p}DART2_run-01", f"sub-{p}_ses-{p}CCF1_run-01", float(np.exp(3.0 / 300)))]
         (thp / f"sub-{p}").mkdir(parents=True)
-        pd.DataFrame(rows).to_csv(thp / f"sub-{p}" / "bone_vs_brain.tsv", sep="\t", index=False)
-    r = bs.thp_skull(thp)
-    assert r["scanner"][0] == pytest.approx(np.std([1.5, -1.5], ddof=1), abs=1e-6) and r["scanner"][1] == 2
-    assert r["repeat"][0] == pytest.approx(0.0, abs=1e-9)  # DART1 and DART2 are one site, same value
+        pd.DataFrame(rows).to_csv(thp / f"sub-{p}" / "bone_vs_brain.tsv", sep="	", index=False)
+    r = bs.thp_skull(thp, excluded=(), n_fits=4, n_people=2)
+    assert r["sd"] == pytest.approx(np.std([1.5, -1.5], ddof=1), abs=1e-6) and r["n_sites"] == 2
+    assert r["sd_all"] == pytest.approx(r["sd"]) and r["n_scans"] == r["n_scans_all"] == 6
+    # an excluded key must exist, and it leaves the drawn value but not the all-scans value
+    with pytest.raises(SystemExit, match="not found"):
+        bs.thp_skull(thp, excluded=("sub-THP0001_ses-THP0001JHU1_run-01",), n_fits=4, n_people=2)
+    r = bs.thp_skull(thp, excluded=("sub-THP0001_ses-THP0001DART2_run-01",), n_fits=4, n_people=2)
+    assert r["n_scans"] == 5 and r["n_scans_all"] == 6
     mac = tmp_path / "mac" / "sub-01"
     mac.mkdir(parents=True)
     pd.DataFrame([_skull_row("sub-01_run-02", "sub-01_run-01", float(np.exp(0.2 / 300))),
                   _skull_row("sub-01_run-03", "sub-01_run-01", float(np.exp(-0.2 / 300)))]).to_csv(
-        mac / "bone_vs_brain.tsv", sep="\t", index=False)
-    v, n = bs.maclaren_skull_repeat(tmp_path / "mac")
+        mac / "bone_vs_brain.tsv", sep="	", index=False)
+    v, n = bs.maclaren_skull_repeat(tmp_path / "mac", n_fits=2)
     assert v == pytest.approx(0.2, abs=1e-6) and n == 1
+
+
+def test_thp_key_regex_parses_real_keys_and_rejects_others():
+    """v0.18: the THP scan-key pattern on the real key forms (site = letters before the trailing digit of the
+    session label); a key that does not parse stops the run instead of dropping a scan."""
+    keys = pd.Series(["sub-THP0001_ses-THP0001JHU1_run-01", "sub-THP0005_ses-THP0005IOWA3_run-02",
+                      "sub-THP0002_ses-THP0002CCF1_run-01"])
+    assert bs.thp_site(keys).tolist() == ["JHU", "IOWA", "CCF"]
+    for bad in ("sub-THP0001_ses-THP0002JHU1_run-01", "sub-THP0001_ses-THP0001JHU_run-01", "sub-01_run-02"):
+        with pytest.raises(SystemExit, match="unparsed THP key"):
+            bs.thp_site(pd.Series([bad]))
+
+
+# shared data root (C:/Projects/data, see the data registry); override with the THP_SKULL_RUN environment variable
+THP_SKULL_RUN = Path(__import__("os").environ.get(
+    "THP_SKULL_RUN", "C:/Projects/data/projects/brain-mri-segmentation-midl/skull_thp_v1_20261209"))
+
+
+@pytest.mark.skipif(not THP_SKULL_RUN.is_dir(), reason="THP skull run not on this machine")
+def test_thp_regex_matches_every_real_scan_and_excluded_keys_leave_the_fig1_value():
+    """v0.18 on the real THP skull run: the regex matches all 53 scans (8 sites); the all-scans value is the
+    summary's 2.779 %; the 2 THP0004 JHU1 fits that failed visual QC are absent from the drawn value."""
+    keys = pd.concat([pd.read_csv(f, sep="	")[["key", "reference"]].stack()
+                      for f in sorted(THP_SKULL_RUN.glob("sub-*/bone_vs_brain.tsv"))]).drop_duplicates()
+    assert len(keys) == 53 and keys.str.match(bs.THP_KEY_RE).all()
+    assert bs.thp_site(keys).nunique() == 8
+    r = bs.thp_skull(THP_SKULL_RUN)
+    assert r["sd_all"] == pytest.approx(2.7791, abs=1e-3) and r["n_scans_all"] == 53
+    assert r["n_scans"] == 51 and r["sd"] == pytest.approx(1.0794, abs=1e-3) and r["n_unstable"] == 4
+    assert set(bs.THP_SKULL_EXCLUDED) == {"sub-THP0004_ses-THP0004JHU1_run-01", "sub-THP0004_ses-THP0004JHU1_run-02"}
+    assert sorted(r["excluded"]) == sorted(bs.THP_SKULL_EXCLUDED)
+    # if the excluded keys came back, the drawn value would be the all-scans value
+    assert abs(bs.thp_skull(THP_SKULL_RUN, excluded=())["sd"] - r["sd"]) > 1.0
+    fig1 = THP_SKULL_RUN.parent / "budget_main_figure_v2_paper_v18_20261209" / "figure_values_paper.tsv"
+    if fig1.is_file():  # the drawn Fig 1 THP skull cell is the value without the excluded keys
+        t = pd.read_csv(fig1, sep="	").set_index(["dataset", "structure", "source"])["sd_pct"]
+        assert t[("thp", "skull", "scanner")] == pytest.approx(r["sd"], abs=1e-3)
 
 
 def test_main_figure_draws_new_skull_cells_only_when_their_rows_exist():

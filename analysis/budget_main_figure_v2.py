@@ -79,6 +79,8 @@ GROUPS = [
     ]),
     ("Head motion", [
         ("mrart", "MR-ART", "125 people, worst motion score"),
+        # v0.18 (GOALS G2): drawn as a pending row until its quality check is finished; never read here
+        ("ds004332", "ds004332", "head nodding and shaking"),
     ]),
     ("Not yet in the budget", [
         ("maclaren", "Maclaren", "not segmented yet"),
@@ -86,6 +88,7 @@ GROUPS = [
     ]),
 ]
 HEADER_H = 0.6
+PENDING_KEYS = ("maclaren", "thp", "ds004332")  # rows kept as "pending" while they have no numbers (GOALS G2)
 
 
 def _layout(groups=GROUPS):
@@ -170,7 +173,7 @@ def values(src: pd.DataFrame, myc_skull: str) -> tuple[dict, dict, dict]:
     parts[("simon", "skull")] = {"repeat": s("SIMON", "skull", "repeat"), "scanner": s("SIMON", "skull", "scanner")}
     parts[("mrart", "skull")] = {"motion": s("MR-ART score 3", "skull", "motion")}
     # v0.15: SRPBS skull (scanner offset, reference ATTd1) and M4Raw skull (repeat, side walls only) when
-    # budget_sources_v2.py wrote their rows; Maclaren and THP skull cells are drawn once their rows exist
+    # budget_sources_v2.py wrote their rows; Maclaren and THP skull cells (v0.18) below
     if ((src.dataset == "SRPBS") & (src.structure == "skull") & (src.source == "scanner")).any():
         parts[("srpbs", "skull")] = {"scanner": s("SRPBS", "skull", "scanner")}
     if ((src.dataset == "M4Raw") & (src.structure == "skull")).any():
@@ -185,10 +188,10 @@ def values(src: pd.DataFrame, myc_skull: str) -> tuple[dict, dict, dict]:
     if ((src.dataset == "THP") & (src.structure != "skull")).any():
         for st in STRUCT_I:
             parts[("thp", st)] = {"repeat": s("THP", st, "repeat"), "scanner": s("THP", st, "scanner")}
-    thp_skull = src[(src.dataset == "THP") & (src.structure == "skull")]
-    if len(thp_skull):
-        parts[("thp", "skull")] = {so: s("THP", "skull", so) for so in ("repeat", "scanner")
-                                   if so in set(thp_skull.source)}
+    # v0.18: THP skull (exploratory, post hoc) draws the scanner offset only, as SRPBS; the all-scans value
+    # (scanner_all_scans) is in the caption, not drawn
+    if ((src.dataset == "THP") & (src.structure == "skull") & (src.source == "scanner")).any():
+        parts[("thp", "skull")] = {"scanner": s("THP", "skull", "scanner")}
     return parts, rot, rnd
 
 
@@ -207,6 +210,7 @@ COVER = {
     "m4raw": dict(rounding="none", repeat="bar", scanner="none", protocol="none", motion="none", rotation="none"),
     "maclaren": {k: "noseg" for k in GRID_SRC},
     "thp": {k: "held" for k in GRID_SRC},
+    "ds004332": {k: "none" for k in GRID_SRC},
 }
 for _c in COVER.values():
     _c.setdefault("geometry", "none")  # set to "bar" for MyConnectome by figure() in the position_adjusted mode
@@ -255,7 +259,7 @@ def draw_column(ax, col, parts, sub, xlim, lay=None, st=None):
     for r, (key, _, _) in zip(row_y, rows):
         p = parts.get((key, col))
         if not p:
-            if key not in ("maclaren", "thp") or has_data(parts, key):
+            if key not in PENDING_KEYS or has_data(parts, key):
                 ax.text(0.05, r - 0.1, "n.m.", va="center", ha="left", color=TEXT2, fontsize=fs, style="italic")
             continue
         sb = sub.get((key, col))
@@ -399,15 +403,16 @@ def fit_xlim(parts, sub, iters=12, layout="full"):
 # the mean volume) and the footnote lines (their content is in the caption and Appendix app:fig1).
 # Rows without data stay in the figure (Kate, 2026-12-09): Maclaren is pending its visual QC; the THP row carries the measured RQ5
 # verdict from thp_rq5_verdict.tsv (passed explicitly, no default). THP volumes are never read here.
-PAPER_W, PAPER_H = 6.3, 5.36
+PAPER_W, PAPER_H = 6.3, 5.60  # v0.18: +0.24 in for the ds004332 row (same row height as v0.17)
 PAPER_SUBTITLE = {"srpbs": "9 people, 11 sites", "mrart": "125 people, worst score", "thp": "5 people, 8 sites, held out",
                   "maclaren": "3 people, 40 scans each"}
 MACLAREN_PAPER_TEXT = "pending"  # only when the sources table has no Maclaren rows
+DS004332_PAPER_TEXT = "pending: segmented, quality check not finished"  # matches Future work in midl27.tex
 PAPER_NAME = {"thp": "THP"}  # acronym defined in the paper text
 # v0.14: Maclaren joins the repeated-scan rows; the THP row is the held-out test of RQ5
 _PAPER_ORDER = [("Same people on different scanners", ["simon", "srpbs", "onh"]),
                 ("One scanner, repeated scans", ["myc", "m4raw", "maclaren"]),
-                ("Head motion", ["mrart"]),
+                ("Head motion", ["mrart", "ds004332"]),
                 ("Held-out test (RQ5)", ["thp"])]
 _ALL = {k: (n, sub) for _, members in GROUPS for k, n, sub in members}
 PAPER_GROUPS = [(title, [(k, PAPER_NAME.get(k, _ALL[k][0]), PAPER_SUBTITLE.get(k, _ALL[k][1])) for k in keys])
@@ -423,7 +428,7 @@ PAPER_RIGHT = 0.04  # in, right margin
 # grid sit below it, shifted down by PAPER_BRAIN_BLOCK. Canvas size and font sizes are those of v0.6.
 PAPER_BRAIN_H = 1.0  # in, panel A strip at the top
 PAPER_BRAIN_BLOCK = 1.25  # in, title + strip + air above the legend
-PAPER_ROWS_TOP, PAPER_ROWS_BOTTOM = 4.18 - PAPER_BRAIN_BLOCK, 1.66 - PAPER_BRAIN_BLOCK  # in, from the figure bottom
+PAPER_ROWS_TOP, PAPER_ROWS_BOTTOM = 4.42 - PAPER_BRAIN_BLOCK, 1.66 - PAPER_BRAIN_BLOCK  # in, from the figure bottom
 PAPER_RC = {"font.family": "DejaVu Sans", "font.size": 7, "axes.edgecolor": GRID, "axes.labelcolor": TEXT,
             "xtick.color": TEXT2, "ytick.color": TEXT, "hatch.linewidth": 0.5, "axes.titlepad": 2.0,
             "xtick.major.size": 2.0, "xtick.major.pad": 1.5, "xtick.major.width": 0.5, "xtick.labelsize": 7,
@@ -475,7 +480,12 @@ def thp_row_text(thp):
     return bar, "prediction " + ("inside" if inside else "outside") + "\nthe interval"
 
 
-def draw_grid_paper(ax, cover, thp_grid, pending=("maclaren", "thp")):
+def pending_text(key, thp_text):
+    """Text of a pending row (bar area or grid area)."""
+    return {"maclaren": MACLAREN_PAPER_TEXT, "ds004332": DS004332_PAPER_TEXT}.get(key, thp_text)
+
+
+def draw_grid_paper(ax, cover, thp_grid, pending=PENDING_KEYS):
     rows, row_y, y_max = PAPER_LAY
     ax.set_xlim(-0.5, len(GRID_SRC) - 0.5)
     ax.set_ylim(y_max, -0.5)
@@ -485,7 +495,7 @@ def draw_grid_paper(ax, cover, thp_grid, pending=("maclaren", "thp")):
                 color=TEXT, rotation=90)
     for r, (key, _, _) in zip(row_y, rows):
         if key in pending:
-            ax.text((len(GRID_SRC) - 1) / 2, r - 0.1, MACLAREN_PAPER_TEXT if key == "maclaren" else thp_grid,
+            ax.text((len(GRID_SRC) - 1) / 2, r - 0.1, "pending" if key == "ds004332" else pending_text(key, thp_grid),
                     ha="center", va="center", color=TEXT2, fontsize=7, style="italic")
             continue
         for j, s in enumerate(GRID_SRC):
@@ -521,7 +531,7 @@ def figure_paper(out, sources, myc_skull, thp, brain_fn):
         cover["maclaren"] = dict(COVER["m4raw"])
     if has_data(parts, "thp"):
         cover["thp"] = dict(COVER["srpbs"], repeat="bar")
-    pending = tuple(k for k in ("maclaren", "thp") if not has_data(parts, k))
+    pending = tuple(k for k in PENDING_KEYS if not has_data(parts, k))
     sub = sub_bars(rot, rnd)
     thp_bar, thp_grid = thp_row_text(thp)
     with plt.rc_context(PAPER_RC):
@@ -544,9 +554,9 @@ def figure_paper(out, sources, myc_skull, thp, brain_fn):
                     fontweight="bold")
             a0.text(name_x, r + 0.25, subl, transform=fig_x, ha="right", va="center", fontsize=7, color=TEXT2)
             if key in pending:
-                fig.text(a0.get_position().x0 + 0.03 / PAPER_W, r - 0.1, MACLAREN_PAPER_TEXT if key == "maclaren" else thp_bar,
+                fig.text(a0.get_position().x0 + 0.03 / PAPER_W, r - 0.1, pending_text(key, thp_bar),
                          transform=fig_x, ha="left", va="center", fontsize=7,
-                         color=TEXT2 if key == "maclaren" else TEXT, style="italic" if key == "maclaren" else "normal",
+                         color=TEXT if key == "thp" else TEXT2, style="normal" if key == "thp" else "italic",
                          zorder=5, bbox=dict(fc="white", ec="none", pad=0.6))
         top_in = PAPER_ROWS_TOP + 0.52  # above the two-line column titles and the vertical grid heads
         for c, letter, label in (("skull", "B", "Bone"), ("cortex", "C", "Cortex"),

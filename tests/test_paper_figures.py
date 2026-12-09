@@ -153,7 +153,9 @@ def test_fig1_paper_draws_maclaren_and_thp_bars_from_the_sources_table(monkeypat
     figs = _capture(monkeypatch, mf)
     mf.figure_paper(tmp_path / "out", src, "protocol_split", thp, _fake_brain)
     texts = [t.get_text() for t in _shown_texts(figs[-1])]
-    assert "pending" not in texts and "Maclaren" in texts and "Held-out test (RQ5)" in texts
+    # v0.18: only the ds004332 row is pending (its bar text and one grid label); Maclaren and THP have numbers
+    assert texts.count("pending") == 1 and mf.DS004332_PAPER_TEXT in texts and "ds004332" in texts
+    assert "Maclaren" in texts and "Held-out test (RQ5)" in texts
     t = pd.read_csv(tmp_path / "out" / "figure_values_paper.tsv", sep="	")
     parts, rot, rnd = mf.values(df, "protocol_split")
     assert len(t) == sum(len(p) for p in parts.values()) + len(rot) + len(rnd)
@@ -433,7 +435,8 @@ def test_tex_figure_panels_match_restored_layouts():
     tex = _paper_tex()
     cap1 = tex[tex.index(r"\caption{Error budget of brain"):tex.index(r"\label{fig:budget}")]
     assert "Panel A: within-person" in cap1 and "Panels B to D" in cap1 and "Panel D" not in cap1
-    assert "Maclaren" in cap1 and "pending" not in cap1 and "held-out" in cap1  # v0.14: Maclaren has numbers
+    # v0.14: Maclaren has numbers; v0.18: only ds004332 is pending
+    assert "Maclaren" in cap1 and "pending" not in cap1.replace("ds004332 is pending", "") and "held-out" in cap1
     cap5 = tex[tex.index(r"\maybefig{fig2_segmenters.png}"):tex.index(r"\label{fig:segmenters}")]
     assert "For each structure" in cap5 and "segmenters_all" not in cap5  # v0.8: all nine structures in Fig 5b
     cap3 = tex[tex.index(r"\maybefig{fig3_correlation.png}"):tex.index(r"\label{fig:correlation}")]
@@ -724,7 +727,7 @@ def test_tex_coauthor_top15_v013():
     assert "Methods that correct these errors are the subject of a separate study." not in tex
     assert "As an additional reference inside the body" not in tex
     cap1 = _caption(tex, "fig:budget")
-    assert "Maclaren" in cap1 and "pending" not in cap1  # v0.14: Maclaren QC accepted, row has numbers
+    assert "Maclaren" in cap1 and "pending" not in cap1.replace("ds004332 is pending", "")  # v0.14; v0.18 ds004332
     disc = tex[tex.index(r"\section{Discussion}"):tex.index(r"\section{Limitations}")]
     assert "depends on the structure" in disc and "3.23" in disc and "refuted" not in disc
     assert "held without" not in low and "KATE REVIEW (discussion RQ5)" not in tex
