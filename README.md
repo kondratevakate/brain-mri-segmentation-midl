@@ -40,7 +40,7 @@ Every script starts with a one-line docstring that says what it computes; `grep 
 | Simulation and averaging pilots | `perturb_pilot*.py`, `pilot_*.py`, `m4raw_*.py` |
 | Clinical precision and negative controls | `precision_two_questions.py`, `precision_checks_now.py`, `placebo_exposures.py` |
 | 3D render (Figure 2) | `extension_render_budget3d_v7.py` (current), `extension_render_figures.py` |
-| Held-out test (RQ5, Traveling Human Phantom) | `thp_rq5/`. Run once: predicted hippocampal spread 3.23%, observed 1.89% (95% interval 1.05 to 2.34), so the budget is not confirmed for the hippocampus; a rerun of the primary fit from the saved inputs reproduced these numbers exactly. Rule in the preregistration |
+| Held-out test (RQ5, Traveling Human Phantom) | `thp_rq5/`. Run once: predicted hippocampal spread 3.23%, observed 1.89% (95% interval 1.05 to 2.34), so the budget over-predicted the hippocampus, while for the cortex and white matter the prediction lay inside the observed interval (read per structure); a rerun of the primary fit from the saved inputs reproduced these numbers exactly. Rule in the preregistration |
 
 Older versions of a script (`_v5`, `_v6`, `budget_main_figure.py`) are kept so that earlier figures can be reproduced.
 
@@ -55,7 +55,7 @@ No imaging data is included, and this repository grants no rights to third-party
 | SRPBS traveling subjects | site change (RQ2) | Agreement with the provider (ATR); no redistribution |
 | MR-ART (`ds004173`) | head motion (RQ3) | OpenNeuro, CC0 |
 | MyConnectome | repeats over months on one scanner (RQ1) | OpenNeuro, CC0 |
-| Maclaren test-retest | planned: repeats with repositioning (RQ1); not segmented yet | OpenNeuro, CC0 |
+| Maclaren test-retest | repeats on one GE MR750, 3 people x 40 scans (RQ1); FastSurfer 2.5.3, in Figure 1 and Table 2 since v0.14 | OpenNeuro, CC0 |
 | M4Raw | repeats at low field with thick slices (RQ1), averaging pilot | Zenodo, CC BY 4.0 |
 | Traveling Human Phantom | held-out test (RQ5), used once | OpenNeuro, CC0 |
 | ADNI | planned 1.5 T against 3 T; no results yet | ADNI Data Use Agreement; no redistribution |

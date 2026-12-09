@@ -1,4 +1,4 @@
-"""The SRPBS scan set of Fig 3 and C8 must equal the Table 2 set (identical-image rule, 95 scans).
+"""The SRPBS scan set of the cross-dataset prediction (paper Fig 4) must equal the Table 2 set (identical-image rule, 95 scans).
 
 Bug 2026-12-09: budget_covariance.py and budget_fig3_correlation.py dropped only the ATT site. On the raw
 SRPBS table that keeps the 4 scans whose image is stored under two people (99 scans instead of 95).

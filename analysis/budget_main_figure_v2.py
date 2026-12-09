@@ -169,7 +169,20 @@ def values(src: pd.DataFrame, myc_skull: str) -> tuple[dict, dict, dict]:
         raise SystemExit("position_adjusted needs MyConnectome skull rows in sources_long.tsv")
     parts[("simon", "skull")] = {"repeat": s("SIMON", "skull", "repeat"), "scanner": s("SIMON", "skull", "scanner")}
     parts[("mrart", "skull")] = {"motion": s("MR-ART score 3", "skull", "motion")}
+    # v0.14: Maclaren (repeat) and the held-out THP (RQ5 model: residual as repeat, site with person-by-site as
+    # scanner) are drawn when budget_sources_v2.py wrote their rows; without rows they stay pending rows
+    if (src.dataset == "Maclaren").any():
+        for st in STRUCT_I:
+            parts[("maclaren", st)] = {"repeat": s("Maclaren", st, "repeat")}
+    if (src.dataset == "THP").any():
+        for st in STRUCT_I:
+            parts[("thp", st)] = {"repeat": s("THP", st, "repeat"), "scanner": s("THP", st, "scanner")}
     return parts, rot, rnd
+
+
+def has_data(parts, key) -> bool:
+    """A row is drawn with bars when it has a value in at least one column; otherwise it is a pending row."""
+    return any((key, c) in parts for c in COLS)
 
 
 # coverage: bar | inside (dotted, part of the repeat) | apart (own bar, not in total) | none | noseg | held
@@ -230,7 +243,7 @@ def draw_column(ax, col, parts, sub, xlim, lay=None, st=None):
     for r, (key, _, _) in zip(row_y, rows):
         p = parts.get((key, col))
         if not p:
-            if key not in ("maclaren", "thp"):
+            if key not in ("maclaren", "thp") or has_data(parts, key):
                 ax.text(0.05, r - 0.1, "n.m.", va="center", ha="left", color=TEXT2, fontsize=fs, style="italic")
             continue
         sb = sub.get((key, col))
@@ -372,13 +385,21 @@ def fit_xlim(parts, sub, iters=12, layout="full"):
 # image-rotation and rounding sub-bars, the coverage grid of measured sources on the right; since v0.7 the brain
 # strip is panel A at the top. Left out because they do not fit at 7 pt: the ml equivalents next to the totals (the column headers keep
 # the mean volume) and the footnote lines (their content is in the caption and Appendix app:fig1).
-# Rows without data stay in the figure (Kate, 2026-12-09): Maclaren is pending; the THP row carries the measured RQ5
+# Rows without data stay in the figure (Kate, 2026-12-09): Maclaren is pending its visual QC; the THP row carries the measured RQ5
 # verdict from thp_rq5_verdict.tsv (passed explicitly, no default). THP volumes are never read here.
 PAPER_W, PAPER_H = 6.3, 5.36
-PAPER_SUBTITLE = {"srpbs": "9 people, 11 sites", "mrart": "125 people, worst score", "thp": "5 people, 8 sites, held out"}
+PAPER_SUBTITLE = {"srpbs": "9 people, 11 sites", "mrart": "125 people, worst score", "thp": "5 people, 8 sites, held out",
+                  "maclaren": "3 people, 40 scans each"}
+MACLAREN_PAPER_TEXT = "pending"  # only when the sources table has no Maclaren rows
 PAPER_NAME = {"thp": "THP"}  # acronym defined in the paper text
-PAPER_GROUPS = [(title, [(k, PAPER_NAME.get(k, n), PAPER_SUBTITLE.get(k, sub)) for k, n, sub in members])
-                for title, members in GROUPS]
+# v0.14: Maclaren joins the repeated-scan rows; the THP row is the held-out test of RQ5
+_PAPER_ORDER = [("Same people on different scanners", ["simon", "srpbs", "onh"]),
+                ("One scanner, repeated scans", ["myc", "m4raw", "maclaren"]),
+                ("Head motion", ["mrart"]),
+                ("Held-out test (RQ5)", ["thp"])]
+_ALL = {k: (n, sub) for _, members in GROUPS for k, n, sub in members}
+PAPER_GROUPS = [(title, [(k, PAPER_NAME.get(k, _ALL[k][0]), PAPER_SUBTITLE.get(k, _ALL[k][1])) for k in keys])
+                for title, keys in _PAPER_ORDER]
 PAPER_LAY = _layout(PAPER_GROUPS)[0], _layout(PAPER_GROUPS)[1], _layout(PAPER_GROUPS)[3]
 PAPER_HEADS = _layout(PAPER_GROUPS)[2]
 PAPER_COL_GAP = 0.7  # % units of air after a column's widest label
@@ -442,7 +463,7 @@ def thp_row_text(thp):
     return bar, "prediction " + ("inside" if inside else "outside") + "\nthe interval"
 
 
-def draw_grid_paper(ax, cover, thp_grid):
+def draw_grid_paper(ax, cover, thp_grid, pending=("maclaren", "thp")):
     rows, row_y, y_max = PAPER_LAY
     ax.set_xlim(-0.5, len(GRID_SRC) - 0.5)
     ax.set_ylim(y_max, -0.5)
@@ -451,8 +472,8 @@ def draw_grid_paper(ax, cover, thp_grid):
         ax.text(j, -0.45, PAPER_GRID_HEAD.get(s, GRID_HEAD[s]), ha="center", va="bottom", fontsize=7,
                 color=TEXT, rotation=90)
     for r, (key, _, _) in zip(row_y, rows):
-        if key in ("maclaren", "thp"):
-            ax.text((len(GRID_SRC) - 1) / 2, r - 0.1, "not segmented yet" if key == "maclaren" else thp_grid,
+        if key in pending:
+            ax.text((len(GRID_SRC) - 1) / 2, r - 0.1, MACLAREN_PAPER_TEXT if key == "maclaren" else thp_grid,
                     ha="center", va="center", color=TEXT2, fontsize=7, style="italic")
             continue
         for j, s in enumerate(GRID_SRC):
@@ -474,9 +495,21 @@ def figure_paper(out, sources, myc_skull, thp, brain_fn):
     (same rows as figure_values_full.tsv)."""
     src = pd.read_csv(sources, sep="\t")
     parts, rot, rnd = values(src, myc_skull)
+    if thp is None:  # explicit 'pending': the THP row is drawn as pending even if the table has its rows
+        parts = {k: v for k, v in parts.items() if k[0] != "thp"}
+    elif has_data(parts, "thp"):  # anchor: the drawn THP hippocampus total is the observed RQ5 SD
+        h = thp[thp["structure"] == "hippocampus"]["observed_sd_pct"]
+        tot = float(np.hypot(*parts[("thp", "hippocampus")].values()))
+        if len(h) != 1 or abs(tot - float(h.iloc[0])) > 0.01:
+            raise SystemExit(f"anchor: THP hippocampus total {tot:.3f} vs observed RQ5 SD {h.tolist()}")
     cover = {k: dict(v) for k, v in COVER.items()}
     if myc_skull == "position_adjusted":
         cover["myc"]["geometry"] = "bar"
+    if has_data(parts, "maclaren"):
+        cover["maclaren"] = dict(COVER["m4raw"])
+    if has_data(parts, "thp"):
+        cover["thp"] = dict(COVER["srpbs"], repeat="bar")
+    pending = tuple(k for k in ("maclaren", "thp") if not has_data(parts, k))
     sub = sub_bars(rot, rnd)
     thp_bar, thp_grid = thp_row_text(thp)
     with plt.rc_context(PAPER_RC):
@@ -498,8 +531,8 @@ def figure_paper(out, sources, myc_skull, thp, brain_fn):
             a0.text(name_x, r - 0.2, name, transform=fig_x, ha="right", va="center", fontsize=7, color=TEXT,
                     fontweight="bold")
             a0.text(name_x, r + 0.25, subl, transform=fig_x, ha="right", va="center", fontsize=7, color=TEXT2)
-            if key in ("maclaren", "thp"):
-                fig.text(a0.get_position().x0 + 0.03 / PAPER_W, r - 0.1, "pending" if key == "maclaren" else thp_bar,
+            if key in pending:
+                fig.text(a0.get_position().x0 + 0.03 / PAPER_W, r - 0.1, MACLAREN_PAPER_TEXT if key == "maclaren" else thp_bar,
                          transform=fig_x, ha="left", va="center", fontsize=7,
                          color=TEXT2 if key == "maclaren" else TEXT, style="italic" if key == "maclaren" else "normal",
                          zorder=5, bbox=dict(fc="white", ec="none", pad=0.6))
@@ -514,7 +547,7 @@ def figure_paper(out, sources, myc_skull, thp, brain_fn):
         gx0 = PAPER_W - PAPER_RIGHT - PAPER_GRID_W
         axg = fig.add_axes([gx0 / PAPER_W, PAPER_ROWS_BOTTOM / PAPER_H, PAPER_GRID_W / PAPER_W,
                             (PAPER_ROWS_TOP - PAPER_ROWS_BOTTOM) / PAPER_H])
-        draw_grid_paper(axg, cover, thp_grid)
+        draw_grid_paper(axg, cover, thp_grid, pending)
         fig.text(1 - PAPER_RIGHT / PAPER_W, top_in / PAPER_H, "Sources measured", fontsize=8, fontweight="bold",
                  color=TEXT, va="baseline", ha="right")
         brain_top = PAPER_H - 0.27  # in, top of the strip; the view titles sit between it and the panel title

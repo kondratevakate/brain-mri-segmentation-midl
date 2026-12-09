@@ -156,6 +156,46 @@ def m4raw_repeat(out_ss: Path) -> dict[str, tuple[float, int]]:
     return {st: pooled_sd_plain(g, "person", "y") for st, g in d.groupby("structure")}
 
 
+def maclaren_repeat(out_dir: Path, csv: Path) -> dict[str, tuple[float, int]]:
+    """Maclaren (v0.14): pooled within-person SD (%) of 100 ln(label-count volume) over all scans of a person
+    (pooled_within, as SIMON and the other repeat rows), from FastSurfer aseg+DKT.stats (ROUND selectors; cortex =
+    the 62 ctx- rows). Anchor: the partial-volume hippocampus equals Total-Hippocampus of the volumes CSV."""
+    dirs = sorted(d for d in out_dir.iterdir() if d.is_dir())
+    rows = []
+    for d in dirs:
+        t = read_stats(d / "stats" / "aseg+DKT.stats")
+        row = dict(sid=d.name, person=d.name.split("_")[0])
+        for st, sel in ROUND.items():
+            m = t[sel(t["name"])]
+            if len(m) != ROUND_NROWS[st]:
+                raise SystemExit(f"Maclaren {d.name} {st}: {len(m)} stats rows, expected {ROUND_NROWS[st]}")
+            row[st] = m["lab"].sum()
+            if st == "hippocampus":
+                row["hip_pv"] = m["pv"].sum()
+        rows.append(row)
+    v = pd.DataFrame(rows)
+    if len(v) != 120 or v.groupby("person").size().to_dict() != {"sub-01": 40, "sub-02": 40, "sub-03": 40}:
+        raise SystemExit(f"{out_dir}: expected 3 people x 40 scans, got {v.groupby('person').size().to_dict()}")
+    c = pd.read_csv(csv).set_index("sid")
+    dev = (v.set_index("sid")["hip_pv"] - c.loc[v["sid"], "Total-Hippocampus"]).abs().max()
+    if dev > 0.01:
+        raise SystemExit(f"anchor: Maclaren hippocampus differs from {csv.name} by {dev} mm3")
+    return {st: pooled_within(v, "person", st) for st in STRUCT}
+
+
+def thp_parts(components: Path) -> dict[str, dict[str, float]]:
+    """THP (held out, v0.14): the RQ5 model components of thp_variance_components.tsv, no volumes read here.
+    repeat = residual SD; scanner = sqrt(site^2 + person-by-site^2), so the two add up to the observed RQ5 SD."""
+    c = pd.read_csv(components, sep="\t")
+    out = {}
+    for st in STRUCT:
+        g = c[c["structure"] == st].set_index("component")["sd_pct"]
+        if set(g.index) != {"person", "scanner", "ps", "residual"}:
+            raise SystemExit(f"{components}: components for {st}: {sorted(g.index)}")
+        out[st] = {"repeat": float(g["residual"]), "scanner": float(np.hypot(g["scanner"], g["ps"]))}
+    return out
+
+
 def protocol_split(y_pct, group) -> tuple[float, float]:
     """(within-group, between-group) parts of the SD (ddof=1) of y_pct; their squares add up to its square."""
     d = pd.DataFrame({"y": np.asarray(y_pct, float), "g": np.asarray(group)})
@@ -261,7 +301,12 @@ def main():
         p.add_argument(f"--{k}", required=True, type=Path)
     p.add_argument("--bone-myc", type=Path)
     p.add_argument("--position-myc", type=Path, help="head_position_scanner.tsv; needs --bone-myc")
+    p.add_argument("--maclaren-out", type=Path, help="Maclaren FastSurfer out/ folder (v0.14); needs --maclaren-csv")
+    p.add_argument("--maclaren-csv", type=Path, help="maclaren_fastsurfer_volumes.csv (anchor)")
+    p.add_argument("--thp-components", type=Path, help="THP thp_variance_components.tsv of the RQ5 fit (v0.14)")
     a = p.parse_args()
+    if bool(a.maclaren_out) != bool(a.maclaren_csv):
+        p.error("--maclaren-out and --maclaren-csv go together")
     if a.position_myc and not a.bone_myc:
         p.error("--position-myc needs --bone-myc")
     a.out.mkdir(parents=True, exist_ok=True)
@@ -412,6 +457,16 @@ def main():
         if what == "repeat":
             add("MyConnectome", st, "protocol", between, "between-voxel-size part of the SD of 20 sessions "
                 "(protocol and period change together)", a.scans, n=len(y))
+
+    if a.maclaren_out:
+        for st, (v, n) in maclaren_repeat(a.maclaren_out, a.maclaren_csv).items():
+            add("Maclaren", st, "repeat", v, "pooled within-person SD of 40 scans per person (label counts, "
+                "FastSurfer aseg+DKT.stats)", a.maclaren_out, n=n)
+    if a.thp_components:
+        for st, p_ in thp_parts(a.thp_components).items():
+            add("THP", st, "repeat", p_["repeat"], "RQ5 model: residual SD", a.thp_components, n=5)
+            add("THP", st, "scanner", p_["scanner"], "RQ5 model: sqrt(site^2 + person-by-site^2)", a.thp_components,
+                n=5)
 
     out = pd.DataFrame(rows)
     out.to_csv(a.out / "sources_long.tsv", sep="\t", index=False, float_format="%.4f")
