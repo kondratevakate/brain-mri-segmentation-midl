@@ -685,7 +685,7 @@ def test_tex_keeps_only_rq_content_and_rq5_per_structure_wording():
     assert "not confirmed" not in low
     assert "held without" not in low
     abstract = tex[tex.index(r"\begin{abstract}"):tex.index(r"\end{abstract}")]
-    c9 = tex[tex.index(r"\subsection{Does the budget add up? (RQ5)}"):tex.index(r"\section{Discussion}")]
+    c9 = tex[tex.index(r"\subsection{Additivity of the Budget (RQ5)}"):tex.index(r"\section{Discussion}")]
     for part in (abstract, c9):
         assert "refuted" not in part.lower() and "over-predicted" in part and "3.23" in part
         assert "cortex and" in part and "white matter" in part
@@ -702,7 +702,7 @@ def test_tex_results_have_no_claim_numbers():
 
     tex = _paper_tex()
     assert not re.search(r"\bC[1-9]\b", tex)
-    results = tex[tex.index(r"\section{Results}"):tex.index(r"\section*{Ethics statement}")]
+    results = tex[tex.index(r"\section{Results}"):tex.index(r"\section*{Ethics Statement}")]
     results = re.sub(r"\\begin\{tabular\}.*?\\end\{tabular\}", "", results, flags=re.S)  # v0.14: bold table cells
     assert r"\textbf{" not in results
     for rq in range(1, 6):
@@ -736,7 +736,7 @@ def test_tex_v014_layout_and_wording_fixes():
     """v0.14: no sentence duplicated from the Fig 3 caption in the RQ4 text, no sentence-initial CT acronym,
     appendix floats held in their sections, Maclaren in the dataset table."""
     tex = _paper_tex().replace("\r\n", "\n")
-    rq4 = tex[tex.index(r"\subsection{Image or segmenter (RQ4)}"):tex.index(r"\subsection{Does the budget add up?")]
+    rq4 = tex[tex.index(r"\subsection{Image or Segmenter (RQ4)}"):tex.index(r"\subsection{Additivity of the Budget")]
     assert "17 years of aging" not in rq4[rq4.index(r"\label{fig:segmenters}"):]
     assert "\n" + r"\ac{CT}" not in tex
     assert tex[tex.index(r"\appendix"):].count(r"\FloatBarrier") >= 4
@@ -755,12 +755,12 @@ def test_tex_v015_skull_cells_motion_figure_in_main_and_one_appendix_figure_sect
     low = tex.lower()
     assert "not measured on srpbs" not in low and "not computed on srpbs" not in low
     assert "P28" not in tex and "if the M4Raw skull column enters" not in tex
-    rq3 = tex[tex.index(r"\subsection{Head motion (RQ3)}"):tex.index(r"\subsection{Image or segmenter (RQ4)}")]
+    rq3 = tex[tex.index(r"\subsection{Head Motion (RQ3)}"):tex.index(r"\subsection{Image or Segmenter (RQ4)}")]
     assert r"\label{fig:bone}" in rq3 and r"Appendix Figure~\ref{fig:bone}" not in tex
     app = tex[tex.index(r"\appendix"):]
     sections = app.split(r"\section{")[1:]
     with_figs = [s.split("}")[0] for s in sections if r"\begin{figure}" in s]
-    assert with_figs == ["Additional figures"], with_figs
+    assert with_figs == ["Additional Figures"], with_figs
     # jmlr.cls ends the document with \FloatBarrier + \null, which adds a blank page when the last item is a
     # float page; so a text section must follow the figure section.
     tail = app[app.rindex(r"\end{figure}"):]
@@ -783,3 +783,23 @@ def test_fig2_render_srpbs_skull_drops_the_on_harmony_label(monkeypatch, tmp_pat
     pd.DataFrame([("SRPBS", "skull", "scanner", 2.6355), ("SRPBS", "skull", "scanner_sensitivity", 2.67)],
                  columns=["dataset", "structure", "source", "sd_pct"]).to_csv(src, sep="\t", index=False)
     assert r3.srpbs_skull(src) == pytest.approx(2.6355)
+
+
+def test_tex_v016_style_pass_headings_captions_acronyms():
+    """v0.16 style pass (Kate, 2026-12-09): Title Case noun-phrase headings with RQ labels, no caption labels such as
+    "Take-home message", RQ through the acronym package, acronyms reset after the abstract, every acrodef used."""
+    import re
+
+    tex = _paper_tex()
+    assert "take-home" not in tex.lower()
+    heads = re.findall(r"\\(?:sub)?section\*?\{([^}]*)\}", tex)
+    assert len(heads) > 15
+    for h in heads:
+        assert "?" not in h, h  # noun phrases, not questions
+        words = [w for w in re.sub(r"\\[a-z]+~?\\ref\{[^}]*\}|\([^)]*\)", "", h).split() if len(w) >= 4]
+        assert all(w[0].isupper() for w in words), h
+    assert r"\acresetall" in tex[tex.index(r"\end{abstract}"):tex.index(r"\section{Introduction}")]
+    assert "research questions (RQ)" not in tex
+    body = "\n".join(ln for ln in tex.splitlines() if not ln.lstrip().startswith("%"))
+    for short in re.findall(r"\\acrodef\{([A-Za-z]+)\}", tex):
+        assert re.search(r"\\ac[a-z]*\*?\{%s\}" % short, body), short
