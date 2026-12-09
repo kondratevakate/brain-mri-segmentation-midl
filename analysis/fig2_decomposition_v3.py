@@ -425,7 +425,7 @@ def figure_v3c_paper(summ: pd.DataFrame, ex: pd.DataFrame, tta_s: pd.DataFrame, 
 
     with plt.rc_context(PAPER_RC):
         fig = plt.figure(figsize=(PAPER_W, PAPER_H), dpi=300)
-        ax = _fig_ax(fig, 0.40, 0.98, 2.30, 2.92)  # the scans; the explanatory text sits right of the axes
+        ax = _fig_ax(fig, 0.40, 0.98, 3.55, 2.92)  # the scans; v0.19: wider, no text block beside it
         meths = [c for c in ex.columns if c != "all_methods_mean"]
         x = np.arange(len(ex))
         jit = np.linspace(-0.2, 0.2, len(meths))
@@ -447,29 +447,16 @@ def figure_v3c_paper(summ: pd.DataFrame, ex: pd.DataFrame, tta_s: pd.DataFrame, 
         ax.set_xticks(x, labels, color=TEXT, rotation=40, ha="right", rotation_mode="anchor")
         ax.set_ylabel("Volume vs the segmenter's own mean, %", labelpad=2)
         lo, hi = float(ex[meths].values.min()), float(ex[meths].values.max())
-        # v0.14 (Kate): the legend names the conditions (original scan, rotated copies) and the segmenters; how
-        # to read a box is in the caption. Rotated copies only: test-time augmentation was not run.
-        wrap = lambda s: textwrap.fill(s.replace("FreeSurfer 7.4 cross, FreeSurfer 7.4 long", "FreeSurfer 7.4 cross and long")
-                                        .replace("brainchop mindmap, brainchop mindsnap", "brainchop mindmap and mindsnap"),
-                                        19)  # noqa: E731  (1 in text column at 7 pt)
-        names = [SEGMENTER_NAMES.get(m, m) for m in meths]
-        rot_note = ""
-        if "methods" in tta_s.columns:
-            rot = set(str(tta_s["methods"].iloc[0]).split(","))
-            missing = [SEGMENTER_NAMES.get(m, m) for m in meths if m not in rot]
-            rot_note = f" (not {', '.join(missing)})" if missing else ""
+        # v0.19 (Kate, 2026-12-09): no text block beside panel a; a short legend inside the axes. Who the
+        # segmenters are, the years and the rotation angles are in the caption.
         handles = [Line2D([], [], ls="none", marker="o", ms=2.5, mfc="#8c8c8c", mec="#8c8c8c"),
                    Line2D([], [], color=C_SHARED, lw=2.0),
                    Line2D([], [], ls="none", marker="s", ms=4, mfc=C_TTA, mec=C_TTA)]
-        texts = [wrap(f"Original scan, {len(meths)} segmenters: {', '.join(names)}"),
-                 wrap(f"Average of the {len(meths)}"),
-                 wrap(f"4 rotated copies (0, 1, 3, 5 deg), {n_tta_methods} segmenters{rot_note}")]
-        fig.legend(handles, texts, title=wrap(f"One person, {len(ex)} scans, {labels[0][:4]}-{labels[-1][:4]}"),
-                   loc="upper left", bbox_to_anchor=(2.33 / PAPER_W, 2.98 / PAPER_H), frameon=False, fontsize=7,
-                   title_fontsize=7, alignment="left", handlelength=1.0, handletextpad=0.4, labelspacing=0.5,
-                   borderaxespad=0.0, borderpad=0.0)
+        texts = [f"segmenters ({len(meths)})", f"average of {len(meths)}", "rotation range"]
+        ax.legend(handles, texts, loc="upper left", frameon=True, framealpha=0.9, edgecolor="none", fontsize=7,
+                  handlelength=1.0, handletextpad=0.4, labelspacing=0.3, borderpad=0.3, borderaxespad=0.2)
         ax.set_xlim(-0.5, len(ex) - 0.5)
-        ax.set_ylim(lo - 0.5, hi + 0.7)
+        ax.set_ylim(lo - 0.5, hi + 0.35 * (hi - lo) + 0.7)  # room for the legend
         for sp in ("top", "right"):
             ax.spines[sp].set_visible(False)
         ax.grid(axis="y", color=GRID, lw=0.5, zorder=0)
@@ -477,7 +464,7 @@ def figure_v3c_paper(summ: pd.DataFrame, ex: pd.DataFrame, tta_s: pd.DataFrame, 
         fig.text(0.03 / PAPER_W, 3.28 / PAPER_H, f"a  {ttl.display_name} (left + right): {len(meths)} segmenters"
                  f"\n    on the same {len(ex)} scans", fontsize=8, fontweight="bold", va="top", linespacing=1.1)
 
-        bx = _fig_ax(fig, 5.0, 0.62, 6.12, 2.92)
+        bx = _fig_ax(fig, 5.18, 0.62, 6.12, 2.92)
         n = len(summ)
         ys = np.arange(n)[::-1]
         for y, (_, r) in zip(ys, summ.iterrows()):
@@ -508,7 +495,7 @@ def figure_v3c_paper(summ: pd.DataFrame, ex: pd.DataFrame, tta_s: pd.DataFrame, 
         for sp in ("top", "right", "left"):
             bx.spines[sp].set_visible(False)
         bx.tick_params(axis="y", length=0)
-        fig.text(3.66 / PAPER_W, 3.28 / PAPER_H, "b  Whose change is it?", fontsize=8, fontweight="bold",
+        fig.text(3.80 / PAPER_W, 3.28 / PAPER_H, "b  Whose change is it?", fontsize=8, fontweight="bold",
                  va="top")
         fig.savefig(path, dpi=300)
         fig.savefig(path.with_suffix(".pdf"))
