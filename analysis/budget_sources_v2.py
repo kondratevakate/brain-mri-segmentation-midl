@@ -54,7 +54,12 @@ Definitions (all in percent of the structure volume):
 - skull, M4Raw repeat (v0.15; --skull-m4raw): pooled within-person SD of 100 ln(scale^3) over 3 repetitions
   (rep1 = 0). The slab misses the top of the head, so the shell is the side walls of the upper skull; the 2 fits
   that failed at the rigid step are replaced by reruns without it.
-- skull, Maclaren and THP (optional, --skull-maclaren / --skull-thp): read when given, for the next version.
+- skull, Maclaren repeat (v0.18; --skull-maclaren): pooled within-person SD of 100 ln(scale^3) over 40 scans per
+  person (run-01 = 0), one scanner.
+- skull, THP scanner (v0.18; --skull-thp; exploratory, post hoc: computed after the pre-specified RQ5 test): the
+  ON-Harmony scanner formula, reference CCF1 run-01 (= 0), unstable fits kept. The drawn value excludes the 2
+  THP0004 JHU1 fits whose registration failed on visual QC (post hoc); the all-scans value is written as
+  scanner_all_scans (not drawn).
 
     python -I budget_sources_v2.py --scans TSV --mrart TSV --mrart-bone TSV --segmenters TSV --floor TSV
         --skull-simon TSV --stats-onh DIR --stats-myc DIR --out DIR
@@ -291,30 +296,55 @@ def m4raw_skull_repeat(full: Path, rerun: Path) -> dict:
                 rms=float(np.sqrt((x ** 2).mean())), max_abs=float(x.abs().max()))
 
 
-def maclaren_skull_repeat(folder: Path) -> tuple[float, int]:
-    """Maclaren skull-cap repeat (optional input, not yet used in the paper): pooled within-person SD of
-    100 ln(scale^3) over each person's scans, the reference scan = 0 (keys sub-XX_run-YY)."""
-    d = load_skull_fits(folder, "sub-*/bone_vs_brain.tsv")
+MACLAREN_SKULL_FITS = 117  # 3 people x 39 runs against each person's run-01
+THP_SKULL_FITS = 48  # 53 RQ5 scans of 5 people minus the 5 reference scans (CCF1 run-01)
+# Session label = person code + site letters + a digit (IOWA1-3 pool to IOWA, as in RQ5); e.g.
+# sub-THP0005_ses-THP0005IOWA3_run-02 -> site IOWA.
+THP_KEY_RE = r"^sub-(?P<pid>THP\d+)_ses-(?P=pid)(?P<group>[A-Za-z]+)\d+_run-\d+$"
+# v0.18, post hoc: visual QC of sub-THP0004/qc_bone_alignment.png showed failed registrations (head shifted and
+# enlarged against the reference skin outline; skull +31.5 / +32.0 % while brain +0.4 / +0.6 %). Excluded from
+# the drawn THP skull value only; the all-scans value is written next to it.
+THP_SKULL_EXCLUDED = ("sub-THP0004_ses-THP0004JHU1_run-01", "sub-THP0004_ses-THP0004JHU1_run-02")
+
+
+def maclaren_skull_repeat(folder: Path, n_fits: int = MACLAREN_SKULL_FITS) -> tuple[float, int]:
+    """Maclaren skull-cap repeat (v0.18): pooled within-person SD of 100 ln(scale^3) over each person's 40 scans,
+    the reference scan (run-01) = 0 (keys sub-XX_run-YY); one scanner, so a same-scanner repeat only."""
+    d = load_skull_fits(folder, "sub-*/bone_vs_brain.tsv", n_fits)
     return pooled_within(d, "person", "skull")
 
 
-def thp_skull(folder: Path) -> dict[str, tuple[float, int]]:
-    """THP skull cap (optional input, not yet used in the paper). Keys sub-THP0001_ses-THP0001<SITE><n>_run-NN:
-    site = the letters after the person code. scanner: the ON-Harmony scanner formula (as SRPBS); repeat: pooled
-    within person x site where a cell has >= 2 scans (omitted when none has)."""
+def thp_site(keys: pd.Series) -> pd.Series:
+    """Site of a THP scan key (letters before the trailing digit of the session label, upper case); stops when any
+    key does not parse, so a wrong pattern can never silently drop scans."""
+    parts = keys.str.extract(THP_KEY_RE)
+    if parts["group"].isna().any():
+        raise SystemExit(f"unparsed THP key(s): {keys[parts['group'].isna()].tolist()[:3]}")
+    return parts["group"].str.upper()
+
+
+def thp_skull(folder: Path, excluded=THP_SKULL_EXCLUDED, n_fits: int = THP_SKULL_FITS, n_people: int = 5) -> dict:
+    """THP skull-cap scanner offset (v0.18; exploratory, post hoc: computed after the pre-specified RQ5 test on
+    THP). The ON-Harmony scanner formula of Fig 1 (as SRPBS): y = 100 ln(scale^3), minus the person's mean over
+    all scans, mean per site with >= 2 scans, SD (ddof=1) of the site means; the 5 reference scans are 0 and the
+    automatically flagged unstable fits are kept (as SRPBS). sd = without the excluded keys (drawn in Fig 1);
+    sd_all = all 53 scans; sd_stable = without the excluded keys and without the unstable fits."""
     from onharmony_bone_summary import scanner_means  # noqa: PLC0415
 
-    d = load_skull_fits(folder, "sub-*/bone_vs_brain.tsv")
-    parts = d["key"].str.extract(r"^sub-(?P<pid>THP\d+)_ses-(?P=pid)(?P<group>[A-Za-z]+)\d*_run-\d+$")
-    if parts["group"].isna().any():
-        raise SystemExit(f"{folder}: unparsed THP key")
-    d["group"] = parts["group"].str.upper()
-    out = {"scanner": (float(scanner_means(d, ["skull"])["skull"].std(ddof=1)), int(d["group"].nunique()))}
-    d["cell"] = d["person"] + "|" + d["group"]
-    rep, n = pooled_within(d, "cell", "skull")
-    if n:
-        out["repeat"] = (rep, n)
-    return out
+    d = load_skull_fits(folder, "sub-*/bone_vs_brain.tsv", n_fits)
+    d["group"] = thp_site(d["key"])
+    if d["person"].nunique() != n_people:
+        raise SystemExit(f"{folder}: {d['person'].nunique()} THP people, expected {n_people}")
+    missing = set(excluded) - set(d["key"])
+    if missing:
+        raise SystemExit(f"{folder}: excluded THP keys not found: {sorted(missing)}")
+    kept = d[~d["key"].isin(excluded)]
+    unstable = kept["unstable"].astype(bool)
+    m = scanner_means(kept, ["skull"])["skull"]
+    return dict(sd=float(m.std(ddof=1)), n_sites=len(m), n_scans=len(kept),
+                sd_all=float(scanner_means(d, ["skull"])["skull"].std(ddof=1)), n_scans_all=len(d),
+                sd_stable=float(scanner_means(kept[~unstable], ["skull"])["skull"].std(ddof=1)),
+                n_unstable=int(unstable.sum()), excluded=sorted(excluded), site_means=m.round(2).to_dict())
 
 
 def protocol_split(y_pct, group) -> tuple[float, float]:
@@ -429,8 +459,8 @@ def main():
     p.add_argument("--skull-srpbs-sensitivity", type=Path, help="SRPBS skull run, second reference (not drawn)")
     p.add_argument("--skull-m4raw", type=Path, help="M4Raw skull full run (v0.15); needs --skull-m4raw-rerun")
     p.add_argument("--skull-m4raw-rerun", type=Path, help="M4Raw reruns of the failed fits without the rigid step")
-    p.add_argument("--skull-maclaren", type=Path, help="Maclaren skull run (optional; next version)")
-    p.add_argument("--skull-thp", type=Path, help="THP skull run (optional; next version)")
+    p.add_argument("--skull-maclaren", type=Path, help="Maclaren skull run (v0.18)")
+    p.add_argument("--skull-thp", type=Path, help="THP skull run (v0.18; exploratory, post hoc)")
     a = p.parse_args()
     sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I drops the script dir; onharmony_bone_summary
     if bool(a.skull_m4raw) != bool(a.skull_m4raw_rerun):
@@ -620,12 +650,18 @@ def main():
                   f"{r['rms']:.3f}%, max |value| {r['max_abs']:.3f}%")
     if a.skull_maclaren:
         v, n = maclaren_skull_repeat(a.skull_maclaren)
-        add("Maclaren", "skull", "repeat", v, "pooled within-person SD of 100 ln(scale^3), reference = 0",
-            a.skull_maclaren, n=n)
+        add("Maclaren", "skull", "repeat", v, "pooled within-person SD of 100 ln(scale^3) over 40 scans per person "
+            "(run-01 = reference = 0); one scanner", a.skull_maclaren, n=n)
     if a.skull_thp:
-        for src_name, (v, n) in thp_skull(a.skull_thp).items():
-            add("THP", "skull", src_name, v, "scanner: ON-Harmony scanner formula; repeat: pooled within person x "
-                "site", a.skull_thp, n=n)
+        r = thp_skull(a.skull_thp)
+        how = ("exploratory, post hoc (after the RQ5 test): SD of site means of 100 ln(scale^3), person-centred "
+               "(ON-Harmony scanner formula), reference CCF1 run-01 = 0, unstable fits kept")
+        add("THP", "skull", "scanner", r["sd"], how + f"; {len(r['excluded'])} fits excluded after visual QC "
+            "(failed registration)", a.skull_thp, n=r["n_sites"],
+            extra=f"{r['n_scans']} scans; excluded {r['excluded']}; {r['n_unstable']} unstable kept; without unstable "
+                  f"{r['sd_stable']:.4f}%; site means {r['site_means']}")
+        add("THP", "skull", "scanner_all_scans", r["sd_all"], how + "; all scans", a.skull_thp, status="not_drawn",
+            n=r["n_sites"], extra=f"{r['n_scans_all']} scans")
 
     out = pd.DataFrame(rows)
     out.to_csv(a.out / "sources_long.tsv", sep="\t", index=False, float_format="%.4f")

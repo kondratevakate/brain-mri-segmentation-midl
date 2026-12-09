@@ -1,4 +1,4 @@
-% MIDL 2027 full paper, Clinical Translation & Validation track. Draft v0.4, 2026-12-08 (text rewrite).
+% MIDL 2027 full paper, Clinical Translation & Validation track. Draft v0.18, 2026-12-09 (THP and Maclaren skull in Fig 1).
 % Compile from the repository root (Overleaf does this): latexmk -pdf midl2027/midl27.tex
 % midl.cls is at the repository root; figure and bibliography paths are root-relative.
 % Every result before RQ5 is exploratory (data already seen); RQ5 is the held-out test.
@@ -24,8 +24,9 @@
 \acrodef{MDC}[MDC95]{minimal detectable change at 95\% confidence}
 \acrodef{TI}{inversion time}
 \acrodef{THP}{Traveling Human Phantom}
+\acrodef{RQ}{research question}
 
-\title[An Error Budget for MRI Brain Morphometry]{An error budget for MRI brain morphometry across scanners, protocols, motion and segmenters}
+\title[An Error Budget for MRI Brain Morphometry]{An Error Budget for MRI Brain Morphometry Across Scanners, Protocols, Motion and Segmenters}
 
 \midlauthor{
 \Name{Ekaterina Kondrateva\nametag{$^{1,2}$}} \orcid{0000-0003-3623-6106} \Email{ekaterina.kondrateva@maastrichtuniversity.nl}\\
@@ -46,17 +47,14 @@ Segmentation software labels each point of a brain \ac{MRI} scan with the struct
 Clinicians and researchers want to follow these volumes over time to detect disease early.
 But a volume also changes when the brain has not changed: on another scanner, with other acquisition settings (protocol), when the person moves, or with another segmentation tool.
 We measure each of these errors separately and test, on a held-out dataset, whether repeat and scanner errors add up to the total.
-The hippocampus is the primary outcome.
-All results before the held-out test are exploratory, on data we had already seen.
-Repeated scans on one scanner varied by about 1\% in hippocampal volume (standard deviation).
-A change of scanner gave a standard deviation of 1.8\% to 2.9\% in three datasets in which the same people were scanned on several scanners.
-In one of them, a single scanner, which also used a different protocol, carried most of it.
+The hippocampus is the primary outcome, and all results before the held-out test are exploratory, on data we had already seen.
+Repeated scans on one scanner varied by about 1\% in hippocampal volume (\ac{SD}).
+A change of scanner gave an \ac{SD} of 1.8\% to 2.9\% in three datasets in which the same people were scanned on several scanners; in one of them, a single scanner, which also used a different protocol, carried most of it.
 Strong head motion changed hippocampal volume by a median of 1.2\%, and amygdala volume by 5.0\%.
-In one person, nine scans taken between 2001 and 2018 on several scanners were segmented by nine tools; only 31\% of the variance between scanning sessions of the hippocampus was shared by all tools, and the rest differed between them.
-Single-person follow-up over one year needs a standard deviation of at most 1.2\%; a change of scanner exceeds it, so follow-up of one person across scanners cannot yet detect the yearly excess atrophy of Alzheimer's disease within one year.
+In one person scanned nine times between 2001 and 2018 on several scanners, nine segmentation tools shared only 31\% of the variance between sessions of the hippocampus; the rest differed between them.
 On a held-out dataset of 5 people at 8 sites, the pre-specified test was read per structure.
-For the hippocampus, the budget, built with the scanner variance of another dataset with 8 scanners, over-predicted the spread across sites: it predicted a standard deviation of 3.23\%, and the observed one was 1.89\% (95\% interval 1.05 to 2.34).
-For the cortex and white matter, the prediction lay inside the 95\% interval of the observed value.
+For the hippocampus, the budget, built with the scanner variance of another dataset with 8 scanners, over-predicted the \ac{SD} across sites (predicted 3.23\%, observed 1.89\%, 95\% interval 1.05 to 2.34); for the cortex and white matter, the prediction lay inside the 95\% interval of the observed value.
+Single-person follow-up over one year needs an \ac{SD} of at most 1.2\%, which a change of scanner exceeds, so follow-up of one person across scanners cannot yet detect the yearly excess atrophy of Alzheimer's disease within one year.
 \end{abstract}
 \acresetall
 
@@ -75,7 +73,7 @@ It had three gaps.
 It did not separate the sources of variation, it processed every session on its own, and it used one tool as the reference for the others.
 This paper continues that benchmark and closes these gaps.
 
-We ask five research questions (RQ).
+We ask five \acp{RQ}.
 RQ1 to RQ4 can each be answered on their own.
 We call the set of these error sizes an error budget; if the sources are independent, their variances add up to the total.
 RQ5 tests whether they do.
@@ -89,7 +87,7 @@ RQ5 tests whether they do.
 
 \section{Methods}
 
-\subsection{Study design and data}
+\subsection{Study Design and Data}
 \label{sec:data}
 This is a secondary analysis of public and licensed data; no participant was scanned for it.
 The RQ5 decision rule was written down before any volume of the held-out dataset was read.
@@ -104,11 +102,11 @@ SRPBS: in the release we received, 44 of 143 T1-weighted files repeat an image o
 \centering\footnotesize
 \begin{tabular}{>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}p{0.50\linewidth}>{\raggedright\arraybackslash}p{0.13\linewidth}}
 \toprule
-Dataset & Design & RQ\\
+Dataset & Design & \acs{RQ}\\
 \midrule
 SIMON \citep{Duchesne2019SIMON,Duchesne2019,Potvin2019} & 1 person scanned on many scanners over 17 years; 73 sessions in the release we used & 1, 2a, 2c, 4\\
 SRPBS traveling subjects \citep{Tanaka2021,Yamashita2019} & 9 people at several sites; 95 unique T1-weighted scans at 11 sites & 2a\\
-ON-Harmony \citep{Warrington2025} & 20 people, 3\,T, 3 vendors, 8 scanner codes; 165 sessions & 1, 2a, 2b\\
+ON-Harmony \citep{Warrington2025} & 20 people, 3\,T, 3 vendors, 8 scanner codes (a pool of 8 scanners, 6 per person); 165 sessions & 1, 2a, 2b\\
 MyConnectome \citep{Poldrack2015} & 1 person, 20 sessions on one scanner over months & 1\\
 MR-ART \citep{Narai2022} & 148 people; one still scan and two motion scans each, rated 1 to 3 by radiologists & \textbf{3}\\
 M4Raw \citep{Lyu2023} & 30 people at 0.3\,T, three repetitions without repositioning & 1\\
@@ -116,14 +114,14 @@ Maclaren \citep{Maclaren2014} & 3 people, 40 scans each on one GE Discovery MR75
 \acs{THP} \citep{Magnotta2012} & 5 people, 8 sites, 3\,T, Siemens and Philips & \textbf{5 only}\\
 \bottomrule
 \end{tabular}
-\caption{Datasets, the design of each, and the research questions (RQ) it serves. Read each row as one experiment; the last column says which question it answers. Motion (RQ3) rests on a single dataset, and the \acs{THP} is used only for the held-out test.}
+\caption{Datasets, the design of each, and the research questions (\acsp{RQ}) it serves. Read each row as one experiment; the last column says which question it answers. Motion (RQ3) rests on a single dataset (MR-ART, 148 people), and the \acs{THP} is used only for the held-out test.}
 \label{tab:datasets}
 \end{table}
 
-\subsection{Segmentation and measures}
+\subsection{Segmentation and Measures}
 \label{sec:segmentation}
-The budget (RQ1 to RQ3) uses FastSurfer 2.5.3 in segmentation-only mode (Maclaren: the same version, run on another GPU), with two exceptions: M4Raw uses SynthSeg, and the SIMON labels of RQ1 and RQ2 come from an earlier FastSurfer run whose version was not recorded.
-For RQ4, nine reference segmenters were run on the same SIMON scans: FastSurfer, FreeSurfer 7.4 (cross-sectional and longitudinal \citep{Reuter2012}), FreeSurfer 8, SAMSEG \citep{Puonti2016}, SynthSeg, TigerBX 0.5.1 \citep{Weng2023TigerBx,Wang2024TigerBx}, and two brainchop 1.1.7 models (mindmap, mindsnap) \citep{Masoud2023brainchop}.
+The budget (RQ1 to RQ3) uses FastSurfer 2.5.3 \citep{Henschel2020FastSurfer,Henschel2022VINN} in segmentation-only mode (Maclaren: the same version, run on another GPU), with two exceptions: M4Raw uses SynthSeg, and the SIMON labels of RQ1 and RQ2 come from an earlier FastSurfer run whose version was not recorded.
+For RQ4, nine reference segmenters were run on the same SIMON scans: FastSurfer, FreeSurfer 7.4 (cross-sectional and longitudinal \citep{Reuter2012}), FreeSurfer 8, SAMSEG \citep{Puonti2016}, SynthSeg, TigerBX 0.5.1 \citep{Weng2023TigerBx,Wang2024TigerBx}, and two brainchop 1.1.7 models (mindmap, mindsnap) \citep{Masoud2023brainchop,Plis2024brainchop}.
 Two models of ANTsPyNet 0.3.2 \citep{Tustison2021ANTsX} were also run.
 Its \ac{DKT} labeling adds a tenth tool for the cortex and thalamus.
 Its deep Atropos tissue classes enter only the intracranial volume, which five tools produce.
@@ -136,9 +134,9 @@ A volume difference is $100\,\ln(V/V_{\mathrm{ref}})$, where $V$ is the structur
 Small values read as percent.
 We report the within-person \ac{SD} and the \ac{MDC}, which equals $2.77\times$\ac{SD}.
 \begin{itemize}
-\item \emph{Scanner offset}: the mean difference of one scanner from the person's mean. Its spread is the \ac{SD} of these means over scanners; the model below estimates the corresponding \emph{scanner variance}.
+\item \emph{Scanner offset}: the mean difference of one scanner from the person's mean. The \ac{SD} of these offsets over scanners is the \emph{\ac{SD} of scanner means} (across sites, the \ac{SD} of site means); the model below estimates the corresponding \emph{scanner variance}.
 \item \emph{Rotation floor}: the \ac{SD} of a segmenter's volume over four copies of one image, rotated by 0, 1, 3 and 5 degrees, pooled over scans. It measures the segmenter's own sensitivity when the image content is the same.
-\item \emph{Shared share} (RQ4): for each structure, the volumes of $k$ segmenters over sessions are split by a two-way analysis of variance (sessions by segmenters) into the variance of the session effect that all segmenters share and the variance by which the session effect differs between segmenters. The variance of the segmenter average still holds $1/k$ of the second part, which is subtracted. The shared share is the shared variance over the sum of the two.
+\item \emph{Shared variance fraction} (RQ4): for each structure, the volumes of $k$ segmenters over sessions are split by a two-way analysis of variance (sessions by segmenters) into the variance of the session effect that all segmenters share and the variance by which the session effect differs between segmenters. The variance of the segmenter average still holds $1/k$ of the second part, which is subtracted. The shared variance fraction is the shared variance over the sum of the two.
 \item \emph{Skull measure}: the scale factor that best aligns the upper skull and scalp of two scans, converted to a volume change. It includes the scalp, so it is not a bone-only measure.
 \end{itemize}
 % >>> KATE REVIEW (model): written from analysis/budget_covariance.py (_design, reml_fit, fit_vc) and
@@ -152,7 +150,7 @@ The person-by-scanner term is tested by a likelihood ratio against the model wit
 Intervals come from a bootstrap over people (or over sessions for single-person data).
 % <<<
 
-\subsection{Decision rule for the held-out test (RQ5)}
+\subsection{Decision Rule for the Held-Out Test (RQ5)}
 \label{sec:rq5rule}
 For a given change of acquisition, the predicted total \ac{SD} is the square root of the sum of the variances of the sources that change, assuming the sources are independent.
 For the \ac{THP} dataset these are the scanner and residual variances, $\sigma^2_{\mathrm{S}}+\sigma^2_{\mathrm{E}}$, of the ON-Harmony model with all 8 scanners (hippocampus: scanner 3.10\%, residual 0.92\%, predicted 3.23\%).
@@ -172,14 +170,15 @@ Table~\ref{tab:budget} lists the measured error sizes; Figure~\ref{fig:budget} s
 
 \begin{figure}[!htbp]
 \centering
-\maybefig[0.92\linewidth]{fig1_budget.png}
+\maybefig[0.85\linewidth]{fig1_budget.png}
 \caption{Error budget of brain structure volumes per dataset.
 Panel A: within-person \acs{SD} of each \acl{DKT} (\acs{DKT}) cortical region and of seven deep structures (Caud, caudate; Put, putamen; Pall, pallidum; LV, lateral ventricle; Thal, thalamus; Amyg, amygdala; Hipp, hippocampus), median over four datasets.
-Panels B to D: one row per dataset (Table~\ref{tab:datasets}); read the bar length as the total \acs{SD} in percent of the volume (root sum of squares of the measured sources, assumed independent) and each colored part as that source's share of the variance.
-Thin bars (rotation floor, rounding) are not added; unmeasured sources (``n.m.'', grid on the right) are not drawn and are not zero; motion is the \acs{SD} of the signed change over the 197 worst-score scans (Appendix~\ref{app:fig1}).
-Maclaren \citep{Maclaren2014} adds repeats on one scanner (3 people, 40 scans each); the held-out \acs{THP} row shows the parts of its RQ5 model (residual as repeat; site and person-by-site as scanner), not used to build the budget.
-Skull: SRPBS (2.64\%) uses a reference scan chosen post hoc, after unstable fits with the first one (second reference: 2.67\%); M4Raw (0.13\%) images only the side walls of the upper skull, and 2 of 60 fits were rerun without the rigid alignment step.
-A change of scanner adds more error than a repeat scan and strong motion the most; the skull measure stays small except across MyConnectome sessions (1.5\%) and SRPBS sites (2.6\%).}
+Panels B to D: one row per dataset (Table~\ref{tab:datasets}); the bar length is the total \acs{SD} in percent of the volume (root sum of squares of the measured sources, assumed independent), and each colored part is that source's share of the variance.
+Thin bars (rotation floor, rounding) are not added; unmeasured sources (``n.m.'') are not drawn and are not zero; ds004332 is pending (segmented, quality check not finished).
+Motion: \acs{SD} of the signed change over the 197 worst-score scans (Appendix~\ref{app:fig1}).
+The held-out \acs{THP} row shows its RQ5 model parts (residual as repeat; site and person-by-site as scanner).
+Skull: the SRPBS reference scan was chosen post hoc (2.64\%; second reference: 2.67\%); M4Raw (0.13\%) images only the side walls of the upper skull (2 of 60 fits rerun without the rigid alignment step); Maclaren 0.31\%; \acs{THP} (exploratory, post hoc, computed after the RQ5 test): 2.78\% over all 53 scans, 1.08\% drawn after a post hoc exclusion of 2 fits that visual quality control showed as failed registrations.
+A change of scanner adds more error than a repeat scan, and strong motion the most; the skull measure stays small except across MyConnectome sessions (1.5\%) and SRPBS sites (2.6\%).}
 \label{fig:budget}
 \end{figure}
 
@@ -194,7 +193,7 @@ ON-Harmony, median of 9 people & \textbf{0.90} & 1.46 & 0.84 & 0.64 & 0.48 & 1.4
 MyConnectome, 20 sessions & 1.11 & 2.47 & 1.51 & 1.10 & 2.66 & 2.77\\
 Maclaren, 3 people, 40 scans each$^{b}$ & 1.05 & 1.60 & 1.47 & 0.63 & -- & --\\
 \midrule
-\multicolumn{7}{l}{\emph{Spread of scanner offsets (\ac{SD} of scanner means, \%)}}\\
+\multicolumn{7}{l}{\emph{Change of scanner (\ac{SD} of scanner means, \%)}}\\
 SIMON, 8 scanner models$^{a}$ & \textbf{1.79} & 3.31 & 3.89 & 2.15 & 1.47 & 5.87\\
 SRPBS, 11 sites & 2.23 & 3.76 & 4.85 & 3.45 & 2.60 & 6.16\\
 ON-Harmony, 8 scanners & \textbf{2.91} & 3.17 & 1.59 & 1.58 & 2.03 & 3.11\\
@@ -206,80 +205,82 @@ Score 2, medium ($n=81$) & 0.73 & 1.91 & 0.94 & 1.44 & 0.38 & 0.61\\
 Score 3, bad ($n=197$) & \textbf{1.20} & \textbf{5.05} & 2.34 & 3.27 & 1.93 & 0.89\\
 \bottomrule
 \end{tabular}
-\caption{Measured error sizes by source (rows) and structure (columns: hippocampus, amygdala, thalamus, cerebral cortex, cerebral white matter, lateral ventricles). Compare rows within a column; the first two blocks are \acsp{SD}, and the motion block is a median absolute change that should not be added to them. ON-Harmony repeats: median over the 9 people with six repeat scans on one scanner. $^{a}$Scanner models with at least two scans. $^{b}$Pooled within-person \acs{SD}; white matter and ventricles were not computed. The skull measure is in Figure~\ref{fig:budget}. Bold cells are cited in the text: a scanner change exceeds a repeat in the hippocampus unless the MR750 is left out, and strong motion hits the amygdala hardest.}
+\caption{Measured error sizes by source (rows) and structure (columns: hippocampus, amygdala, thalamus, cerebral cortex, cerebral white matter, lateral ventricles). Compare rows within a column; the first two blocks are \acsp{SD}, and the motion block is a median absolute change that should not be added to them. $^{a}$Scanner models with at least two scans. $^{b}$Pooled within-person \acs{SD}; white matter and ventricles were not computed. The skull measure is in Figure~\ref{fig:budget}. Bold: cited in the text. In the hippocampus, a change of scanner (1.79\% to 2.91\%) exceeds a repeat (0.90\%) unless the MR750 is left out (0.82\%), and strong motion hits the amygdala hardest (5.05\%).}
 \label{tab:budget}
 \end{table}
 
 \subsection{Repeatability (RQ1)}
-Repeated scans on one scanner vary by about 1\% in the hippocampus.
-The median within-person \ac{SD} was 0.90\% in ON-Harmony (range 0.44 to 1.46 over the 9 people with six repeat scans on one scanner) and 1.11\% over 20 MyConnectome sessions.
+We measured the within-person \ac{SD} of hippocampal volume over repeat scans on one scanner.
+The median was 0.90\% in ON-Harmony (range 0.44 to 1.46 over the 9 people with six repeat scans on one scanner) and 1.11\% over 20 MyConnectome sessions.
 Over 40 scans of each of 3 people on one scanner (Maclaren), the pooled within-person \ac{SD} was 1.05\%.
-In SIMON, same-session pairs gave 1.45\%.
-At 0.3\,T with thick slices (M4Raw) it was 2.32\%.
+SIMON same-session pairs gave 1.45\%, and M4Raw (0.3\,T, thick slices) 2.32\%.
+Repeated scans on one scanner thus vary by about 1\% in the hippocampus.
 For scale: to detect the 3.33\% yearly excess atrophy in one person within one year, the \ac{MDC} rule needs an \ac{SD} of at most 1.2\%.
 
-\subsection{Changing scanner, protocol or software (RQ2)}
+\subsection{Change of Scanner, Protocol or Software (RQ2)}
 \label{sec:rq2}
-Changing the scanner usually adds more than repeatability.
-The spread of hippocampal scanner offsets was 1.79\% in SIMON, 2.23\% in SRPBS and 2.91\% in ON-Harmony (Table~\ref{tab:budget}), against 0.9\% to 1.5\% for repeats.
+We compared the hippocampal scanner offsets with repeatability (Table~\ref{tab:budget}).
+The \ac{SD} of scanner means was 1.79\% in SIMON, 2.23\% in SRPBS and 2.91\% in ON-Harmony, against 0.9\% to 1.5\% for repeats.
+Changing the scanner thus usually adds more than repeatability.
 
-In ON-Harmony, one scanner, which also uses a different protocol, carries most of the spread (RQ2a, RQ2b).
-On the GE Discovery MR750, which uses a shorter \ac{TI} (0.45\,s against 0.88\,s), hippocampal volumes were on average 7.5\% below each person's mean (10 people).
-Without it, the spread of the other seven scanners was 0.82\%, about the size of repeatability.
+In ON-Harmony (RQ2a, RQ2b), hippocampal volumes on the GE Discovery MR750, which uses a shorter \ac{TI} (0.45\,s against 0.88\,s), were on average 7.5\% below each person's mean (10 people; one of them in Figure~\ref{fig:segmentations}).
+Without this scanner, the \ac{SD} of the means of the other seven scanners was 0.82\%, about the size of repeatability.
 Its images also show a different contrast between hippocampus and white matter (Figure~\ref{fig:segmentations}; per-scanner contrast in Figure~\ref{fig:contrast}).
-In SIMON, hippocampal volume followed the intensity ratio between hippocampus and nearby white matter across scanner models (Spearman $\rho=0.87$), more weakly across SRPBS sites ($\rho=0.70$), and not across ON-Harmony scanners ($\rho=-0.17$). The intensity is read inside the same mask whose volume is tested, so this association cannot establish a cause.
+So one scanner, which also uses a different protocol, carries most of the ON-Harmony spread.
 Whether the \ac{TI}, another property of that scanner, or the segmenter's response causes the offset is not established.
+In SIMON, hippocampal volume followed the intensity ratio between hippocampus and nearby white matter across scanner models (Spearman $\rho=0.87$), more weakly across SRPBS sites ($\rho=0.70$), and not across ON-Harmony scanners ($\rho=-0.17$). The intensity is read inside the same mask whose volume is tested, so this association cannot establish a cause.
 \begin{figure}[!tp]
 \centering
 \maybefig{fig_segmentations.png}
-\caption{FastSurfer segmentations of one ON-Harmony participant on six scanners (columns), on a coronal slice through the hippocampus; the bottom row enlarges the center. Contours show the hippocampus, thalamus and lateral ventricles. Titles give the scanner and the hippocampal volume of that scan relative to the mean of the six scans of this participant (the 7.5\% in the text is the mean over the 10 participants scanned on it, each relative to their own mean). The GE MR750 image has a different gray to white matter contrast, and its hippocampus is the smallest ($-6.6\%$).}
+\caption{FastSurfer segmentations of one ON-Harmony participant on six scanners (columns), on a coronal slice through the hippocampus; the bottom row enlarges the center. Contours show the hippocampus, thalamus and lateral ventricles. Titles give the scanner and the hippocampal volume of that scan relative to the mean of the six scans of this participant. The GE MR750 image has a different gray to white matter contrast, and its hippocampus is the smallest ($-6.6\%$).}
 \label{fig:segmentations}
 \end{figure}
 
-Software version and head geometry did not measurably explain the hippocampal offsets (RQ2c).
+For RQ2c, we tested software version and head geometry.
 In SIMON, the hippocampus changes in steps over time on one scanner, and adding software version to the model lowers the residual \acs{SD} from 2.16\% to 1.28\%.
 On the scanner with the largest step, however, 75\% of the ways to cut its sessions by date into the same number of consecutive blocks fit at least as well as the version boundaries, and that step coincides with a change of acquisition settings, so a software effect is not established.
 Rescaling volumes by the skull scale, isotropic or per axis, did not reduce the hippocampal offset in SIMON (1.79\% raw, 1.86\% and 1.87\% corrected), although the isotropic scale reduced it for the cortex (2.15\% to 1.73\%).
 In a simulation on 5 people, a radial distortion of 2\,mm at 100\,mm from the head center changed the hippocampus by 0.75\% (SynthSeg) and 1.06\% (FastSurfer), close to the 0.85\% expected from geometry.
+Software version and head geometry thus did not measurably explain the hippocampal offsets.
 
-\subsection{Head motion (RQ3)}
+\subsection{Head Motion (RQ3)}
 \begin{figure}[!tb]
 \centering
 \maybefig{fig_mrart_skull.png}
-\caption{MR-ART, 288 motion scans of 148 people, each compared with the still scan of the same person. Left: absolute change (logarithmic axis) of the skull measure and five volumes; boxes show median and quartiles over all 288 scans (the 0.17\% in the text), with the median printed above each box; points are scans colored by the radiologists' score. Right: signed cortex change against signed skull change (vertical axis linear within 5\%, logarithmic beyond); crosses mark visibly broken segmentations. The skull measure stays within about 1\%, while the cortex changes by up to tens of percent (Spearman $\rho=0.16$ on absolute values).}
+\caption{MR-ART, 288 motion scans of 148 people, each compared with the still scan of the same person. Left: absolute change (logarithmic axis) of the skull measure and five volumes; boxes show median and quartiles over all 288 scans, with the median printed above each box; points are scans colored by the radiologists' score. Right: signed cortex change against signed skull change (vertical axis linear within 5\%, logarithmic beyond); crosses mark visibly broken segmentations. The skull measure stays within about 1\% (median 0.17\%), while the cortex changes by up to tens of percent (median 2.66\%; Spearman $\rho=0.16$ on absolute values).}
 \label{fig:bone}
 \end{figure}
+We compared each of the 288 MR-ART motion scans with the still scan of the same person (Table~\ref{tab:budget}).
+Under the worst score, the median absolute change was 1.2\% for the hippocampus, 3.3\% for the cortex and 5.0\% for the amygdala.
 For five of six structures, motion errors grow with the radiologists' quality score (not for the lateral ventricles; the best score has 10 scans), and they differ between structures.
-Under the worst score, the median absolute change was 1.2\% for the hippocampus, 3.3\% for the cortex and 5.0\% for the amygdala (Table~\ref{tab:budget}).
-The amygdala and cortex shrink and the thalamus grows; the cause of this direction is not established.
+The amygdala and cortex shrink and the thalamus grows.
 Fourteen scans with visibly broken segmentations, all with the worst score, are kept, because a failed segmentation is part of the error.
 Removing them changes the medians by at most 0.3 points.
 
-The skull measure barely moves under motion.
-Its median absolute change was 0.17\% on the same 288 motion scans, against 2.66\% for the cortex (Figure~\ref{fig:bone}; Figure~\ref{fig:budget} gives the \acs{SD} of the signed change at the worst score, 0.25\%).
+On the same 288 motion scans, the median absolute change of the skull measure was 0.17\%, against 2.66\% for the cortex (Figure~\ref{fig:bone}; Figure~\ref{fig:budget} gives the \acs{SD} of the signed change at the worst score, 0.25\%).
 A known scale change applied to 12 motion scans was recovered, so this stability is not an estimator that fails to move.
+The skull measure thus barely moves under motion.
 
-\subsection{Image or segmenter (RQ4)}
+\subsection{Image or Segmenter (RQ4)}
 
 \begin{figure}[!tb]
 \centering
 \maybefig{fig2_segmenters.png}
-\caption{Is a change between sessions made by the scan or by the segmenter? One person (SIMON), 9 scans from 2001 to 2018 on several scanners (Appendix~\ref{app:figures}), 9 reference segmenters (Section~\ref{sec:segmentation}).
+\caption{Session-to-session change in one person (SIMON), 9 scans from 2001 to 2018 on several scanners (Appendix~\ref{app:figures}), as seen by 9 reference segmenters (Section~\ref{sec:segmentation}).
 (a) Hippocampus, left plus right, each segmenter relative to its own mean over the scans; the legend names the conditions and segmenters, the gray box spans the 25th to 75th percentile of the 9 segmenters and its line their range.
 Read a tall gray box as disagreement between segmenters, the orange line as the change they share, and the short blue box as a segmenter's own sensitivity to rotation.
-(b) For each structure, the share of the session-to-session variance shared by all $k$ segmenters (orange) and the share that differs between them (violet), with 95\% bootstrap intervals over sessions.
-In one person, the shared part combines the scanner and 17 years of aging.
-For the hippocampus, segmenters disagree more than the scan moves them together, and rotation changes a segmenter's volume much less than switching segmenter.}
+(b) For each structure, the share of the session-to-session variance shared by all $k$ segmenters (orange) and the share that differs between them (violet), with 95\% bootstrap intervals over sessions; in one person, the shared part combines the scanner and 17 years of aging.
+For the hippocampus, segmenters disagree more than the scan moves them together (shared fraction 31\%), and rotation changes a segmenter's volume much less than switching segmenter (0.34\% to 0.90\% against 1.0\% to 3.4\%).}
 \label{fig:segmenters}
 \end{figure}
-In one person, most of the session-to-session change of the hippocampus differs between segmenters.
-Nine segmenters were run on the same 9 SIMON scans, with ANTsPyNet as a tenth for the cortex and thalamus (Figure~\ref{fig:segmenters}).
-The share of the session-to-session variance that all of them shared was 31\% for the hippocampus (95\% interval 7 to 46\%).
+We ran nine segmenters on the same 9 SIMON scans, with ANTsPyNet as a tenth for the cortex and thalamus (Figure~\ref{fig:segmenters}).
+The shared variance fraction was 31\% for the hippocampus (95\% interval 7 to 46\%).
 Across structures with nine or ten segmenters it ranged from 19\% (thalamus) to 57\% (brain without \ac{CSF}); with fewer segmenters the interval is wide (\ac{CSF} outside the brain, 4 segmenters: 61\%, 95\% interval 0 to 80\%).
+In this one person, most of the session-to-session change of the hippocampus thus differs between segmenters.
 The rotation floor of single segmenters was 0.34\% to 0.90\% per scan, against an \ac{SD} of 1.0\% to 3.4\% between segmenters on the same scan.
 So a segmenter's own sensitivity is small, but segmenters respond differently to the same scanner change.
 
-\subsection{Does the budget add up? (RQ5)}
+\subsection{Additivity of the Budget (RQ5)}
 
 \begin{figure}[!tbp]
 \centering
@@ -292,20 +293,17 @@ Hip, hippocampus; Amy, amygdala; Tha, thalamus; Ctx, cortex; WM, white matter; V
 On the seen datasets 2 of 12 observed values fall inside the prediction interval; on the \acs{THP} the cortex and white matter fall inside, and the hippocampal prediction (3.23\%) lies above the observed interval (1.05 to 2.34\%).}
 \label{fig:correlation}
 \end{figure}
-Between the already-seen datasets, the budget rarely predicts the observed spread.
-We predicted the within-person \ac{SD} across scanners of one multi-scanner dataset from the scanner variance of the other plus repeat variance (Figure~\ref{fig:correlation}b).
+Between the already-seen datasets, we predicted the within-person \ac{SD} across scanners of one multi-scanner dataset from the scanner variance of the other plus repeat variance (Figure~\ref{fig:correlation}b).
 The observed value lay inside the 95\% prediction interval in 2 of 12 cases (6 structures, each predicted for ON-Harmony from SRPBS and for SRPBS from ON-Harmony; inside: ON-Harmony amygdala, SRPBS hippocampus).
-The cause is not established.
-Within one source, the errors of different structures were correlated in ON-Harmony (Figure~\ref{fig:correlation}a): for scanner means, the hippocampus moved with the amygdala, thalamus and white matter (Spearman $\rho$ 0.59 to 0.69), and the lateral ventricles moved against all other structures, for repeats and for scanner means ($\rho$ $-0.36$ to $-0.67$).
+So between these datasets the budget rarely predicts the observed spread; the cause is not established.
+In ON-Harmony, we also correlated the errors of different structures within one source (Figure~\ref{fig:correlation}a): for scanner means, the hippocampus moved with the amygdala, thalamus and white matter (Spearman $\rho$ 0.59 to 0.69), and the lateral ventricles moved against all other structures, for repeats and for scanner means ($\rho$ $-0.36$ to $-0.67$).
 The prediction is made per structure, so these correlations do not enter it.
 % TODO M6: sentence on the independence of sources within a structure, pending Kate's check.
 
 On the held-out \ac{THP} ($N=5$), the pre-specified test is read per structure (Figure~\ref{fig:correlation}b).
-For the hippocampus, the budget over-predicted the spread: with the scanner and residual components of all 8 ON-Harmony scanners, the predicted within-person \ac{SD} across the 8 \ac{THP} sites was 3.23\%, and the observed \ac{SD} was 1.89\% (95\% interval 1.05 to 2.34), below the prediction.
+For the hippocampus, the scanner and residual components of all 8 ON-Harmony scanners predicted a within-person \ac{SD} across the 8 \ac{THP} sites of 3.23\%; the observed \ac{SD} was 1.89\% (95\% interval 1.05 to 2.34), so the budget over-predicted the spread.
 For the cortex (predicted 1.97\%, observed 2.15\%, 95\% interval 1.47 to 2.91) and the white matter (predicted 2.26\%, observed 1.93\%, 95\% interval 0.75 to 2.83), the prediction lay inside the interval; so did the lateral ventricles. The amygdala lay below its prediction and the thalamus above.
-The sensitivity analysis with the SRPBS spread of site means as the scanner variance and the comparison with the 12 \ac{THP} scans at 0.6\,mm were not run for this version.
 On the \ac{THP}, the hippocampal site variance was estimated at the zero boundary (\ac{SD} 0.0001\%, 95\% interval 0 to 1.07\%); the observed \ac{SD} was mainly residual (1.73\%) and a site effect that differs between people (person-by-site, 0.76\%).
-The cause is not established.
 
 \section{Discussion}
 Repeatability is close to the clinical limit.
@@ -335,7 +333,7 @@ Under the worst quality score, the hippocampus changed less than these structure
 Head geometry is not the main source.
 Correcting volumes by the skull scale did not reduce the hippocampal offset (Section~\ref{sec:rq2}).
 Under motion, the skull measure moved by a median of 0.17\%, so it can serve as a reference for errors that do not come from the head itself.
-It is not fixed everywhere: across MyConnectome sessions it varied by 1.5\%, partly with head position, and the SRPBS site means spread by 2.6\% (Figure~\ref{fig:budget}); whether this is scanner geometry or a failure of the estimator on some protocols is not established.
+It is not fixed everywhere: across MyConnectome sessions it varied by 1.5\%, partly with head position, and the \ac{SD} of SRPBS site means was 2.6\% (Figure~\ref{fig:budget}); whether this is scanner geometry or a failure of the estimator on some protocols is not established.
 
 % >>> KATE REVIEW (limitations): v0.12 restructure. Limitations = what RQ1-RQ5 promised and we did not do, what failed, what was excluded;
 % Future work = new research questions. Sources: GOALS.md G5, G9, G10, G12, G13; docs/HANDOFF_extension.md (ds004332, TTA); notes skull_check_srpbs_m4raw.md, handover_orchestrator5.md.
@@ -343,28 +341,29 @@ It is not fixed everywhere: across MyConnectome sessions it varied by 1.5\%, par
 % <<<
 \section{Limitations}
 \begin{enumerate}
-\item Planned data not yet in the budget. A second motion dataset for RQ3, OpenNeuro ds004332, with head nodding and shaking and prospective motion correction on and off \citep{Ganz2024ds004332}, was segmented (219 of 220 scans) but its quality check is not finished, so motion rests on MR-ART alone.
+\item Planned data not yet in the budget. A second motion dataset for RQ3, OpenNeuro ds004332, with head nodding and shaking and prospective motion correction on and off \citep{Ganz2024ds004332,Eichhorn2022PMC}, was segmented (219 of 220 scans) but its quality check is not finished, so motion rests on MR-ART alone.
 \item Analyses not finished. For RQ5, the sensitivity analysis with the SRPBS site variance and the comparison with the 0.6\,mm \ac{THP} scans were not run (Section~\ref{sec:rq5rule}), and the hypothesis that the GE MR750 inflates the ON-Harmony scanner variance for the hippocampus was not tested separately. The RQ5 result differs between structures, so it does not support one verdict for the whole budget. For RQ4, test-time augmentation (a fixed set of small rotations, flips and intensity changes applied to every scan before segmentation) was tried on one SIMON session only; on several people and segmenters it would separate a segmenter's own variability from the scan.
 \item Segmenters differ between estimates. The budget uses FastSurfer, with SynthSeg on M4Raw. The SIMON labels used for RQ1 and RQ2 come from an earlier FastSurfer run whose version was not recorded. The nine segmenters of RQ4 and the rotation floor were run on SIMON only.
-\item Excluded data and deviations. In SRPBS, 48 of 143 files were removed as copies (Section~\ref{sec:data}). On the \ac{THP}, the 12 scans at 0.6\,mm were left out of the test. In MR-ART, the 14 failed segmentations were kept, not removed. SIMON same-session pairs enter only when their skull fit passed. For the skull measure on SRPBS, the reference scan was changed after a trial in which 13 of 20 fits in 2 people were unstable with the first reference (post hoc); 3 of 86 fits are still flagged unstable and are kept, as in ON-Harmony. On M4Raw only the side walls of the upper skull are imaged, and 2 of 60 fits failed at the rigid alignment step and were rerun without it.
+\item Excluded data and deviations. In SRPBS, 48 of 143 files were removed as copies (Section~\ref{sec:data}). On the \ac{THP}, the 12 scans at 0.6\,mm were left out of the test. In MR-ART, the 14 failed segmentations were kept, not removed. SIMON same-session pairs enter only when their skull fit passed. For the skull measure on SRPBS, the reference scan was changed after a trial in which 13 of 20 fits in 2 people were unstable with the first reference (post hoc); 3 of 86 fits are still flagged unstable and are kept, as in ON-Harmony. On M4Raw only the side walls of the upper skull are imaged, and 2 of 60 fits failed at the rigid alignment step and were rerun without it. The skull measure on the \ac{THP} is exploratory and post hoc: it was computed after the pre-specified RQ5 test on the \ac{THP}, and 2 of its 48 fits were excluded after visual quality control showed failed registrations (2.78\% with them, 1.08\% without).
 \item Small samples. The RQ5 test uses 5 people at 3\,T with two vendors and covers only repeatability and scanner change; a larger traveling-subject set would narrow its interval. Several estimates come from one person (SIMON, MyConnectome). SRPBS mixes site, scanner model and protocol.
+\item Causes not established. Under motion, the amygdala and cortex shrink and the thalamus grows; the cause of this direction is not established. On the \ac{THP}, the cause of the hippocampal site variance at the zero boundary is not established.
 \item There is no manual reference segmentation: we measure consistency, not accuracy. Participants are mostly healthy adults; errors may differ with atrophy, lesions or in children. Exploratory comparisons were not corrected for multiple testing unless stated.
 \end{enumerate}
 
-\section{Future work}
+\section{Future Work}
 Three new questions follow from the budget.
 Field strength: the budget has no same-person comparison of 1.5\,T and 3\,T; a cohort with the same people at both field strengths would measure it.
 Paired imaging: \ac{CT} would be an independent reference for the skull and the \ac{TIV}. We have no dataset with \ac{CT} and \ac{MRI} of the same people, so bone measures rest on \ac{MRI} alone. The hippocampus is not visible on \ac{CT}.
 Other methods: whether harmonization or other segmenters remove the parts of the budget measured here; methods that correct these errors are the subject of a separate study.
 
-\section*{Ethics statement}
+\section*{Ethics Statement}
 This is a secondary analysis of existing data; no participant was recruited or scanned for it.
 Each dataset was collected under the ethics approval and consent described by its providers.
 Appendix~\ref{app:datasets} gives the approval and consent for each dataset.
-The SRPBS traveling-subject data were obtained from the Advanced Telecommunications Research Institute International (ATR) for this line of work, of which this study is a continuation; they are processed locally under the provider's terms, are not redistributed, and only aggregate results are reported.
+The SRPBS traveling-subject data were obtained from the Advanced Telecommunications Research Institute International for this line of work, of which this study is a continuation; they are processed locally under the provider's terms, are not redistributed, and only aggregate results are reported.
 The analyses do not attempt to identify any participant.
 
-\section*{Data and code availability}
+\section*{Data and Code Availability}
 ON-Harmony, MyConnectome, MR-ART, Maclaren and the \ac{THP} are openly available on OpenNeuro under CC0.
 M4Raw is available on Zenodo under CC BY 4.0.
 SIMON is available through the International Neuroimaging Data-Sharing Initiative under CC BY-SA 4.0.
@@ -375,13 +374,15 @@ Analysis code: \url{https://github.com/kondratevakate/brain-mri-segmentation-mid
 This material is based upon work supported by the Google Cloud Research Credits program with the award GCP19980904.
 SIMON data were obtained from the International Neuroimaging Data-Sharing Initiative. The SIMON providers ask for the following acknowledgment:
 ``We would like to acknowledge several organizations and projects which have contributed to the elaboration of the CDIP protocol and the acquisition of SIMON sample data, namely CIMA-Q (www.cima-q.ca); the CCNA (www.ccna-ccnv.ca); the ONDRI (ondri.ca); and courtesy scans at MR manufacturers. CIMA-Q is financed through the Fonds de recherche du Qu\'ebec -- Sant\'e / Pfizer Canada Innovation Fund (\#27239). The CCNA is financed through the Canadian Institutes for Health Research (2014-2019) with funding from several partners. The Ontario Brain Institute is financed by the Government of Ontario and the Ontario Brain Institute Foundation. Financial support was obtained from the Alzheimer's Society of Canada (\#13-32), the Canadian Institutes for Health Research (\#117121), and the Fonds de recherche du Qu\'ebec -- Sant\'e / Pfizer Canada - Pfizer-FRQS Innovation Fund (\#25262). S.D. is a Research Scholar from the Fonds de recherche du Qu\'ebec -- Sant\'e (\#30801). We also wish to thank the Cuban Neuroscience Center, specifically its Human Brain Mapping Unit, and the University of Electronic Science and Technology of China for their interest in importing the Canadian Dementia Imaging Protocol, with support from the Fonds de recherche du Qu\'ebec -- Sant\'e `Tri-national Axis on Normal and Pathological Aging' collaboration program.''
+Data for the MyConnectome project were obtained from the OpenNeuro database (ds000031).
+This data was obtained from the OpenfMRI database. Its accession number is ds000239.
+Data used in the preparation of this work were obtained from the DecNef Project Brain Data Repository (\url{https://bicr-resource.atr.jp/srpbsts/}) gathered by a consortium as part of the Japanese Strategic Research Program for the Promotion of Brain Science (SRPBS) supported by the Japanese Advanced Research and Development Programs for Medical Innovation (AMED).
 
 % >>> KATE REVIEW (M16): AI-use statement, for review with colleagues. MIDL 2027 policy (https://2027.midl.io/author-instructions, read 2026-12-09):
 % authors may use AI tools to edit or translate their own text; "AI tools must not generate the ideas, study design, analyses, results or substantive text of your paper";
 % "Using AI coding assistants to help write software does not count as AI-generated analysis" (authors check the code and its output). The statement is optional, at the end of the paper.
 % Alternative wording if drafts were AI-assisted: "AI tools (Claude, Anthropic) were used to write analysis code, which the authors checked and ran, and to draft and edit text from the authors' outline. The research questions, study design, datasets, choice of segmenters and structures, interpretation and every reported number are the authors' own; the authors checked and rewrote all text and take full responsibility for it."
 % <<<
-% TODO: the Maclaren ethics and consent sentence for the per-dataset list is not yet verified against Maclaren et al. (2014).
 An AI assistant (Claude, Anthropic) was used to write analysis code, which the authors checked, and to edit the text; the study design, analyses and results are the authors' own.
 
 \bibliography{midl2027/extension}
@@ -389,7 +390,7 @@ An AI assistant (Claude, Anthropic) was used to write analysis code, which the a
 \appendix
 \FloatBarrier
 
-\section{Datasets in detail}
+\section{Datasets in Detail}
 \label{app:datasets}
 \paragraph{SIMON.} Same-session pairs estimate repeatability (sessions whose skull fit passed); scanner means estimate the scanner offset.
 \paragraph{ON-Harmony.} Repeats on one scanner estimate RQ1 and scanner means estimate RQ2a. The GE Discovery MR750 has a recorded \ac{TI} of 0.45\,s, against 0.88\,s on the other GE and the Siemens scanners; the Philips metadata report no \ac{TI}. In 75 Siemens scans, negative input intensities shift the gray level that stands for zero after conforming; the contrast ratios in Figure~\ref{fig:contrast} are corrected for this shift.
@@ -400,11 +401,11 @@ An AI assistant (Claude, Anthropic) was used to write analysis code, which the a
 \paragraph{Maclaren.} 40 scans of each of 3 people on one GE Discovery MR750 at 3\,T (\ac{TI} 0.4\,s in the dataset metadata) estimate repeatability; the segmentations were checked visually on a sample of scans per person before use.
 \paragraph{\acs{THP}.} Held out and used once, for RQ5.
 
-\paragraph{Ethics and consent per dataset.}
-SIMON: approved by the ethics committees of the coordinating centers (CIMA-Q, CCNA, ONDRI) or of each scanning institution; the volunteer consented to unrestricted release \citep{Duchesne2019SIMON}. SRPBS: written informed consent; approved by the institutional review board of each site \citep{Tanaka2021}. ON-Harmony: informed consent, including consent to share de-identified data; approved by the University of Nottingham FMHS Research Ethics Committee (FMHS-REC 452-0122) and the University of Oxford Medical Sciences Research Ethics Committee (R79669/RE001) \citep{Warrington2025}. MyConnectome: judged not to be human-subjects research by the University of Texas at Austin \citep{Poldrack2015}. MR-ART: written informed consent; approved by the Hungarian National Institute of Pharmacy and Nutrition (OGY\'EI/70184/2017) \citep{Narai2022}. M4Raw: written informed consent, including public release in anonymized form; approved by the institutional review board of Shenzhen Technology University \citep{Lyu2023}. \acs{THP}: informed consent under the institutional review board of each imaging site \citep{Magnotta2012}.
+\paragraph{Ethics and Consent per Dataset.}
+SIMON: approved by the ethics committees of the coordinating centers (CIMA-Q, CCNA, ONDRI) or of each scanning institution; the volunteer consented to unrestricted release \citep{Duchesne2019SIMON}. SRPBS: written informed consent; approved by the institutional review board of each site \citep{Tanaka2021}. ON-Harmony: informed consent, including consent to share de-identified data; approved by the University of Nottingham FMHS Research Ethics Committee (FMHS-REC 452-0122) and the University of Oxford Medical Sciences Research Ethics Committee (R79669/RE001) \citep{Warrington2025}. MyConnectome: judged not to be human-subjects research by the University of Texas at Austin \citep{Poldrack2015}. MR-ART: written informed consent; approved by the Hungarian National Institute of Pharmacy and Nutrition (OGY\'EI/70184/2017) \citep{Narai2022}. M4Raw: written informed consent, including public release in anonymized form; approved by the institutional review board of Shenzhen Technology University \citep{Lyu2023}. Maclaren: written informed consent, including consent to share data online; approved by the Stanford University Institutional Review Board \citep{Maclaren2014}. \acs{THP}: informed consent under the institutional review board of each imaging site \citep{Magnotta2012}.
 
 \FloatBarrier
-\section{Additional figures}
+\section{Additional Figures}
 \label{app:figures}
 Figure~\ref{fig:budget3d} places the error sizes of Table~\ref{tab:budget} on one brain (Results). Figure~\ref{fig:contrast} gives the per-scanner contrast of ON-Harmony (Section~\ref{sec:rq2}).
 
@@ -413,22 +414,22 @@ Figure~\ref{fig:budget3d} places the error sizes of Table~\ref{tab:budget} on on
 \begin{figure}[!tbp]
 \centering
 \maybefig{fig_budget_3d.png}
-\caption{Where the largest errors sit. Columns: repeat scans on one scanner (ON-Harmony, \acs{SD}), a change of scanner (SRPBS, \acs{SD} of scanner means), strong head motion (MR-ART, worst score, median absolute change). One ON-Harmony participant seen from the left: lateral ventricles (V), thalamus (T), hippocampus (H) and amygdala (A), each filled with its whole-structure value from Table~\ref{tab:budget}; read darker as larger (not a voxelwise map). Cortex (C) is gray context; the skull cap (S) is tinted by the skull measure printed under each column, in that column's statistic (ON-Harmony repeat \acs{SD}, SRPBS \acs{SD} of site means, MR-ART median absolute change at the worst score). Errors grow from repeat to scanner change to motion, most in the amygdala.}
+\caption{Where the largest errors sit. Columns: repeat scans on one scanner (ON-Harmony, \acs{SD}), a change of scanner (SRPBS, \acs{SD} of scanner means), strong head motion (MR-ART, worst score, median absolute change). One ON-Harmony participant seen from the left: lateral ventricles (V), thalamus (T), hippocampus (H) and amygdala (A), each filled with its whole-structure value from Table~\ref{tab:budget}; read darker as larger (not a voxelwise map). Cortex (C) is gray context; the skull cap (S) is tinted by the skull measure printed under each column, in that column's statistic (ON-Harmony repeat \acs{SD}, SRPBS \acs{SD} of site means, MR-ART median absolute change at the worst score). Errors grow from repeat to scanner change to motion, most in the amygdala (1.46\%, 3.76\% and 5.05\%).}
 \label{fig:budget3d}
 \end{figure}
 
 \begin{figure}[!tbp]
 \centering
 \maybefig{fig_onharmony_contrast.png}
-\caption{ON-Harmony, 20 people. Top: hippocampus; bottom: thalamus. Vertical axis: volume of one scan relative to the mean of the same person. Horizontal axis: an intensity ratio of the same scan (column title), relative to the person's mean. Color and marker identify the scanner. The GE Discovery MR750 (red diamonds) stands apart, with hippocampal volumes about 7.5\% low; among the other seven scanners no common trend holds.}
+\caption{ON-Harmony, 20 people. Top: hippocampus; bottom: thalamus. Vertical axis: volume of one scan relative to the mean of the same person. Horizontal axis: an intensity ratio of the same scan (column title), relative to the person's mean. Color and marker identify the scanner; red diamonds mark the GE Discovery MR750. The MR750 stands apart, with hippocampal volumes about 7.5\% low, and among the other seven scanners no common trend holds.}
 \label{fig:contrast}
 \end{figure}
 
 \FloatBarrier
-\section{How Figure~\ref{fig:budget} is built}
+\section{Construction of Figure~\ref{fig:budget}}
 \label{app:fig1}
 All columns share one percent scale; the mean volume in each column header is taken over 165 ON-Harmony scans.
-``n.m.'' marks a measure that is not available.
+``n.m.'' marks a measure that is not available; ``pending'' marks a dataset without numbers yet (ds004332: segmented, quality check not finished).
 % TODO KATE (I13): Table 2 says MyConnectome over 20 sessions, this line says within one voxel size; check which sessions the Table 2 row uses and make the two match.
 \emph{Same-scanner repeat} (blue): ON-Harmony pooled within person and scanner; MyConnectome within one voxel size; M4Raw three repetitions at 0.3\,T; Maclaren pooled within person over 40 scans; SIMON same-session pairs (hippocampus only).
 \emph{\acs{THP} row} (held out): the residual \acs{SD} of its RQ5 model as repeat, and the site and person-by-site parts together as scanner; the two add up to the observed RQ5 \acs{SD}.
@@ -439,7 +440,8 @@ All columns share one percent scale; the mean volume in each column header is ta
 \emph{Rotation floor} (SIMON, pale blue thin bar, not in the total): FastSurfer, pooled over 10 sessions; 0.28\% hippocampus, 0.68\% amygdala, 0.35\% thalamus, 0.13\% cortex.
 \emph{Rounding} (dotted thin bar, not in the total): the difference between the volume counted from labeled voxels and the segmenter's partial-volume estimate; it is already part of the repeat (ON-Harmony 0.25\% to 0.76\%, MyConnectome 0.08\% to 0.40\% over the four structures).
 SRPBS has no repeat part (Appendix~\ref{app:datasets}).
-\emph{Skull measure} (panel B): the same definitions as for the volumes, on 100\,ln(scale$^3$) with the reference scan of each person at 0. SRPBS: \acs{SD} of the 11 site means over 86 fits and 9 reference scans; the reference scan was changed from the first one (KUT) to ATTd1 after a trial on 2 people in which 13 of 20 fits were unstable (post hoc), the 3 fits still flagged unstable are kept as in ON-Harmony, and with YC1 as the reference the value is 2.67\% instead of 2.64\%. M4Raw: pooled within-person \acs{SD} over the 3 repetitions of 30 people; the 108\,mm slab misses the top of the head, so the measure uses the side walls of the upper skull, and the 2 of 60 fits that failed at the rigid alignment step were rerun without that step.
+\emph{Skull measure} (panel B): the same definitions as for the volumes, on 100\,ln(scale$^3$) with the reference scan of each person at 0. SRPBS: \acs{SD} of the 11 site means over 86 fits and 9 reference scans; the reference scan was changed from the first one (KUT) to ATTd1 after a trial on 2 people in which 13 of 20 fits were unstable (post hoc), the 3 fits still flagged unstable are kept as in ON-Harmony, and with YC1 as the reference the value is 2.67\% instead of 2.64\%. M4Raw: pooled within-person \acs{SD} over the 3 repetitions of 30 people; the 108\,mm slab misses the top of the head, so the measure uses the side walls of the upper skull, and the 2 of 60 fits that failed at the rigid alignment step were rerun without that step. Maclaren: pooled within-person \acs{SD} over 40 scans of each of 3 people on one scanner (first scan as the reference; 117 fits, none unstable), 0.31\%.
+\acs{THP} (exploratory and post hoc: computed after the pre-specified RQ5 test on the \acs{THP}): the SRPBS formula over 8 sites, with the first CCF scan of each of the 5 people as the reference (48 fits); over all 53 scans, 2.78\%. Visual quality control showed failed registrations for the 2 JHU session-1 scans of one person (head shifted and enlarged against the reference outline; skull $+$31.5\% and $+$32.0\%, brain $+$0.4\% and $+$0.6\%); without them, a post hoc exclusion, the drawn value is 1.08\% (51 scans). The 4 fits flagged unstable by the automatic check are kept, as in SRPBS; without them, 0.97\%.
 Panel A shows the within-person \acs{SD} of each \acs{DKT} cortical region over all scans, median over SIMON, SRPBS, ON-Harmony and MyConnectome, painted on one ON-Harmony brain; values above 8\% take the darkest color, and gray marks regions without a value.
 
 \FloatBarrier
