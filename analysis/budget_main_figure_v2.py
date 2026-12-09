@@ -69,7 +69,7 @@ ML = {"cortex": 489.89, "hippocampus": 9.08, "amygdala": 3.69, "thalamus": 16.40
 # Rows grouped by kind of experiment (Kate's decision 2026-12-08); a group header takes HEADER_H of a row.
 GROUPS = [
     ("Same people on different scanners", [
-        ("simon", "SIMON", "1 person, 8 scanners"),
+        ("simon", "SIMON", "1 person, 8 scanner models"),
         ("srpbs", "SRPBS", "9 people, 11 sites, no repeats"),
         ("onh", "ON-Harmony", "20 people, 8 scanners"),
     ]),

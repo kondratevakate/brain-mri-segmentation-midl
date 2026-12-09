@@ -377,7 +377,7 @@ def test_tex_figure_panels_match_restored_layouts():
     cap5 = tex[tex.index(r"\maybefig{fig2_segmenters.png}"):tex.index(r"\label{fig:segmenters}")]
     assert "For each structure" in cap5 and "segmenters_all" not in cap5  # v0.8: all nine structures in Fig 5b
     cap3 = tex[tex.index(r"\maybefig{fig3_correlation.png}"):tex.index(r"\label{fig:correlation}")]
-    for panel in ("(a) Spearman", "(b) Observed", "(c) Variance"):
+    for panel in ("(a) Spearman", "(b) Observed", r"(c) \acsp{SD} in the bars"):  # v0.9: shorter (c)
         assert panel in cap3, panel
     assert "Models' share" in cap3
     for gone in ("fig:brainstrip", "fig:segmenters_all", "fig:heatmaps", "fig_brain_strip.png",
@@ -433,3 +433,113 @@ def test_tex_thp_result_reported_not_pending():
     assert "has not been run" not in tex
     assert "no volume from it has been read" not in tex
     assert r"\label{sec:rq5rule}" in tex and "1.89" in tex
+
+
+# ---- v0.9 (review M11, M12, M13): print-size Fig 2 and Fig 4, abbreviations defined -------------------------------
+
+def test_fig2_render_paper_layout_size_fonts_and_no_clipping(monkeypatch, tmp_path):
+    """Review M13 (2026-12-09): the 3D render printed text at about 4 pt; the print layout keeps >= 7 pt."""
+    import extension_render_budget3d_v7 as r3
+
+    figs = _capture(monkeypatch, r3)
+    ss, h, w = 2, 72, 100
+    ids = np.full((h * ss, w * ss), -1)
+    for k in range(len(r3.IDS)):  # one block per structure, so every label has an anchor
+        ids[10 * ss:20 * ss, (5 + 12 * k) * ss:(15 + 12 * k) * ss] = k
+    imgs = [np.ones((h, w, 3)) for _ in r3.SOURCES]
+    path = tmp_path / "fig_budget_3d_paper.png"
+    r3.draw_paper(imgs, ids, [0.21, 0.76, 0.15], ss, path)
+    assert path.exists() and path.with_suffix(".pdf").exists()
+    text = _check_print_size(figs[-1], r3.PAPER_W, r3.PAPER_H)
+    for kept in ("skull cap: 0.21%", "H Hippocampus", "Spread of the whole-structure volume"):
+        assert kept in text, kept
+
+
+def test_fig2_render_layout_has_no_default():
+    import extension_render_budget3d_v7 as r3
+
+    with pytest.raises(SystemExit):
+        r3.main("m", "b", "s", "o", "wide")
+
+
+def _mrart_table(n=40):
+    rng = np.random.default_rng(1)
+    d = pd.DataFrame({"sid": [f"sub-{i // 2:03d}_acq-headmotion{1 + i % 2}" for i in range(n)],
+                      "radiologist_score": rng.integers(1, 4, n),
+                      "visibly_broken": [i < 3 for i in range(n)]})
+    import mrart_bone_summary as mbs
+
+    for col in mbs.MEASURES:
+        d[col] = rng.normal(0, 0.3 if col.startswith("skull") else 4, n)
+    return d
+
+
+def test_fig4_mrart_paper_layout_size_fonts_and_no_clipping(monkeypatch, tmp_path):
+    """Review M13 (2026-12-09): the MR-ART figure printed text at about 4 to 5 pt; the print layout keeps >= 7 pt."""
+    import mrart_bone_summary as mbs
+
+    d = _mrart_table()
+    tsv = tmp_path / "bone_vs_brain_all.tsv"
+    d.to_csv(tsv, sep="\t", index=False)
+    figs = _capture(monkeypatch, mbs)
+    png = mbs.paper_figure(tsv, tmp_path / "out")
+    assert png.exists() and png.with_suffix(".pdf").exists()
+    text = _check_print_size(figs[-1], mbs.PAPER_W, mbs.PAPER_H)
+    assert f"{np.median(d.cortex_pct.abs()):.2f}%" in text  # the medians stay above the boxes
+    assert "95th pct" not in text
+
+
+def test_fig4_mrart_paper_figure_needs_new_folder(tmp_path):
+    import mrart_bone_summary as mbs
+
+    tsv = tmp_path / "t.tsv"
+    _mrart_table().to_csv(tsv, sep="\t", index=False)
+    (tmp_path / "out").mkdir()
+    with pytest.raises(FileExistsError):
+        mbs.paper_figure(tsv, tmp_path / "out")
+
+
+def _caption(tex, label):
+    end = tex.index(r"\label{" + label + "}")
+    return tex[tex.rindex(r"\caption{", 0, end):end]
+
+
+def test_fig6_abbreviations_in_figure_are_defined_in_caption():
+    """Review M11 (2026-12-09): Fig 6c printed "ON-H", never defined."""
+    src = (Path(__file__).resolve().parents[1] / "analysis" / "budget_fig3_v2.py").read_text(encoding="utf-8")
+    cap = _caption(_paper_tex(), "fig:correlation")
+    for short, full in (("ON-H", "ON-Harmony"), ("Hip", "hippocampus"), ("Amy", "amygdala"), ("Tha", "thalamus"),
+                        ("Ctx", "cortex"), ("WM", "white matter"), ("Vent", "lateral ventricles")):
+        if short in src:
+            assert f"{short}, {full}" in cap, short
+
+
+def test_fig1_abbreviations_and_dkt_are_defined():
+    """Review M12 (2026-12-09): DKT was only ever printed short (short form only) and the panel A labels were undefined."""
+    import re
+
+    import budget_brain_panel as bp
+
+    tex = _paper_tex()
+    cap = _caption(tex, "fig:budget")
+    for short in bp.DEEP_SHORT.values():
+        assert re.search(rf"\b{short}, [a-z]", cap), short
+    body = tex[tex.index(r"\acresetall"):]
+    first = re.search(r"\\ac[a-z]*\{DKT\}", body).group(0)
+    assert first in (r"\ac{DKT}", r"\acl{DKT}", r"\acf{DKT}"), first  # first use spells it out
+    assert r"\acl{DKT} (\acs{DKT})" in cap or r"\acf{DKT}" in cap  # floats move: the caption spells it out too
+
+
+def test_tex_review_v07_must_rows():
+    """Review v0.7 must rows applied in v0.9 (2026-12-09)."""
+    tex = _paper_tex()
+    assert r"\section{Results (exploratory)}" not in tex and r"\section{Results}" in tex  # M2
+    assert tex.index(r"\textbf{C8.") < tex.index(r"\textbf{C9.")  # M1
+    assert "a failure is strong" not in tex  # M9
+    assert r"scanner 3.10\%, residual 0.92\%" in tex  # M10
+    assert r"\citep{Tustison2021ANTsX}" in tex  # M4
+    assert "different structures are not independent" not in tex  # M6: the wrong explanation is gone
+    assert "barely moves" not in _caption(tex, "fig:budget") and "barely moves" not in tex[tex.index(r"\section{Discussion}"):]  # M7
+    assert "Maclaren" in _caption(tex, "fig:budget")  # M3 rejected: empty rows stay as pending
+    bib = (Path(__file__).resolve().parents[1] / "midl2027" / "extension.bib").read_text(encoding="utf-8")
+    assert "{for the CIMA-Q group and the CCNA group}" in bib

@@ -4,7 +4,9 @@ Repeat and scanner values of the skull cap come from ON-Harmony (onharmony_bone_
 from MR-ART. The brain values of the scanner column are SRPBS: its skull-cap fits were unstable, so the
 skull value of that column is from ON-Harmony and is labeled so. v5 and v6 outputs are kept unchanged.
 
-Usage: python extension_render_budget3d_v7.py SUBJECT_MRI_DIR BONE_STATS_TSV SKULL_SPREADS_TSV OUT_DIR
+Usage: python extension_render_budget3d_v7.py SUBJECT_MRI_DIR BONE_STATS_TSV SKULL_SPREADS_TSV OUT_DIR LAYOUT
+
+LAYOUT is full (13.2 x 5 in, the v7 figure) or paper (6.3 in wide, every text >= 7 pt; v0.9). It has no default.
 
 SUBJECT_MRI_DIR holds orig.mgz, mask.mgz and aparc.DKTatlas+aseg.deep.mgz of one person
 (ON-Harmony sub-03286, last session). A color is the spread of a whole structure's volume
@@ -226,7 +228,8 @@ def render_panel(meshes, rot, centre, scale, shape, colors, skull_color):
     return rgb, ids
 
 
-def render(meshes, skull, out_png, view=VIEW, size=1500, ss=2):
+def render_images(meshes, skull, view=VIEW, size=1500, ss=2):
+    """One supersampled image per column of SOURCES (downsampled) and the structure-id map of the first one."""
     rot = camera(**view)
     allv = np.concatenate([meshes["Skull cap"][0], meshes["Cortex"][0]])
     cam = allv @ rot.T
@@ -235,36 +238,46 @@ def render(meshes, skull, out_png, view=VIEW, size=1500, ss=2):
     shape = (int(size * ASPECT) * ss, size * ss)
     ext = np.ptp(cam[:, :2], axis=0)
     scale = 0.96 * min(shape[1] / ext[0], shape[0] / ext[1])
-    fig = plt.figure(figsize=(13.2, 5.0))
-    panels = []
-    for c, (title, _, values) in enumerate(SOURCES):
+    imgs = []
+    for c, (_, _, values) in enumerate(SOURCES):
         value = dict(zip(ORDER, values))
         colors = {k: np.array(CMAP(NORM(value[k]))[:3]) for k in DEEP}
         skull_color = np.array(CMAP(NORM(skull[c]))[:3])
         img, ids = render_panel(meshes, rot, centre, scale, shape, colors, skull_color)
-        img = downsample(img, ss)
+        imgs.append(downsample(img, ss))
         if c == 0:
             first_ids = ids
         else:
             assert (ids == first_ids).all(), "geometry differs between panels"
+    return imgs, first_ids
+
+
+def _anchor(first_ids, k, ss):
+    """The visible pixel deepest inside the structure's visible region, in image pixels."""
+    seen = first_ids == k
+    if not seen.any():
+        raise SystemExit(f"{IDS[k]} is not visible in this view")
+    p = np.array(np.unravel_index(np.argmax(ndi.distance_transform_edt(seen)), seen.shape)) / ss
+    return p[1], p[0]
+
+
+def render(meshes, skull, out_png, view=VIEW, size=1500, ss=2):
+    """Full-size layout (13.2 x 5 in), unchanged since v7."""
+    imgs, first_ids = render_images(meshes, skull, view, size, ss)
+    fig = plt.figure(figsize=(13.2, 5.0))
+    panels = []
+    for c, (title, _, _) in enumerate(SOURCES):
         ax = fig.add_axes([0.005 + c * 0.333, 0.27, 0.323, 0.62])
-        ax.imshow(img, interpolation="lanczos")
+        ax.imshow(imgs[c], interpolation="lanczos")
         ax.set_axis_off()
         ax.set_title(title, fontsize=12)
         note = f"skull cap: {skull[c]:.2f}%" + (" (ON-Harmony, not SRPBS)" if c == 1 else "")
         ax.text(0.5, -0.02, note, transform=ax.transAxes, ha="center", va="top", fontsize=10, color="#444444")
         panels.append(ax)
     # letter code on every structure in every panel; full names once, in the first panel
-    def anchor(k):  # the visible pixel deepest inside the structure's visible region
-        seen = first_ids == k
-        if not seen.any():
-            raise SystemExit(f"{IDS[k]} is not visible in this view")
-        p = np.array(np.unravel_index(np.argmax(ndi.distance_transform_edt(seen)), seen.shape)) / ss
-        return p[1], p[0]
-
     marker = dict(boxstyle="circle,pad=0.22", fc="white", ec="#333333", lw=0.8, alpha=0.95)
     for name, (xy, ha) in LABELS.items():
-        at = anchor(IDS.index(name))
+        at = _anchor(first_ids, IDS.index(name), ss)
         panels[0].annotate(f"{CODES[name]}  {name}", at, xytext=xy, textcoords="axes fraction",
                            fontsize=10, ha=ha, va="center",
                            arrowprops=dict(arrowstyle="-", lw=0.8, color="#333333", shrinkA=2, shrinkB=8))
@@ -277,15 +290,76 @@ def render(meshes, skull, out_png, view=VIEW, size=1500, ss=2):
     fig.savefig(out_png, dpi=300)
     plt.close(fig)
 
-def main(mri_dir, bone_tsv, spreads_tsv, out_dir):  # noqa: D103
+
+# ---- print-size layout (v0.9, 2026-12-09): the same three columns at 6.3 in, every text >= 7 pt -------------------
+PAPER_W, PAPER_H = 6.3, 2.75  # in
+PAPER_FONT = 7.0  # pt, the smallest text size allowed at print size
+PAPER_TITLE_FONT = 8.0
+PAPER_LABELS = {  # first panel: full names at the panel edges, as in the full layout
+    "Skull cap": ((0.01, 0.99), "left"),
+    "Cortex": ((0.01, 0.56), "left"),
+    "Lateral ventricles": ((0.99, 0.84), "right"),
+    "Thalamus": ((0.99, 0.64), "right"),
+    "Hippocampus": ((0.99, 0.06), "right"),
+    "Amygdala": ((0.01, 0.10), "left"),
+}
+
+
+def draw_paper(imgs, first_ids, skull, ss, out_png):
+    """Three render columns at print width: titles, skull-cap value under each column, letter codes on every
+    structure, full names once in the first column, and the colour bar."""
+    fig = plt.figure(figsize=(PAPER_W, PAPER_H), dpi=300)
+    panels = []
+    for c, (title, _, _) in enumerate(SOURCES):
+        ax = fig.add_axes([0.004 + c * 0.333, 0.30, 0.325, 0.56])
+        ax.imshow(imgs[c], interpolation="lanczos")
+        ax.set_axis_off()
+        ax.set_title(title, fontsize=PAPER_TITLE_FONT, pad=3)
+        note = f"skull cap: {skull[c]:.2f}%" + ("\n(from ON-Harmony, not SRPBS)" if c == 1 else "")
+        ax.text(0.5, -0.02, note, transform=ax.transAxes, ha="center", va="top", fontsize=PAPER_FONT,
+                color="#444444")
+        panels.append(ax)
+    marker = dict(boxstyle="circle,pad=0.18", fc="white", ec="#333333", lw=0.5, alpha=0.95)
+    for name, (xy, ha) in PAPER_LABELS.items():
+        at = _anchor(first_ids, IDS.index(name), ss)
+        panels[0].annotate(f"{CODES[name]} {name}", at, xytext=xy, textcoords="axes fraction",
+                           fontsize=PAPER_FONT, ha=ha, va="center",
+                           bbox=dict(boxstyle="square,pad=0.05", fc="white", ec="none", alpha=0.7),
+                           arrowprops=dict(arrowstyle="-", lw=0.5, color="#333333", shrinkA=1, shrinkB=5,
+                                           relpos=(0.0, 0.5) if ha == "right" else (1.0, 0.5)))
+        for ax in panels:
+            ax.text(*at, CODES[name], fontsize=PAPER_FONT, fontweight="bold", ha="center", va="center",
+                    color="#1a1a1a", bbox=marker, zorder=5)
+    bar = fig.colorbar(plt.cm.ScalarMappable(NORM, CMAP), cax=fig.add_axes([0.25, 0.115, 0.5, 0.035]),
+                       orientation="horizontal")
+    bar.ax.tick_params(labelsize=PAPER_FONT, length=2, pad=1)
+    bar.set_label("Spread of the whole-structure volume (%); gray = context, not colored by a value",
+                  fontsize=PAPER_FONT, labelpad=2)
+    fig.savefig(out_png, dpi=300)
+    fig.savefig(Path(out_png).with_suffix(".pdf"))
+    plt.close(fig)
+
+
+LAYOUTS = ("full", "paper")
+
+
+def main(mri_dir, bone_tsv, spreads_tsv, out_dir, layout):  # noqa: D103
+    if layout not in LAYOUTS:
+        raise SystemExit(f"layout must be one of {LAYOUTS}, got {layout!r}")
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=False)
     skull = skull_values(bone_tsv, spreads_tsv)
     meshes = build(mri_dir)
     for name, (v, f) in meshes.items():
         print(f"{name}: {len(v)} vertices, {len(f)} faces")
-    render(meshes, skull, out_dir / "fig_budget_3d.png")
+    if layout == "full":
+        render(meshes, skull, out_dir / "fig_budget_3d.png")
+    else:
+        imgs, first_ids = render_images(meshes, skull)
+        draw_paper(imgs, first_ids, skull, 2, out_dir / "fig_budget_3d_paper.png")
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:5])
+    if len(sys.argv) != 6:
+        sys.exit(__doc__)
+    main(*sys.argv[1:6])
