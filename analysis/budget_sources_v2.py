@@ -47,6 +47,14 @@ Definitions (all in percent of the structure volume):
   scanner position. repeat_position_adjusted = SD of the residuals (ddof=2); head_position = sqrt(raw^2 -
   adjusted^2). The raw row "repeat" is kept. This is an empirical association in
   MyConnectome only; the cause is not established.
+- skull, SRPBS scanner (v0.15; --skull-srpbs): the ON-Harmony scanner formula on 100 ln(scale^3) of 86 fits plus the
+  9 reference scans (= 0), site means person-centred; reference ATTd1 (post hoc; the first reference KUT gave
+  unstable fits in a 2-person trial). A second reference (YC1) is written as scanner_sensitivity, not drawn.
+  Anchor: the same formula on the brain volumes of these 95 scans gives the SRPBS row of Table tab:budget.
+- skull, M4Raw repeat (v0.15; --skull-m4raw): pooled within-person SD of 100 ln(scale^3) over 3 repetitions
+  (rep1 = 0). The slab misses the top of the head, so the shell is the side walls of the upper skull; the 2 fits
+  that failed at the rigid step are replaced by reruns without it.
+- skull, Maclaren and THP (optional, --skull-maclaren / --skull-thp): read when given, for the next version.
 
     python -I budget_sources_v2.py --scans TSV --mrart TSV --mrart-bone TSV --segmenters TSV --floor TSV
         --skull-simon TSV --stats-onh DIR --stats-myc DIR --out DIR
@@ -55,6 +63,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -154,6 +163,158 @@ def m4raw_repeat(out_ss: Path) -> dict[str, tuple[float, int]]:
     if d.empty or not (d.groupby(["person", "structure"]).size() == 3).all():
         raise SystemExit(f"{out_ss}: every person needs exactly 3 single repetitions")
     return {st: pooled_sd_plain(g, "person", "y") for st, g in d.groupby("structure")}
+
+
+def maclaren_repeat(out_dir: Path, csv: Path) -> dict[str, tuple[float, int]]:
+    """Maclaren (v0.14): pooled within-person SD (%) of 100 ln(label-count volume) over all scans of a person
+    (pooled_within, as SIMON and the other repeat rows), from FastSurfer aseg+DKT.stats (ROUND selectors; cortex =
+    the 62 ctx- rows). Anchor: the partial-volume hippocampus equals Total-Hippocampus of the volumes CSV."""
+    dirs = sorted(d for d in out_dir.iterdir() if d.is_dir())
+    rows = []
+    for d in dirs:
+        t = read_stats(d / "stats" / "aseg+DKT.stats")
+        row = dict(sid=d.name, person=d.name.split("_")[0])
+        for st, sel in ROUND.items():
+            m = t[sel(t["name"])]
+            if len(m) != ROUND_NROWS[st]:
+                raise SystemExit(f"Maclaren {d.name} {st}: {len(m)} stats rows, expected {ROUND_NROWS[st]}")
+            row[st] = m["lab"].sum()
+            if st == "hippocampus":
+                row["hip_pv"] = m["pv"].sum()
+        rows.append(row)
+    v = pd.DataFrame(rows)
+    if len(v) != 120 or v.groupby("person").size().to_dict() != {"sub-01": 40, "sub-02": 40, "sub-03": 40}:
+        raise SystemExit(f"{out_dir}: expected 3 people x 40 scans, got {v.groupby('person').size().to_dict()}")
+    c = pd.read_csv(csv).set_index("sid")
+    dev = (v.set_index("sid")["hip_pv"] - c.loc[v["sid"], "Total-Hippocampus"]).abs().max()
+    if dev > 0.01:
+        raise SystemExit(f"anchor: Maclaren hippocampus differs from {csv.name} by {dev} mm3")
+    return {st: pooled_within(v, "person", st) for st in STRUCT}
+
+
+def thp_parts(components: Path) -> dict[str, dict[str, float]]:
+    """THP (held out, v0.14): the RQ5 model components of thp_variance_components.tsv, no volumes read here.
+    repeat = residual SD; scanner = sqrt(site^2 + person-by-site^2), so the two add up to the observed RQ5 SD."""
+    c = pd.read_csv(components, sep="\t")
+    out = {}
+    for st in STRUCT:
+        g = c[c["structure"] == st].set_index("component")["sd_pct"]
+        if set(g.index) != {"person", "scanner", "ps", "residual"}:
+            raise SystemExit(f"{components}: components for {st}: {sorted(g.index)}")
+        out[st] = {"repeat": float(g["residual"]), "scanner": float(np.hypot(g["scanner"], g["ps"]))}
+    return out
+
+
+TABLE_SRPBS_SCANNER = {"hippocampus": 2.23, "amygdala": 3.76, "thalamus": 4.85, "cortex": 3.45}  # tab:budget
+SRPBS_SKULL_FITS = 86  # 9 people; byte copies and shared images removed before the run (skull_check notes)
+M4RAW_SKULL_FITS = 60  # 30 people x rep2, rep3 against rep1
+
+
+def load_skull_fits(folder: Path, pattern: str, n_expected: int | None = None) -> pd.DataFrame:
+    """Skull-cap fits (one TSV row per moving scan, as written by simon_bone_vs_brain.py and the M4Raw wrapper)
+    plus one row per reference scan with scale 1 (its value is 0 by construction). Adds skull = scale^3 (the
+    volume factor) and person = key before the first '_'. Stops on duplicates or a wrong number of fits."""
+    files = sorted(folder.glob(pattern))
+    if not files:
+        raise SystemExit(f"{folder}: no files match {pattern}")
+    fits = pd.concat([pd.read_csv(f, sep="\t") for f in files], ignore_index=True)
+    if fits["key"].duplicated().any() or (n_expected is not None and len(fits) != n_expected):
+        raise SystemExit(f"{folder}: {len(fits)} fits ({fits['key'].nunique()} unique), expected {n_expected}")
+    refs = fits.groupby("reference", as_index=False).first()[["reference"]]
+    refs["key"], refs["skull_cap_scale"], refs["unstable"] = refs["reference"], 1.0, False
+    if refs["key"].isin(fits["key"]).any():
+        raise SystemExit(f"{folder}: a reference scan is also a moving scan")
+    d = pd.concat([fits, refs], ignore_index=True)
+    d["skull"] = d["skull_cap_scale"].astype(float) ** 3
+    d["person"] = d["key"].str.split("_").str[0]
+    return d
+
+
+def srpbs_reference_volumes(fits: pd.DataFrame, structures) -> pd.DataFrame:
+    """Brain volumes of each reference scan, recovered from <s>_ml / (1 + <s>_pct / 100) of its moving scans;
+    the copies must agree (relative SD < 1e-3)."""
+    rows = []
+    for ref, g in fits.groupby("reference"):
+        r = {"key": ref}
+        for st in structures:
+            v = g[f"{st}_ml"] / (1.0 + g[f"{st}_pct"] / 100.0)
+            if len(v) > 1 and v.std() > 1e-3 * v.mean():
+                raise SystemExit(f"SRPBS reference {ref}: {st} volumes disagree")
+            r[f"{st}_ml"] = float(v.mean())
+        rows.append(r)
+    return pd.DataFrame(rows)
+
+
+def srpbs_skull_scanner(folder: Path) -> dict:
+    """SRPBS skull-cap scanner offset (v0.15): the ON-Harmony scanner formula of Fig 1 (onharmony_bone_summary.
+    scanner_means: y = 100 ln(scale^3), minus the person's mean over all scans, mean per site with >= 2 scans,
+    SD (ddof=1) of the site means), on the 86 fits plus the 9 reference scans (y = 0), unstable fits kept as in
+    the ON-Harmony row. Anchor: the same formula on the brain volumes of the same 95 scans reproduces the SRPBS
+    row of Table tab:budget for all four structures (to 0.005)."""
+    from onharmony_bone_summary import scanner_means  # noqa: PLC0415  (imports budget_covariance)
+
+    d = load_skull_fits(folder, "sub-*/bone_vs_brain.tsv", SRPBS_SKULL_FITS)
+    d["group"] = d["key"].str.split("ses-site").str[1]
+    if d["group"].isna().any() or d["person"].nunique() != 9:
+        raise SystemExit(f"{folder}: unparsed site or not 9 people")
+    fits = d[d["key"] != d["reference"]]
+    vol = srpbs_reference_volumes(fits, STRUCT)
+    b = pd.concat([fits[["key", "reference"] + [f"{s}_ml" for s in STRUCT]], vol], ignore_index=True)
+    b["person"], b["group"] = b["key"].str.split("_").str[0], b["key"].str.split("ses-site").str[1]
+    brain = scanner_means(b, [f"{s}_ml" for s in STRUCT]).std(ddof=1)
+    for st in STRUCT:
+        if abs(brain[f"{st}_ml"] - TABLE_SRPBS_SCANNER[st]) > 0.005:
+            raise SystemExit(f"anchor: SRPBS {st} scanner SD {brain[f'{st}_ml']:.3f} vs table {TABLE_SRPBS_SCANNER[st]}")
+    m = scanner_means(d, ["skull"])["skull"]
+    stable = scanner_means(d[~d["unstable"].astype(bool)], ["skull"])["skull"]
+    return dict(sd=float(m.std(ddof=1)), n_sites=len(m), n_scans=len(d), reference=d["reference"].iloc[0],
+                n_unstable=int(d["unstable"].astype(bool).sum()), sd_stable=float(stable.std(ddof=1)),
+                site_means=m.round(2).to_dict())
+
+
+def m4raw_skull_repeat(full: Path, rerun: Path) -> dict:
+    """M4Raw skull-cap repeat (v0.15): pooled within-person SD of 100 ln(scale^3) over the 3 repetitions
+    (rep1 = reference = 0), pooled_within as the SIMON skull repeat and the M4Raw brain repeat. The 2 fits that
+    failed at the rigid step (m4raw30_rep2, m4raw21_rep3) are replaced by their reruns without the rigid step
+    (rerun/<key>_norigid); the control m4raw25_rep3 of that rerun is not used. Every fit used must be stable."""
+    d = load_skull_fits(full, "m4raw*/skull_fit.tsv", M4RAW_SKULL_FITS)
+    r = load_skull_fits(rerun, "*_norigid/skull_fit.tsv")
+    r = r[(r["key"] != r["reference"]) & r["key"].isin(d.loc[d["unstable"].astype(bool), "key"])]
+    if len(r) != int(d["unstable"].astype(bool).sum()) or len(r) != 2:
+        raise SystemExit(f"M4Raw: {len(r)} reruns for {int(d['unstable'].astype(bool).sum())} unstable fits")
+    d = pd.concat([d[~d["key"].isin(r["key"])], r[d.columns.intersection(r.columns)]], ignore_index=True)
+    if d["unstable"].astype(bool).any() or len(d) != M4RAW_SKULL_FITS + 30:
+        raise SystemExit("M4Raw: unstable fits left or wrong count after the reruns")
+    x = d.loc[d["key"] != d["reference"], "skull_cap_scale_volume_pct"].astype(float)
+    sd, n = pooled_within(d, "person", "skull")
+    return dict(sd=sd, n_people=n, reruns=sorted(r["key"]), median=float(x.median()), sd_fits=float(x.std(ddof=1)),
+                rms=float(np.sqrt((x ** 2).mean())), max_abs=float(x.abs().max()))
+
+
+def maclaren_skull_repeat(folder: Path) -> tuple[float, int]:
+    """Maclaren skull-cap repeat (optional input, not yet used in the paper): pooled within-person SD of
+    100 ln(scale^3) over each person's scans, the reference scan = 0 (keys sub-XX_run-YY)."""
+    d = load_skull_fits(folder, "sub-*/bone_vs_brain.tsv")
+    return pooled_within(d, "person", "skull")
+
+
+def thp_skull(folder: Path) -> dict[str, tuple[float, int]]:
+    """THP skull cap (optional input, not yet used in the paper). Keys sub-THP0001_ses-THP0001<SITE><n>_run-NN:
+    site = the letters after the person code. scanner: the ON-Harmony scanner formula (as SRPBS); repeat: pooled
+    within person x site where a cell has >= 2 scans (omitted when none has)."""
+    from onharmony_bone_summary import scanner_means  # noqa: PLC0415
+
+    d = load_skull_fits(folder, "sub-*/bone_vs_brain.tsv")
+    parts = d["key"].str.extract(r"^sub-(?P<pid>THP\d+)_ses-(?P=pid)(?P<group>[A-Za-z]+)\d*_run-\d+$")
+    if parts["group"].isna().any():
+        raise SystemExit(f"{folder}: unparsed THP key")
+    d["group"] = parts["group"].str.upper()
+    out = {"scanner": (float(scanner_means(d, ["skull"])["skull"].std(ddof=1)), int(d["group"].nunique()))}
+    d["cell"] = d["person"] + "|" + d["group"]
+    rep, n = pooled_within(d, "cell", "skull")
+    if n:
+        out["repeat"] = (rep, n)
+    return out
 
 
 def protocol_split(y_pct, group) -> tuple[float, float]:
@@ -261,7 +422,23 @@ def main():
         p.add_argument(f"--{k}", required=True, type=Path)
     p.add_argument("--bone-myc", type=Path)
     p.add_argument("--position-myc", type=Path, help="head_position_scanner.tsv; needs --bone-myc")
+    p.add_argument("--maclaren-out", type=Path, help="Maclaren FastSurfer out/ folder (v0.14); needs --maclaren-csv")
+    p.add_argument("--maclaren-csv", type=Path, help="maclaren_fastsurfer_volumes.csv (anchor)")
+    p.add_argument("--thp-components", type=Path, help="THP thp_variance_components.tsv of the RQ5 fit (v0.14)")
+    p.add_argument("--skull-srpbs", type=Path, help="SRPBS skull run, primary reference (v0.15)")
+    p.add_argument("--skull-srpbs-sensitivity", type=Path, help="SRPBS skull run, second reference (not drawn)")
+    p.add_argument("--skull-m4raw", type=Path, help="M4Raw skull full run (v0.15); needs --skull-m4raw-rerun")
+    p.add_argument("--skull-m4raw-rerun", type=Path, help="M4Raw reruns of the failed fits without the rigid step")
+    p.add_argument("--skull-maclaren", type=Path, help="Maclaren skull run (optional; next version)")
+    p.add_argument("--skull-thp", type=Path, help="THP skull run (optional; next version)")
     a = p.parse_args()
+    sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I drops the script dir; onharmony_bone_summary
+    if bool(a.skull_m4raw) != bool(a.skull_m4raw_rerun):
+        p.error("--skull-m4raw and --skull-m4raw-rerun go together")
+    if a.skull_srpbs_sensitivity and not a.skull_srpbs:
+        p.error("--skull-srpbs-sensitivity needs --skull-srpbs")
+    if bool(a.maclaren_out) != bool(a.maclaren_csv):
+        p.error("--maclaren-out and --maclaren-csv go together")
     if a.position_myc and not a.bone_myc:
         p.error("--position-myc needs --bone-myc")
     a.out.mkdir(parents=True, exist_ok=True)
@@ -412,6 +589,43 @@ def main():
         if what == "repeat":
             add("MyConnectome", st, "protocol", between, "between-voxel-size part of the SD of 20 sessions "
                 "(protocol and period change together)", a.scans, n=len(y))
+
+    if a.maclaren_out:
+        for st, (v, n) in maclaren_repeat(a.maclaren_out, a.maclaren_csv).items():
+            add("Maclaren", st, "repeat", v, "pooled within-person SD of 40 scans per person (label counts, "
+                "FastSurfer aseg+DKT.stats)", a.maclaren_out, n=n)
+    if a.thp_components:
+        for st, p_ in thp_parts(a.thp_components).items():
+            add("THP", st, "repeat", p_["repeat"], "RQ5 model: residual SD", a.thp_components, n=5)
+            add("THP", st, "scanner", p_["scanner"], "RQ5 model: sqrt(site^2 + person-by-site^2)", a.thp_components,
+                n=5)
+
+    if a.skull_srpbs:
+        for tag, folder, src_name, status in (("primary", a.skull_srpbs, "scanner", "measured"),
+                                              ("sensitivity", a.skull_srpbs_sensitivity, "scanner_sensitivity",
+                                               "not_drawn")):
+            if folder is None:
+                continue
+            r = srpbs_skull_scanner(folder)
+            add("SRPBS", "skull", src_name, r["sd"], f"{tag}: SD of site means of 100 ln(scale^3), person-centred "
+                "(ON-Harmony scanner formula), reference scan = 0, unstable fits kept", folder, status=status,
+                n=r["n_sites"], extra=f"reference {r['reference']}; {r['n_scans']} scans; {r['n_unstable']} unstable; "
+                f"without unstable {r['sd_stable']:.4f}%; site means {r['site_means']}")
+    if a.skull_m4raw:
+        r = m4raw_skull_repeat(a.skull_m4raw, a.skull_m4raw_rerun)
+        add("M4Raw", "skull", "repeat", r["sd"], "pooled within-person SD of 100 ln(scale^3) over 3 repetitions "
+            "(rep1 = reference = 0); side walls of the upper skull only; 2 failed fits replaced by reruns without "
+            "the rigid step", f"{a.skull_m4raw}; {a.skull_m4raw_rerun}", n=r["n_people"],
+            extra=f"reruns {r['reruns']}; 60 fits: median {r['median']:+.3f}%, SD {r['sd_fits']:.3f}%, RMS "
+                  f"{r['rms']:.3f}%, max |value| {r['max_abs']:.3f}%")
+    if a.skull_maclaren:
+        v, n = maclaren_skull_repeat(a.skull_maclaren)
+        add("Maclaren", "skull", "repeat", v, "pooled within-person SD of 100 ln(scale^3), reference = 0",
+            a.skull_maclaren, n=n)
+    if a.skull_thp:
+        for src_name, (v, n) in thp_skull(a.skull_thp).items():
+            add("THP", "skull", src_name, v, "scanner: ON-Harmony scanner formula; repeat: pooled within person x "
+                "site", a.skull_thp, n=n)
 
     out = pd.DataFrame(rows)
     out.to_csv(a.out / "sources_long.tsv", sep="\t", index=False, float_format="%.4f")

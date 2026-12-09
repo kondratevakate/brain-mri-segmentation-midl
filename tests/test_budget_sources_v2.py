@@ -357,3 +357,122 @@ def test_myc_position_footnote_is_quadrature_empirical_and_reports_the_brain(tmp
     assert "not established" in text and "gradient" not in text.lower() and "distortion" not in text.lower()
     with pytest.raises(SystemExit, match="position_regression"):
         mf.figure("mockup", tmp_path, tmp_path / "none.tsv", "position_adjusted")
+
+
+# ---- v0.15: SRPBS and M4Raw skull cells of Figure 1; optional Maclaren and THP skull inputs ---------------------
+
+def _skull_row(key, ref, scale, unstable=False, **extra):
+    return dict(key=key, reference=ref, skull_cap_scale=scale, unstable=unstable,
+                skull_cap_scale_volume_pct=100.0 * (scale ** 3 - 1.0), **extra)
+
+
+def _srpbs_tree(tmp_path, offsets, brain_offsets):
+    """9 people, site 'ATTd1' = reference; every person sees the same per-site skull and brain offsets (log %)."""
+    for p in range(1, 10):
+        rows = []
+        for site, off in offsets.items():
+            vol = {}
+            for st in bs.STRUCT:
+                pct = 100.0 * (np.exp(brain_offsets[site] / 100.0) - 1.0)
+                vol[f"{st}_ml"], vol[f"{st}_pct"] = 10.0 * (1 + p / 10) * (1 + pct / 100.0), pct
+            rows.append(_skull_row(f"sub-{p:02d}_ses-site{site}", f"sub-{p:02d}_ses-siteATTd1",
+                                   float(np.exp(off / 300.0)), **vol))
+        d = tmp_path / f"sub-{p:02d}"
+        d.mkdir()
+        pd.DataFrame(rows).to_csv(d / "bone_vs_brain.tsv", sep="\t", index=False)
+    return tmp_path
+
+
+def test_srpbs_skull_scanner_is_the_sd_of_person_centred_site_means(tmp_path, monkeypatch):
+    offsets = {"COI": 6.0, "KUS": 5.0, "HKH": -2.0}  # log % against the reference site ATTd1 (= 0)
+    brain = {"COI": 1.0, "KUS": -1.0, "HKH": 0.5}
+    root = _srpbs_tree(tmp_path, offsets, brain)
+    want_brain = float(np.std([0.0, *brain.values()], ddof=1))
+    monkeypatch.setattr(bs, "SRPBS_SKULL_FITS", 27)
+    monkeypatch.setattr(bs, "TABLE_SRPBS_SCANNER", {st: round(want_brain, 3) for st in bs.STRUCT})
+    r = bs.srpbs_skull_scanner(root)
+    assert r["sd"] == pytest.approx(np.std([0.0, *offsets.values()], ddof=1), abs=1e-6)
+    assert r["n_sites"] == 4 and r["n_scans"] == 36 and r["reference"].endswith("ATTd1")
+
+
+def test_srpbs_skull_stops_when_the_brain_anchor_does_not_reproduce_the_table(tmp_path, monkeypatch):
+    root = _srpbs_tree(tmp_path, {"COI": 6.0, "KUS": 5.0}, {"COI": 1.0, "KUS": -1.0})
+    monkeypatch.setattr(bs, "SRPBS_SKULL_FITS", 18)
+    monkeypatch.setattr(bs, "TABLE_SRPBS_SCANNER", {st: 9.99 for st in bs.STRUCT})
+    with pytest.raises(SystemExit, match="anchor"):
+        bs.srpbs_skull_scanner(root)
+
+
+def _m4raw_tree(tmp_path, a=0.3, fail=("m4raw30_rep2", "m4raw21_rep3")):
+    """30 people; rep2 = +a, rep3 = -a (log %), so the pooled within-person SD is a. Two fits fail (-15 %) and
+    have reruns without the rigid step with the right value; the rerun control m4raw25_rep3 carries a wrong value
+    that must not be used."""
+    full, rerun = tmp_path / "full", tmp_path / "rerun"
+    for p in range(1, 31):
+        for rep, y in (("rep2", a), ("rep3", -a)):
+            key = f"m4raw{p:02d}_{rep}"
+            bad = key in fail
+            d = full / key
+            d.mkdir(parents=True)
+            pd.DataFrame([_skull_row(key, f"m4raw{p:02d}_rep1", float(np.exp((-15.0 if bad else y) / 300.0)), bad)]
+                         ).to_csv(d / "skull_fit.tsv", sep="\t", index=False)
+            if bad or key == "m4raw25_rep3":
+                d = rerun / f"{key}_norigid"
+                d.mkdir(parents=True)
+                v = y if bad else 5.0
+                pd.DataFrame([_skull_row(key, f"m4raw{p:02d}_rep1", float(np.exp(v / 300.0)))]).to_csv(
+                    d / "skull_fit.tsv", sep="\t", index=False)
+    return full, rerun
+
+
+def test_m4raw_skull_repeat_uses_the_two_reruns_and_not_the_control(tmp_path):
+    full, rerun = _m4raw_tree(tmp_path)
+    r = bs.m4raw_skull_repeat(full, rerun)
+    assert r["sd"] == pytest.approx(0.3, abs=1e-6)
+    assert r["n_people"] == 30 and r["reruns"] == ["m4raw21_rep3", "m4raw30_rep2"]
+
+
+def test_m4raw_skull_repeat_stops_without_reruns(tmp_path):
+    full, _ = _m4raw_tree(tmp_path)
+    empty = tmp_path / "none"
+    (empty / "x_norigid").mkdir(parents=True)
+    pd.DataFrame([_skull_row("m4raw01_rep2", "m4raw01_rep1", 1.0)]).to_csv(empty / "x_norigid" / "skull_fit.tsv",
+                                                                         sep="\t", index=False)
+    with pytest.raises(SystemExit):
+        bs.m4raw_skull_repeat(full, empty)
+
+
+def test_optional_thp_and_maclaren_skull_readers(tmp_path):
+    thp = tmp_path / "thp"
+    for p, base in (("THP0001", 0.0), ("THP0002", 1.0)):
+        rows = [_skull_row(f"sub-{p}_ses-{p}DART1_run-01", f"sub-{p}_ses-{p}CCF1_run-01", float(np.exp(3.0 / 300))),
+                _skull_row(f"sub-{p}_ses-{p}DART2_run-01", f"sub-{p}_ses-{p}CCF1_run-01", float(np.exp(3.0 / 300)))]
+        (thp / f"sub-{p}").mkdir(parents=True)
+        pd.DataFrame(rows).to_csv(thp / f"sub-{p}" / "bone_vs_brain.tsv", sep="\t", index=False)
+    r = bs.thp_skull(thp)
+    assert r["scanner"][0] == pytest.approx(np.std([1.5, -1.5], ddof=1), abs=1e-6) and r["scanner"][1] == 2
+    assert r["repeat"][0] == pytest.approx(0.0, abs=1e-9)  # DART1 and DART2 are one site, same value
+    mac = tmp_path / "mac" / "sub-01"
+    mac.mkdir(parents=True)
+    pd.DataFrame([_skull_row("sub-01_run-02", "sub-01_run-01", float(np.exp(0.2 / 300))),
+                  _skull_row("sub-01_run-03", "sub-01_run-01", float(np.exp(-0.2 / 300)))]).to_csv(
+        mac / "bone_vs_brain.tsv", sep="\t", index=False)
+    v, n = bs.maclaren_skull_repeat(tmp_path / "mac")
+    assert v == pytest.approx(0.2, abs=1e-6) and n == 1
+
+
+def test_main_figure_draws_new_skull_cells_only_when_their_rows_exist():
+    import budget_main_figure_v2 as mf
+
+    src = _figure_sources(1.45)
+    parts, _, _ = mf.values(src, "protocol_split")
+    for key in ("srpbs", "m4raw", "maclaren", "thp"):
+        assert (key, "skull") not in parts
+    extra = pd.DataFrame([("SRPBS", "skull", "scanner", 2.64), ("SRPBS", "skull", "scanner_sensitivity", 2.67),
+                          ("M4Raw", "skull", "repeat", 0.13), ("Maclaren", "skull", "repeat", 0.2),
+                          ("THP", "skull", "scanner", 0.5)], columns=src.columns)
+    parts, _, _ = mf.values(pd.concat([src, extra], ignore_index=True), "protocol_split")
+    assert parts[("srpbs", "skull")] == {"scanner": 2.64}  # the sensitivity row is not drawn
+    assert parts[("m4raw", "skull")] == {"repeat": 0.13}
+    assert parts[("maclaren", "skull")] == {"repeat": 0.2}
+    assert parts[("thp", "skull")] == {"scanner": 0.5}

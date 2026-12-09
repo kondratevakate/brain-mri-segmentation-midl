@@ -114,15 +114,72 @@ def test_fig1_paper_has_old_layout_elements(monkeypatch, tmp_path):
 
 
 def test_fig1_paper_thp_row_shows_measured_verdict_and_maclaren_pending(monkeypatch, tmp_path):
-    """RQ5 has run: the THP row states the measured hippocampus result; Maclaren stays as a pending row."""
+    """Without Maclaren and THP rows in the sources table both rows stay pending; the THP row states the verdict."""
     _, _, texts, _ = _fig1_paper_fig(monkeypatch, tmp_path)
     joined = " ".join(texts)
-    for name in ("Maclaren", "THP", "Not yet in the budget", "pending"):
+    for name in ("Maclaren", "THP", "Held-out test (RQ5)", "pending", "3 people, 40 scans each"):
         assert name in texts, name
+    assert "not segmented yet" not in joined and "Not yet in the budget" not in joined
     assert "predicted 2.00%, observed 2.20%" in joined  # synthetic hippocampus row of _thp_verdict
     assert "prediction inside" in joined
     assert "RQ5 test pending" not in joined and "held out for RQ5" not in joined
     assert "Traveling Human Phantom" not in joined
+
+
+def _with_maclaren_thp(df, thp_hip=(1.7256, 0.7601)):
+    import budget_main_figure_v2 as mf
+
+    rows = [("Maclaren", st, "repeat", 1.0 + 0.1 * i) for st, i in mf.STRUCT_I.items()]
+    for st in mf.STRUCT_I:
+        rep, sca = thp_hip if st == "hippocampus" else (1.5, 1.0)
+        rows += [("THP", st, "repeat", rep), ("THP", st, "scanner", sca)]
+    return pd.concat([df, pd.DataFrame(rows, columns=df.columns)], ignore_index=True)
+
+
+def test_fig1_paper_draws_maclaren_and_thp_bars_from_the_sources_table(monkeypatch, tmp_path):
+    """v0.14 (Kate accepted the Maclaren QC): both rows carry numbers from sources_long.tsv, no pending text; the
+    THP hippocampus bar adds up to the observed RQ5 SD (anchor)."""
+    import budget_main_figure_v2 as mf
+    from test_budget_sources_v2 import _figure_sources
+
+    src = tmp_path / "sources_long.tsv"
+    df = _with_maclaren_thp(_figure_sources(1.4548))
+    df.to_csv(src, sep="	", index=False)
+    parts, _, _ = mf.values(df, "protocol_split")
+    assert parts[("maclaren", "hippocampus")] == {"repeat": pytest.approx(1.0)}
+    assert set(parts[("thp", "cortex")]) == {"repeat", "scanner"}
+    thp = _thp_verdict()
+    thp.loc[thp.structure == "hippocampus", "observed_sd_pct"] = float(np.hypot(1.7256, 0.7601))
+    figs = _capture(monkeypatch, mf)
+    mf.figure_paper(tmp_path / "out", src, "protocol_split", thp, _fake_brain)
+    texts = [t.get_text() for t in _shown_texts(figs[-1])]
+    assert "pending" not in texts and "Maclaren" in texts and "Held-out test (RQ5)" in texts
+    t = pd.read_csv(tmp_path / "out" / "figure_values_paper.tsv", sep="	")
+    parts, rot, rnd = mf.values(df, "protocol_split")
+    assert len(t) == sum(len(p) for p in parts.values()) + len(rot) + len(rnd)
+    assert {"maclaren", "thp"} <= set(t["dataset"])
+
+
+def test_fig1_paper_thp_anchor_fails_on_mismatch(monkeypatch, tmp_path):
+    import budget_main_figure_v2 as mf
+    from test_budget_sources_v2 import _figure_sources
+
+    src = tmp_path / "sources_long.tsv"
+    _with_maclaren_thp(_figure_sources(1.4548)).to_csv(src, sep="	", index=False)
+    _capture(monkeypatch, mf)
+    with pytest.raises(SystemExit, match="anchor"):
+        mf.figure_paper(tmp_path / "out", src, "protocol_split", _thp_verdict(), _fake_brain)
+
+
+def test_thp_parts_add_up_to_residual_and_site_with_person_by_site(tmp_path):
+    import budget_sources_v2 as bs
+
+    rows = [dict(structure=st, component=c, sd_pct=v) for st in bs.STRUCT
+            for c, v in (("person", 5.0), ("scanner", 0.6), ("ps", 0.8), ("residual", 1.7))]
+    f = tmp_path / "c.tsv"
+    pd.DataFrame(rows).to_csv(f, sep="	", index=False)
+    p = bs.thp_parts(f)
+    assert p["hippocampus"]["repeat"] == pytest.approx(1.7) and p["cortex"]["scanner"] == pytest.approx(1.0)
 
 
 def test_fig1_paper_thp_row_explicit_pending(monkeypatch, tmp_path):
@@ -217,9 +274,12 @@ def test_fig2_paper_has_old_layout_elements(monkeypatch, tmp_path):
     ax_a, ax_b = fig.axes[0], fig.axes[1]
     assert [t.get_text() for t in ax_a.get_xticklabels()] == labels
     text = " | ".join(t.get_text() for t in _shown_texts(fig))
-    for kept in ("b  Whose change is it?", "orange = average", "grey = the segmenters", "blue = test-time spread",
-                 "7 segmenters", "the scan (shared", "segmenter"):
-        assert kept in text, kept
+    # v0.14 (Kate): a legend names the conditions and the segmenters; how to read a box is in the caption
+    flat = text.replace("\n", " ")
+    for kept in ("b  Whose change is it?", "Original scan, 9 segmenters", "Average of the 9", "4 rotated copies",
+                 "7 segmenters", "One person, 9 scans", "the scan (shared", "segmenter"):
+        assert kept in flat, kept
+    assert "test-time" not in flat and "box 25-75" not in flat  # rotated copies only; TTA was not run
     names = [f"{t} (k=9)" for _, t in f2.STRUCTURES]
     assert [t.get_text() for t in ax_b.get_yticklabels()] == names[::-1] or \
         [t.get_text() for t in ax_b.get_yticklabels()] == names
@@ -309,8 +369,8 @@ def test_fig3_paper_has_old_layout_elements(monkeypatch, tmp_path):
     assert "Observed on THP, held out\n(scanner part from ON-Harmony)" in titles
     thp_ax = fig.axes[titles.index("Observed on THP, held out\n(scanner part from ON-Harmony)")]
     assert any(len(ln.get_xdata()) == len(f3.S) for ln in thp_ax.lines)  # one point per structure
-    assert "RQ5, hippocampus:\npredicted 2.00%\nobserved 2.20%" in joined
-    assert "prediction inside" in joined
+    # v0.14 (Kate): no note of the expected value next to the THP square; the square itself shows the result
+    assert "RQ5, hippocampus" not in joined and "prediction inside" not in joined
 
 
 def test_fig3_paper_thp_square_drawn_as_pending_never_dropped(monkeypatch, tmp_path):
@@ -373,7 +433,7 @@ def test_tex_figure_panels_match_restored_layouts():
     tex = _paper_tex()
     cap1 = tex[tex.index(r"\caption{Error budget of brain"):tex.index(r"\label{fig:budget}")]
     assert "Panel A: within-person" in cap1 and "Panels B to D" in cap1 and "Panel D" not in cap1
-    assert "Maclaren" in cap1 and "pending" in cap1 and "RQ5 result" in cap1
+    assert "Maclaren" in cap1 and "pending" not in cap1 and "held-out" in cap1  # v0.14: Maclaren has numbers
     cap5 = tex[tex.index(r"\maybefig{fig2_segmenters.png}"):tex.index(r"\label{fig:segmenters}")]
     assert "For each structure" in cap5 and "segmenters_all" not in cap5  # v0.8: all nine structures in Fig 5b
     cap3 = tex[tex.index(r"\maybefig{fig3_correlation.png}"):tex.index(r"\label{fig:correlation}")]
@@ -385,7 +445,7 @@ def test_tex_figure_panels_match_restored_layouts():
         assert gone not in tex, gone
     for png in ("fig_brain_strip.png", "fig2_all_structures.png", "fig3_heatmaps.png"):
         assert not (Path(__file__).resolve().parents[1] / "midl2027" / png).exists()
-    assert r"Figure~\ref{fig:correlation}b)" in tex  # C8 / C9: the prediction squares
+    assert r"Figure~\ref{fig:correlation}b)" in tex  # RQ5 results: the prediction squares
     assert r"Figure~\ref{fig:correlation}c uses" in tex  # SRPBS appendix: the bars
 
 
@@ -534,7 +594,7 @@ def test_tex_review_v07_must_rows():
     """Review v0.7 must rows applied in v0.9 (2026-12-09)."""
     tex = _paper_tex()
     assert r"\section{Results (exploratory)}" not in tex and r"\section{Results}" in tex  # M2
-    assert tex.index(r"\textbf{C8.") < tex.index(r"\textbf{C9.")  # M1
+    assert tex.index("Between the already-seen datasets") < tex.index(r"On the held-out \ac{THP}, the pre-specified".replace("THP}", "THP} ($N=5$)"))  # M1
     assert "a failure is strong" not in tex  # M9
     assert r"scanner 3.10\%, residual 0.92\%" in tex  # M10
     assert r"\citep{Tustison2021ANTsX}" in tex  # M4
@@ -612,3 +672,114 @@ def test_fig4_symlog_ticks_are_thinned(monkeypatch, tmp_path):
     boxes = sorted((t.get_window_extent(rend) for t in ax2.get_yticklabels() if t.get_text()), key=lambda b: b.y0)
     gaps = [b.y0 - a.y1 for a, b in zip(boxes, boxes[1:])]
     assert min(gaps) > 0, gaps  # no two tick labels touch
+
+
+def test_tex_keeps_only_rq_content_and_rq5_per_structure_wording():
+    """Kate (2026-12-09): the paper keeps only RQ1-5 content (time-of-day and negative-control exposures removed);
+    v0.14: RQ5 is read per structure, with no global "refuted" or "not confirmed" in the abstract and RQ5 results;
+    the GE MR750 explanation is a hypothesis in the Discussion only."""
+    tex = _paper_tex()
+    low = tex.lower()
+    for gone in ("lunar", "geomagnetic", "matzka2021", "nakamura2015", "time of day", "negative control"):
+        assert gone not in low, gone
+    assert "not confirmed" not in low
+    assert "held without" not in low
+    abstract = tex[tex.index(r"\begin{abstract}"):tex.index(r"\end{abstract}")]
+    c9 = tex[tex.index(r"\subsection{Does the budget add up? (RQ5)}"):tex.index(r"\section{Discussion}")]
+    for part in (abstract, c9):
+        assert "refuted" not in part.lower() and "over-predicted" in part and "3.23" in part
+        assert "cortex and" in part and "white matter" in part
+        assert "MR750" not in part and "1.34" not in part and "0 of 12" not in part
+    disc = tex[tex.index(r"\section{Discussion}"):tex.index(r"\section{Limitations}")]
+    assert "1.34" in disc and "hypothesis" in disc and "not tested separately" in disc
+    bib = (Path(__file__).resolve().parents[1] / "midl2027" / "extension.bib").read_text(encoding="utf-8")
+    assert "Matzka2021" not in bib and "Nakamura2015" not in bib
+
+
+def test_tex_results_have_no_claim_numbers():
+    """Kate (2026-12-09, v0.12): findings sit under one heading per RQ, without C1-C9 labels or bold run-ins."""
+    import re
+
+    tex = _paper_tex()
+    assert not re.search(r"\bC[1-9]\b", tex)
+    results = tex[tex.index(r"\section{Results}"):tex.index(r"\section*{Ethics statement}")]
+    results = re.sub(r"\\begin\{tabular\}.*?\\end\{tabular\}", "", results, flags=re.S)  # v0.14: bold table cells
+    assert r"\textbf{" not in results
+    for rq in range(1, 6):
+        assert re.search(r"\\subsection\{[^}]*\(RQ%d\)\}" % rq, results), rq
+
+
+def test_tex_coauthor_top15_v013():
+    """Kate approved the co-author top 15 (2026-12-09, v0.13): model written once, one term for the scanner
+    variance, Fig 6a cited in the text, RQ5 in the Discussion, Maclaren kept as pending with its reason."""
+    tex = _paper_tex()
+    low = tex.lower()
+    assert "% >>> KATE REVIEW (model)" in tex
+    assert r"y_{pst}=\mu+a_p+b_s+c_{ps}+e_{pst}" in tex  # the model of budget_covariance.fit_vc
+    import re
+
+    assert not re.search(r"(?<!by-)scanner term", low) and "site component" not in low
+    assert r"Figure~\ref{fig:correlation}a" in tex
+    assert "9 sets" not in tex and "below 0.01" not in tex
+    assert "Methods that correct these errors are the subject of a separate study." not in tex
+    assert "As an additional reference inside the body" not in tex
+    cap1 = _caption(tex, "fig:budget")
+    assert "Maclaren" in cap1 and "pending" not in cap1  # v0.14: Maclaren QC accepted, row has numbers
+    disc = tex[tex.index(r"\section{Discussion}"):tex.index(r"\section{Limitations}")]
+    assert "depends on the structure" in disc and "3.23" in disc and "refuted" not in disc
+    assert "held without" not in low and "KATE REVIEW (discussion RQ5)" not in tex
+    abstract = tex[tex.index(r"\begin{abstract}"):tex.index(r"\end{abstract}")]
+    assert "1.2\\%" in abstract and "traveling-subject" not in abstract and "ON-Harmony" not in abstract
+
+
+def test_tex_v014_layout_and_wording_fixes():
+    """v0.14: no sentence duplicated from the Fig 3 caption in the RQ4 text, no sentence-initial CT acronym,
+    appendix floats held in their sections, Maclaren in the dataset table."""
+    tex = _paper_tex().replace("\r\n", "\n")
+    rq4 = tex[tex.index(r"\subsection{Image or segmenter (RQ4)}"):tex.index(r"\subsection{Does the budget add up?")]
+    assert "17 years of aging" not in rq4[rq4.index(r"\label{fig:segmenters}"):]
+    assert "\n" + r"\ac{CT}" not in tex
+    assert tex[tex.index(r"\appendix"):].count(r"\FloatBarrier") >= 4
+    t1 = tex[:tex.index(r"\label{tab:datasets}")]
+    assert "Maclaren " + chr(92) + "citep{Maclaren2014} & 3 people, 40 scans each" in t1
+
+
+def test_tex_v015_skull_cells_motion_figure_in_main_and_one_appendix_figure_section():
+    """v0.15: SRPBS and M4Raw skull cells in Figure 1 with their caption notes (post hoc reference change, YC1
+    sensitivity, side walls only, 2 reruns without the rigid step); no text says the skull was not measured on
+    SRPBS; the MR-ART skull figure sits in the RQ3 subsection; appendix figures are grouped in one section."""
+    tex = _paper_tex().replace("\r\n", "\n")
+    cap = tex[tex.index(r"\label{fig:budget}") - 2500:tex.index(r"\label{fig:budget}")]
+    for kept in ("2.64", "2.67", "post hoc", "side walls of the upper skull", "rigid alignment step", "0.13"):
+        assert kept in cap, kept
+    low = tex.lower()
+    assert "not measured on srpbs" not in low and "not computed on srpbs" not in low
+    assert "P28" not in tex and "if the M4Raw skull column enters" not in tex
+    rq3 = tex[tex.index(r"\subsection{Head motion (RQ3)}"):tex.index(r"\subsection{Image or segmenter (RQ4)}")]
+    assert r"\label{fig:bone}" in rq3 and r"Appendix Figure~\ref{fig:bone}" not in tex
+    app = tex[tex.index(r"\appendix"):]
+    sections = app.split(r"\section{")[1:]
+    with_figs = [s.split("}")[0] for s in sections if r"\begin{figure}" in s]
+    assert with_figs == ["Additional figures"], with_figs
+    # jmlr.cls ends the document with \FloatBarrier + \null, which adds a blank page when the last item is a
+    # float page; so a text section must follow the figure section.
+    tail = app[app.rindex(r"\end{figure}"):]
+    assert r"\section{" in tail, "the appendix must end with text, not with a float"
+
+
+def test_fig2_render_srpbs_skull_drops_the_on_harmony_label(monkeypatch, tmp_path):
+    import extension_render_budget3d_v7 as r3
+
+    figs = _capture(monkeypatch, r3)
+    ss, h, w = 2, 72, 100
+    ids = np.full((h * ss, w * ss), -1)
+    for k in range(len(r3.IDS)):
+        ids[10 * ss:20 * ss, (5 + 12 * k) * ss:(15 + 12 * k) * ss] = k
+    imgs = [np.ones((h, w, 3)) for _ in r3.SOURCES]
+    r3.draw_paper(imgs, ids, [0.21, 2.64, 0.15], ss, tmp_path / "f.png", scanner_from_onh=False)
+    text = " ".join(t.get_text() for t in figs[-1].findobj(Text))
+    assert "skull cap: 2.64%" in text and "ON-Harmony, not SRPBS" not in text
+    src = tmp_path / "s.tsv"
+    pd.DataFrame([("SRPBS", "skull", "scanner", 2.6355), ("SRPBS", "skull", "scanner_sensitivity", 2.67)],
+                 columns=["dataset", "structure", "source", "sd_pct"]).to_csv(src, sep="\t", index=False)
+    assert r3.srpbs_skull(src) == pytest.approx(2.6355)

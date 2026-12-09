@@ -32,6 +32,7 @@ Inputs are read only; refuses to overwrite existing outputs.
 """
 import json
 import sys
+import textwrap
 from pathlib import Path
 
 import matplotlib
@@ -57,6 +58,10 @@ STRUCTURES = [
     ("lat_ventricles", "Lateral ventricles"),
     ("csf_ext", "CSF outside the brain"),
 ]
+# display names of the segmenter keys (columns of the example table), for the Figure legend
+SEGMENTER_NAMES = {"fastsurfer": "FastSurfer", "fs74_cross": "FreeSurfer 7.4 cross", "fs74_long": "FreeSurfer 7.4 long",
+                   "fs8": "FreeSurfer 8", "samseg": "SAMSEG", "synthseg": "SynthSeg", "tigerbx": "TigerBX",
+                   "brainchop_mindmap": "brainchop mindmap", "brainchop_mindsnap": "brainchop mindsnap"}
 EXAMPLE = "thalamus"  # v3b example structure (picked as the extreme case)
 EXAMPLE_V3C = "hippocampus"  # v3c: the anchor structure of Figure 1
 OUT_FILES = ["fig2_v3b.png", "fig2_v3b_sd_panel.png", "fig2_v3b_plotted_values.tsv",
@@ -441,17 +446,28 @@ def figure_v3c_paper(summ: pd.DataFrame, ex: pd.DataFrame, tta_s: pd.DataFrame, 
         ax.axhline(0, color=TEXT2, lw=0.5, zorder=0)
         ax.set_xticks(x, labels, color=TEXT, rotation=40, ha="right", rotation_mode="anchor")
         ax.set_ylabel("Volume vs the segmenter's own mean, %", labelpad=2)
-        # x in figure inches, y in data units: the text column starts just right of the last scan
-        tr = matplotlib.transforms.blended_transform_factory(fig.dpi_scale_trans, ax.transData)
-        xr = 2.36
         lo, hi = float(ex[meths].values.min()), float(ex[meths].values.max())
-        ax.text(xr, hi + 0.6, f"blue = test-time spread\nof one segmenter: only\n4 rotated copies\n(0-5 deg), "
-                f"{n_tta_methods} segmenters\npooled (box 25-75 %,\nline min-max)", fontsize=7, color=C_TTA,
-                ha="left", va="top", linespacing=1.1, transform=tr)
-        ax.text(xr, 0.6, "orange = average of all\nsegmenters: the change\n"
-                "the scan brings", fontsize=7, color=C_SHARED, ha="left", va="top", linespacing=1.1, transform=tr)
-        ax.text(xr, lo, "grey = the segmenters\n(dots; box 25-75 %,\nline min-max): the\nsegmenter's own part",
-                fontsize=7, color=TEXT2, ha="left", va="bottom", linespacing=1.1, transform=tr)
+        # v0.14 (Kate): the legend names the conditions (original scan, rotated copies) and the segmenters; how
+        # to read a box is in the caption. Rotated copies only: test-time augmentation was not run.
+        wrap = lambda s: textwrap.fill(s.replace("FreeSurfer 7.4 cross, FreeSurfer 7.4 long", "FreeSurfer 7.4 cross and long")
+                                        .replace("brainchop mindmap, brainchop mindsnap", "brainchop mindmap and mindsnap"),
+                                        19)  # noqa: E731  (1 in text column at 7 pt)
+        names = [SEGMENTER_NAMES.get(m, m) for m in meths]
+        rot_note = ""
+        if "methods" in tta_s.columns:
+            rot = set(str(tta_s["methods"].iloc[0]).split(","))
+            missing = [SEGMENTER_NAMES.get(m, m) for m in meths if m not in rot]
+            rot_note = f" (not {', '.join(missing)})" if missing else ""
+        handles = [Line2D([], [], ls="none", marker="o", ms=2.5, mfc="#8c8c8c", mec="#8c8c8c"),
+                   Line2D([], [], color=C_SHARED, lw=2.0),
+                   Line2D([], [], ls="none", marker="s", ms=4, mfc=C_TTA, mec=C_TTA)]
+        texts = [wrap(f"Original scan, {len(meths)} segmenters: {', '.join(names)}"),
+                 wrap(f"Average of the {len(meths)}"),
+                 wrap(f"4 rotated copies (0, 1, 3, 5 deg), {n_tta_methods} segmenters{rot_note}")]
+        fig.legend(handles, texts, title=wrap(f"One person, {len(ex)} scans, {labels[0][:4]}-{labels[-1][:4]}"),
+                   loc="upper left", bbox_to_anchor=(2.33 / PAPER_W, 2.98 / PAPER_H), frameon=False, fontsize=7,
+                   title_fontsize=7, alignment="left", handlelength=1.0, handletextpad=0.4, labelspacing=0.5,
+                   borderaxespad=0.0, borderpad=0.0)
         ax.set_xlim(-0.5, len(ex) - 0.5)
         ax.set_ylim(lo - 0.5, hi + 0.7)
         for sp in ("top", "right"):

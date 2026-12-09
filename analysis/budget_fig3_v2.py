@@ -201,8 +201,9 @@ PAPER_RC = {"font.family": "DejaVu Sans", "font.size": 7, "text.color": INK, "ax
 HEAT_CELL, HEAT_X0, HEAT_TOP = 0.255, 0.69, 4.30  # in; the colour bar lies under the two matrices
 C_Y0, C_Y1, C_X0, C_X1 = 3.02, 4.05, 4.02, 4.90  # in; panel c bars
 C_COLS = (5.10, 5.44, 5.77, 6.10)  # in; centres of the text columns right of the bars
-SQ_SIDE, SQ_Y0, SQ_LEFTS = 1.30, 0.30, (0.42, 2.12, 3.82)  # in; three squares, one shared scale
-THP_NOTE_X = 5.26  # in; the RQ5 result is written right of the THP square
+# v0.14 (Kate): the RQ5 note right of the THP square is gone (the squares show the result); squares are larger
+SQ_SIDE, SQ_Y0, SQ_LEFTS = 1.55, 0.30, (0.42, 2.42, 4.42)  # in; three squares, one shared scale
+B_HEAD_Y = 2.24  # in; baseline of the panel b heading, above the square titles
 # point labels that would touch a neighbour at 7 pt: (dx, dy in points, ha, va)
 PAPER_LABEL_OFFSET = {("ON-Harmony", "white_matter"): (-3, 3, "right", "bottom"),
                       ("ON-Harmony", "hippocampus"): (-3, 3, "right", "bottom"),
@@ -262,18 +263,6 @@ def paper_panel_a(fig, mats: dict) -> None:
     cb.outline.set_visible(False)
 
 
-def thp_note(thp) -> str:
-    """RQ5 result for the hippocampus, from the verdict table, wrapped for the column right of the THP square."""
-    h = thp[thp["structure"] == "hippocampus"]
-    if len(h) != 1:
-        raise SystemExit("THP verdict: expected one primary hippocampus row")
-    h = h.iloc[0]
-    where = "inside" if h["ci_lo"] <= h["predicted_sd_pct"] <= h["ci_hi"] else "outside"
-    return (f"RQ5, hippocampus:\npredicted {h['predicted_sd_pct']:.2f}%\nobserved {h['observed_sd_pct']:.2f}%\n"
-            f"95% interval of the\nobserved value\n{h['ci_lo']:.2f} to {h['ci_hi']:.2f}:\nprediction {where}\n"
-            f"the interval")
-
-
 def paper_panel_b(fig, clos: pd.DataFrame, thp) -> None:
     """Predicted vs observed within-person SD across scanners: ON-Harmony and SRPBS (bars: 95% interval of the
     prediction) and the held-out THP (bars: 95% interval of the observed SD, as in thp_rq5_verdict.tsv). thp None
@@ -296,9 +285,6 @@ def paper_panel_b(fig, clos: pd.DataFrame, thp) -> None:
             t = thp
             x, yv = t["predicted_sd_pct"], t["observed_sd_pct"]
             err = dict(yerr=[t["observed_sd_pct"] - t["ci_lo"], t["ci_hi"] - t["observed_sd_pct"]])
-            W, H = fig.get_size_inches()
-            fig.text(THP_NOTE_X / W, (SQ_Y0 + SQ_SIDE) / H, thp_note(thp), ha="left", va="top", fontsize=7,
-                     color=INK, linespacing=1.15)
         else:
             ax.text(0.5 * lim, 0.62 * lim, "pending", ha="center", color=MUTED, fontsize=7, style="italic",
                     bbox={"facecolor": "white", "edgecolor": "none"})
@@ -386,7 +372,7 @@ def figure_paper(mats: dict, clos: pd.DataFrame, lev: pd.DataFrame, path: Path, 
         paper_panel_b(fig, clos, thp)
         for x, y, text in [(0.03, 5.17, "a  Which errors move together"),
                            (3.30, 5.17, "c  Site effect: data or segmenter?"),
-                           (0.03, 2.02, "b  Can the error on one dataset be predicted from the others?")]:
+                           (0.03, B_HEAD_Y, "b  Can the error on one dataset be predicted from the others?")]:
             fig.text(x / PAPER_W, y / PAPER_H, text, fontsize=8, fontweight="bold", va="baseline")
         fig.savefig(path, dpi=300)
         fig.savefig(path.with_suffix(".pdf"))

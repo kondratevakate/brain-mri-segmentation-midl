@@ -16,7 +16,7 @@ Software such as FreeSurfer, FastSurfer and SynthSeg turns one T1-weighted brain
 
 | Path | What it holds |
 |---|---|
-| [`midl2027/`](midl2027/) | MIDL 2027 paper: `midl27.tex`, `extension.bib`, figures (Figure 1 `fig1_budget.png` error budget, Figure 2 `fig_budget_3d.png` 3D render, Figure 3 `fig_segmentations.png` segmentations on six scanners, Figure 4 `fig_mrart_skull.png` motion against the skull measure, Figure 5 `fig2_segmenters.png` scan vs segmenter, Figure 6 `fig3_correlation.png` error correlation and prediction; Figure 7 `fig_onharmony_contrast.png` in the appendix) |
+| [`midl2027/`](midl2027/) | MIDL 2027 paper: `midl27.tex`, `extension.bib`, figures as numbered in v0.15 (Figure 1 `fig1_budget.png` error budget, Figure 2 `fig_segmentations.png` segmentations on six scanners, Figure 3 `fig_mrart_skull.png` motion against the skull measure, Figure 4 `fig2_segmenters.png` scan vs segmenter, Figure 5 `fig3_correlation.png` error correlation and prediction; appendix "Additional figures": Figure 6 `fig_budget_3d.png` 3D render, Figure 7 `fig_onharmony_contrast.png` ON-Harmony contrast) |
 | [`analysis/`](analysis/) | Scripts behind the MIDL 2027 numbers and figures; groups below |
 | [`tests/`](tests/) | Tests of the analysis code on synthetic data, plus a check that no personal paths are committed |
 | [`docs/PREREGISTRATION_extension.md`](docs/PREREGISTRATION_extension.md) | Research questions RQ1 to RQ5, measures and decision rules of the MIDL 2027 study; frozen versions are git tags (`prereg-v0.14`) |
@@ -32,15 +32,15 @@ Every script starts with a one-line docstring that says what it computes; `grep 
 | Topic | Scripts |
 |---|---|
 | Error budget figures and tables (RQ1 to RQ3) | `budget_sources_v2.py` (per-source SDs used in Figure 1), `budget_main_figure_v2.py`, `budget_bootstrap_ci*.py`, `budget_worst_scanner.py`, `budget_region_sd.py`, `budget_brain_panel.py` |
-| Which errors move together (Figure 6) | `budget_fig3_v2.py`, `budget_fig3_correlation.py`, `budget_fig3_segmenter_split.py`, `budget_covariance.py`, `budget_followups.py` |
-| Scan or segmenter (RQ4, Figure 5) | `fig2_decomposition_v3.py`, `fig2_segmenters_v2.py`, `fig2_segmenters_extract_v2.py`, `segextra/` (extra segmenters), `tta_*.py` (test-time augmentation), `fastsurfer_floor_simon.py` (rotation floor) |
-| Head motion (RQ3, MR-ART; Figure 4) | `mrart_bone_summary.py` (Figure 4), `mrart_motion_volumes.py`, `mrart_qc_sheet.py`, `ds004332_motion/` |
-| Skull measure, a head-size reference that should not change | `simon_bone_*.py`, `onharmony_bone_*.py`, `mrart_bone_*.py`, `bone_*.py`, `skull_reg_methods_qc.py`, `simon_skull_fit_qc.py`, `pseudoct_simon.py`; notes in [`analysis/README.md`](analysis/README.md) |
+| Which errors move together (Figure 5) | `budget_fig3_v2.py`, `budget_fig3_correlation.py`, `budget_fig3_segmenter_split.py`, `budget_covariance.py`, `budget_followups.py` |
+| Scan or segmenter (RQ4, Figure 4) | `fig2_decomposition_v3.py`, `fig2_segmenters_v2.py`, `fig2_segmenters_extract_v2.py`, `segextra/` (extra segmenters), `tta_*.py` (test-time augmentation), `fastsurfer_floor_simon.py` (rotation floor) |
+| Head motion (RQ3, MR-ART; Figure 3) | `mrart_bone_summary.py` (Figure 3), `mrart_motion_volumes.py`, `mrart_qc_sheet.py`, `ds004332_motion/` |
+| Skull measure, a head-size reference that should not change | `simon_bone_*.py`, `onharmony_bone_*.py`, `mrart_bone_*.py`, `bone_*.py`, `skull_reg_methods_qc.py`, `simon_skull_fit_qc.py`, `pseudoct_simon.py`, `skull_check_srpbs_m4raw.py` (SRPBS and M4Raw runs; their Figure 1 cells are computed in `budget_sources_v2.py` since v0.15); notes in [`analysis/README.md`](analysis/README.md) |
 | Image contrast against volume | `simon_contrast_offset.py`, `contrast_offset_multi.py`, `onharmony_clip0/` |
 | Simulation and averaging pilots | `perturb_pilot*.py`, `pilot_*.py`, `m4raw_*.py` |
 | Clinical precision and negative controls | `precision_two_questions.py`, `precision_checks_now.py`, `placebo_exposures.py` |
-| 3D render (Figure 2) | `extension_render_budget3d_v7.py` (current), `extension_render_figures.py` |
-| Held-out test (RQ5, Traveling Human Phantom) | `thp_rq5/`. Run once: predicted hippocampal spread 3.23%, observed 1.89% (95% interval 1.05 to 2.34), so the budget is not confirmed for the hippocampus; a rerun of the primary fit from the saved inputs reproduced these numbers exactly. Rule in the preregistration |
+| 3D render (Figure 6, appendix) | `extension_render_budget3d_v7.py` (current), `extension_render_figures.py` |
+| Held-out test (RQ5, Traveling Human Phantom) | `thp_rq5/`. Run once: predicted hippocampal spread 3.23%, observed 1.89% (95% interval 1.05 to 2.34), so the budget over-predicted the hippocampus, while for the cortex and white matter the prediction lay inside the observed interval (read per structure); a rerun of the primary fit from the saved inputs reproduced these numbers exactly. Rule in the preregistration |
 
 Older versions of a script (`_v5`, `_v6`, `budget_main_figure.py`) are kept so that earlier figures can be reproduced.
 
@@ -55,7 +55,7 @@ No imaging data is included, and this repository grants no rights to third-party
 | SRPBS traveling subjects | site change (RQ2) | Agreement with the provider (ATR); no redistribution |
 | MR-ART (`ds004173`) | head motion (RQ3) | OpenNeuro, CC0 |
 | MyConnectome | repeats over months on one scanner (RQ1) | OpenNeuro, CC0 |
-| Maclaren test-retest | planned: repeats with repositioning (RQ1); not segmented yet | OpenNeuro, CC0 |
+| Maclaren test-retest | repeats on one GE MR750, 3 people x 40 scans (RQ1); FastSurfer 2.5.3, in Figure 1 and Table 2 since v0.14 | OpenNeuro, CC0 |
 | M4Raw | repeats at low field with thick slices (RQ1), averaging pilot | Zenodo, CC BY 4.0 |
 | Traveling Human Phantom | held-out test (RQ5), used once | OpenNeuro, CC0 |
 | ADNI | planned 1.5 T against 3 T; no results yet | ADNI Data Use Agreement; no redistribution |
