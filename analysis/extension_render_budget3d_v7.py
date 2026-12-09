@@ -3,8 +3,11 @@
 Repeat and scanner values of the skull cap come from ON-Harmony (onharmony_bone_summary.py), the motion value
 from MR-ART. The brain values of the scanner column are SRPBS: its skull-cap fits were unstable, so the
 skull value of that column is from ON-Harmony and is labeled so. v5 and v6 outputs are kept unchanged.
+v0.15: with the optional SOURCES_LONG_TSV (budget_sources_v2.py with --skull-srpbs) the scanner column's skull
+value is the SRPBS skull scanner offset (reference ATTd1), so every value in that column is SRPBS.
 
 Usage: python extension_render_budget3d_v7.py SUBJECT_MRI_DIR BONE_STATS_TSV SKULL_SPREADS_TSV OUT_DIR LAYOUT
+           [SOURCES_LONG_TSV]
 
 LAYOUT is full (13.2 x 5 in, the v7 figure) or paper (6.3 in wide, every text >= 7 pt; v0.9). It has no default.
 
@@ -79,6 +82,15 @@ def skull_values(bone_tsv, spreads_tsv):
         raise SystemExit(f"{spreads_tsv}: expected one skull_cap row, got {list(row.index)}")
     return [float(row["repeat SD, median over cells"].iloc[0]), float(row["scanner SD, all scanners"].iloc[0]),
             skull_value(bone_tsv)]
+
+
+def srpbs_skull(sources_tsv):
+    """SRPBS skull-cap scanner offset (%) from sources_long.tsv (one 'SRPBS / skull / scanner' row)."""
+    t = pd.read_csv(sources_tsv, sep="\t")
+    r = t[(t["dataset"] == "SRPBS") & (t["structure"] == "skull") & (t["source"] == "scanner")]
+    if len(r) != 1:
+        raise SystemExit(f"{sources_tsv}: {len(r)} SRPBS skull scanner rows, expected 1")
+    return float(r["sd_pct"].iloc[0])
 
 
 def taubin(verts, faces, n_iter=20, lam=0.5, mu=-0.53):
@@ -261,7 +273,7 @@ def _anchor(first_ids, k, ss):
     return p[1], p[0]
 
 
-def render(meshes, skull, out_png, view=VIEW, size=1500, ss=2):
+def render(meshes, skull, out_png, view=VIEW, size=1500, ss=2, scanner_from_onh=True):
     """Full-size layout (13.2 x 5 in), unchanged since v7."""
     imgs, first_ids = render_images(meshes, skull, view, size, ss)
     fig = plt.figure(figsize=(13.2, 5.0))
@@ -271,7 +283,7 @@ def render(meshes, skull, out_png, view=VIEW, size=1500, ss=2):
         ax.imshow(imgs[c], interpolation="lanczos")
         ax.set_axis_off()
         ax.set_title(title, fontsize=12)
-        note = f"skull cap: {skull[c]:.2f}%" + (" (ON-Harmony, not SRPBS)" if c == 1 else "")
+        note = f"skull cap: {skull[c]:.2f}%" + (" (ON-Harmony, not SRPBS)" if c == 1 and scanner_from_onh else "")
         ax.text(0.5, -0.02, note, transform=ax.transAxes, ha="center", va="top", fontsize=10, color="#444444")
         panels.append(ax)
     # letter code on every structure in every panel; full names once, in the first panel
@@ -307,7 +319,7 @@ PAPER_LABELS = {  # first panel: full names at the panel edges, as in the full l
 }
 
 
-def draw_paper(imgs, first_ids, skull, ss, out_png):
+def draw_paper(imgs, first_ids, skull, ss, out_png, scanner_from_onh=True):
     """Three render columns at print width: titles, skull-cap value under each column, letter codes on every
     structure, full names once in the first column, and the colour bar."""
     fig = plt.figure(figsize=(PAPER_W, PAPER_H), dpi=300)
@@ -317,7 +329,7 @@ def draw_paper(imgs, first_ids, skull, ss, out_png):
         ax.imshow(imgs[c], interpolation="lanczos")
         ax.set_axis_off()
         ax.set_title(title, fontsize=PAPER_TITLE_FONT, pad=3)
-        note = f"skull cap: {skull[c]:.2f}%" + ("\n(from ON-Harmony, not SRPBS)" if c == 1 else "")
+        note = f"skull cap: {skull[c]:.2f}%" + ("\n(from ON-Harmony, not SRPBS)" if c == 1 and scanner_from_onh else "")
         ax.text(0.5, -0.02, note, transform=ax.transAxes, ha="center", va="top", fontsize=PAPER_FONT,
                 color="#444444")
         panels.append(ax)
@@ -345,23 +357,26 @@ def draw_paper(imgs, first_ids, skull, ss, out_png):
 LAYOUTS = ("full", "paper")
 
 
-def main(mri_dir, bone_tsv, spreads_tsv, out_dir, layout):  # noqa: D103
+def main(mri_dir, bone_tsv, spreads_tsv, out_dir, layout, sources_tsv=None):  # noqa: D103
     if layout not in LAYOUTS:
         raise SystemExit(f"layout must be one of {LAYOUTS}, got {layout!r}")
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=False)
     skull = skull_values(bone_tsv, spreads_tsv)
+    onh = sources_tsv is None
+    if not onh:
+        skull[1] = srpbs_skull(sources_tsv)
     meshes = build(mri_dir)
     for name, (v, f) in meshes.items():
         print(f"{name}: {len(v)} vertices, {len(f)} faces")
     if layout == "full":
-        render(meshes, skull, out_dir / "fig_budget_3d.png")
+        render(meshes, skull, out_dir / "fig_budget_3d.png", scanner_from_onh=onh)
     else:
         imgs, first_ids = render_images(meshes, skull)
-        draw_paper(imgs, first_ids, skull, 2, out_dir / "fig_budget_3d_paper.png")
+        draw_paper(imgs, first_ids, skull, 2, out_dir / "fig_budget_3d_paper.png", scanner_from_onh=onh)
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 6:
+    if len(sys.argv) not in (6, 7):
         sys.exit(__doc__)
-    main(*sys.argv[1:6])
+    main(*sys.argv[1:])

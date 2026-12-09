@@ -169,14 +169,26 @@ def values(src: pd.DataFrame, myc_skull: str) -> tuple[dict, dict, dict]:
         raise SystemExit("position_adjusted needs MyConnectome skull rows in sources_long.tsv")
     parts[("simon", "skull")] = {"repeat": s("SIMON", "skull", "repeat"), "scanner": s("SIMON", "skull", "scanner")}
     parts[("mrart", "skull")] = {"motion": s("MR-ART score 3", "skull", "motion")}
+    # v0.15: SRPBS skull (scanner offset, reference ATTd1) and M4Raw skull (repeat, side walls only) when
+    # budget_sources_v2.py wrote their rows; Maclaren and THP skull cells are drawn once their rows exist
+    if ((src.dataset == "SRPBS") & (src.structure == "skull") & (src.source == "scanner")).any():
+        parts[("srpbs", "skull")] = {"scanner": s("SRPBS", "skull", "scanner")}
+    if ((src.dataset == "M4Raw") & (src.structure == "skull")).any():
+        parts[("m4raw", "skull")] = {"repeat": s("M4Raw", "skull", "repeat")}
     # v0.14: Maclaren (repeat) and the held-out THP (RQ5 model: residual as repeat, site with person-by-site as
     # scanner) are drawn when budget_sources_v2.py wrote their rows; without rows they stay pending rows
-    if (src.dataset == "Maclaren").any():
+    if ((src.dataset == "Maclaren") & (src.structure != "skull")).any():
         for st in STRUCT_I:
             parts[("maclaren", st)] = {"repeat": s("Maclaren", st, "repeat")}
-    if (src.dataset == "THP").any():
+    if ((src.dataset == "Maclaren") & (src.structure == "skull")).any():
+        parts[("maclaren", "skull")] = {"repeat": s("Maclaren", "skull", "repeat")}
+    if ((src.dataset == "THP") & (src.structure != "skull")).any():
         for st in STRUCT_I:
             parts[("thp", st)] = {"repeat": s("THP", st, "repeat"), "scanner": s("THP", st, "scanner")}
+    thp_skull = src[(src.dataset == "THP") & (src.structure == "skull")]
+    if len(thp_skull):
+        parts[("thp", "skull")] = {so: s("THP", "skull", so) for so in ("repeat", "scanner")
+                                   if so in set(thp_skull.source)}
     return parts, rot, rnd
 
 

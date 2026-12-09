@@ -742,3 +742,44 @@ def test_tex_v014_layout_and_wording_fixes():
     assert tex[tex.index(r"\appendix"):].count(r"\FloatBarrier") >= 4
     t1 = tex[:tex.index(r"\label{tab:datasets}")]
     assert "Maclaren " + chr(92) + "citep{Maclaren2014} & 3 people, 40 scans each" in t1
+
+
+def test_tex_v015_skull_cells_motion_figure_in_main_and_one_appendix_figure_section():
+    """v0.15: SRPBS and M4Raw skull cells in Figure 1 with their caption notes (post hoc reference change, YC1
+    sensitivity, side walls only, 2 reruns without the rigid step); no text says the skull was not measured on
+    SRPBS; the MR-ART skull figure sits in the RQ3 subsection; appendix figures are grouped in one section."""
+    tex = _paper_tex().replace("\r\n", "\n")
+    cap = tex[tex.index(r"\label{fig:budget}") - 2500:tex.index(r"\label{fig:budget}")]
+    for kept in ("2.64", "2.67", "post hoc", "side walls of the upper skull", "rigid alignment step", "0.13"):
+        assert kept in cap, kept
+    low = tex.lower()
+    assert "not measured on srpbs" not in low and "not computed on srpbs" not in low
+    assert "P28" not in tex and "if the M4Raw skull column enters" not in tex
+    rq3 = tex[tex.index(r"\subsection{Head motion (RQ3)}"):tex.index(r"\subsection{Image or segmenter (RQ4)}")]
+    assert r"\label{fig:bone}" in rq3 and r"Appendix Figure~\ref{fig:bone}" not in tex
+    app = tex[tex.index(r"\appendix"):]
+    sections = app.split(r"\section{")[1:]
+    with_figs = [s.split("}")[0] for s in sections if r"\begin{figure}" in s]
+    assert with_figs == ["Additional figures"], with_figs
+    # jmlr.cls ends the document with \FloatBarrier + \null, which adds a blank page when the last item is a
+    # float page; so a text section must follow the figure section.
+    tail = app[app.rindex(r"\end{figure}"):]
+    assert r"\section{" in tail, "the appendix must end with text, not with a float"
+
+
+def test_fig2_render_srpbs_skull_drops_the_on_harmony_label(monkeypatch, tmp_path):
+    import extension_render_budget3d_v7 as r3
+
+    figs = _capture(monkeypatch, r3)
+    ss, h, w = 2, 72, 100
+    ids = np.full((h * ss, w * ss), -1)
+    for k in range(len(r3.IDS)):
+        ids[10 * ss:20 * ss, (5 + 12 * k) * ss:(15 + 12 * k) * ss] = k
+    imgs = [np.ones((h, w, 3)) for _ in r3.SOURCES]
+    r3.draw_paper(imgs, ids, [0.21, 2.64, 0.15], ss, tmp_path / "f.png", scanner_from_onh=False)
+    text = " ".join(t.get_text() for t in figs[-1].findobj(Text))
+    assert "skull cap: 2.64%" in text and "ON-Harmony, not SRPBS" not in text
+    src = tmp_path / "s.tsv"
+    pd.DataFrame([("SRPBS", "skull", "scanner", 2.6355), ("SRPBS", "skull", "scanner_sensitivity", 2.67)],
+                 columns=["dataset", "structure", "source", "sd_pct"]).to_csv(src, sep="\t", index=False)
+    assert r3.srpbs_skull(src) == pytest.approx(2.6355)
