@@ -1,5 +1,6 @@
-"""Print-size layouts of the three main figures (2026-12-08): canvas size, minimum font size, nothing drawn
-outside the canvas, and the withdrawn Figure 3c framing is gone. Synthetic inputs only."""
+"""Print-size layouts of the three main figures (v0.6, 2026-12-09: the 35d25e2 layouts redrawn at 6.3 in):
+canvas size, minimum font size, nothing drawn outside the canvas, measured THP result shown, empty rows kept as
+pending, no lever or preregistration wording. Synthetic inputs only."""
 import sys
 from pathlib import Path
 
@@ -32,6 +33,8 @@ def _shown_texts(fig):
         for axis in (ax.xaxis, ax.yaxis):
             for tick in axis.get_major_ticks() + axis.get_minor_ticks():
                 tick_texts.update({id(tick.label1), id(tick.label2)})
+            if not ax.axison or not axis.get_visible():
+                continue  # axis("off"): tick labels are never drawn
             lo, hi = sorted(axis.get_view_interval())
             for loc, lab in zip(axis.get_majorticklocs(), axis.get_majorticklabels()):
                 if lo - 1e-9 <= loc <= hi + 1e-9:
@@ -54,95 +57,94 @@ def _check_print_size(fig, w, h, min_pt=7.0):
     return " | ".join(t.get_text() for t in texts)
 
 
-def test_fig1_paper_layout_size_fonts_and_no_clipping(monkeypatch, tmp_path):
+
+def _fake_brain(fig, ax, paper=False):
+    """Stand-in for budget_brain_panel.make_brain_fn: one image and one label, no MRI read."""
+    assert paper
+    ax.imshow(np.zeros((4, 20)), aspect="auto")
+    ax.axis("off")
+    ax.text(0.5, 0.5, "brain", fontsize=7, transform=ax.transAxes)
+
+
+def _fig1_paper_fig(monkeypatch, tmp_path, thp="verdict"):
     import budget_main_figure_v2 as mf
     from test_budget_sources_v2 import _figure_sources
 
     src = tmp_path / "sources_long.tsv"
     _figure_sources(1.4548).to_csv(src, sep="\t", index=False)
     figs = _capture(monkeypatch, mf)
-    png = mf.figure_paper(tmp_path / "out", src, "protocol_split")
+    png = mf.figure_paper(tmp_path / "out", src, "protocol_split", _thp_verdict() if thp == "verdict" else None,
+                          _fake_brain)
     assert png.exists() and png.with_suffix(".pdf").exists()
-    text = _check_print_size(figs[-1], mf.PAPER_W, mf.PAPER_H)
-    # explanatory text and the empty rows stay out of the print layout
-    for gone in ("image rotation, not in total", "rounding, part of the repeat", "Sources measured per dataset",
-                 "Maclaren", "Traveling Human Phantom", "SRPBS: the files", "≈"):
-        assert gone not in text, gone
-    for kept in ("SIMON", "MR-ART", "a", "b", "c"):
-        assert kept in text
-    # the values table is the same as in the full layout
-    t = pd.read_csv(tmp_path / "out" / "figure_values_paper.tsv", sep="\t")
-    parts, rot, rnd = mf.values(_figure_sources(1.4548), "protocol_split")
-    assert len(t) == sum(len(p) for p in parts.values()) + len(rot) + len(rnd)
-
-
-def _fig1_paper_fig(monkeypatch, tmp_path):
-    import budget_main_figure_v2 as mf
-    from test_budget_sources_v2 import _figure_sources
-
-    src = tmp_path / "sources_long.tsv"
-    _figure_sources(1.4548).to_csv(src, sep="\t", index=False)
-    figs = _capture(monkeypatch, mf)
-    mf.figure_paper(tmp_path / "out", src, "protocol_split")
     fig = figs[-1]
     return mf, fig, [t.get_text() for t in _shown_texts(fig)], mf.values(_figure_sources(1.4548), "protocol_split")
 
 
-def test_fig1_paper_no_brain_strip_and_no_panel_d(monkeypatch, tmp_path):
-    """v2 layout (Kate, 2026-12-09): the brain strip moved to the appendix; the main figure has bar panels only."""
+def test_fig1_paper_layout_size_fonts_and_no_clipping(monkeypatch, tmp_path):
+    """The 35d25e2 layout at print size: every text >= 7 pt and inside the canvas (the legend included)."""
+    mf, fig, _, (parts, rot, rnd) = _fig1_paper_fig(monkeypatch, tmp_path)
+    _check_print_size(fig, mf.PAPER_W, mf.PAPER_H)
+    assert fig.legends
+    rend = fig.canvas.get_renderer()
+    bb = fig.legends[0].get_window_extent(rend)
+    assert bb.x0 >= -1 and bb.y1 <= fig.bbox.height + 1 and bb.x1 <= fig.bbox.width + 1
+    t = pd.read_csv(tmp_path / "out" / "figure_values_paper.tsv", sep="\t")
+    assert len(t) == sum(len(p) for p in parts.values()) + len(rot) + len(rnd)
+
+
+def test_fig1_paper_has_old_layout_elements(monkeypatch, tmp_path):
+    """Kate (2026-12-09): the 35d25e2 look: panels A-D, dataset subtitles, coverage grid, sub-bars, brain strip."""
     mf, fig, texts, _ = _fig1_paper_fig(monkeypatch, tmp_path)
-    assert "d" not in texts
-    assert not any("Within-person SD by region" in t for t in texts)
-    assert len(fig.axes) == len(mf.COLS)  # one axes per bar column, no image axes
-    assert not any(ax.images for ax in fig.axes)
-
-
-def test_fig1_paper_no_dataset_subtitles(monkeypatch, tmp_path):
-    mf, _, texts, _ = _fig1_paper_fig(monkeypatch, tmp_path)
+    for kept in ("A  Bone", "B  Cortex", "C  Deep structures", "Sources measured", "Repeat", "Rounding",
+                 mf.PAPER_ROT_LABEL, mf.PAPER_ROUND_LABEL):
+        assert kept in texts, kept
+    assert any(t.startswith("D  Within-person SD by region") for t in texts)
     for _, members in mf.PAPER_GROUPS:
         for _, name, subtitle in members:
-            assert name in texts
-            assert subtitle not in texts, subtitle
-    assert not any("people" in t or "scanners," in t for t in texts if t not in [g for g, _ in mf.PAPER_GROUPS])
+            assert name in texts and subtitle in texts, (name, subtitle)
+    assert sum(1 for ax in fig.axes if ax.images) == 1  # the brain strip
+    heights = {round(r.get_height(), 6) for ax in fig.axes for r in ax.patches}
+    assert mf.PAPER_STYLE["sub_h"] in heights  # rotation / rounding sub-bars are drawn
 
 
-def test_fig1_paper_one_bar_per_dataset_without_sub_bars(monkeypatch, tmp_path):
-    """Rotation and rounding are in the caption and the TSV, not drawn: every bar row has one bar height."""
-    from matplotlib.patches import Rectangle
-
-    mf, fig, texts, (parts, rot, rnd) = _fig1_paper_fig(monkeypatch, tmp_path)
-    for (k, c), v in list(rot.items()) + list(rnd.items()):
-        assert mf.fmt_pct(v) not in texts or any(mf.fmt_pct(np.sqrt(sum(x * x for x in p.values()))) == mf.fmt_pct(v)
-                                                 for p in parts.values()), (k, c, v)
-    heights = {round(r.get_height(), 6) for ax in fig.axes for r in ax.patches if isinstance(r, Rectangle)}
-    assert heights == {mf.PAPER_STYLE["bar_h"]}
-    t = pd.read_csv(tmp_path / "out" / "figure_values_paper.tsv", sep="\t")
-    assert {"rotation_apart", "rounding_inside_repeat"} <= set(t.source)  # values kept for the caption
+def test_fig1_paper_thp_row_shows_measured_verdict_and_maclaren_pending(monkeypatch, tmp_path):
+    """RQ5 has run: the THP row states the measured hippocampus result; Maclaren stays as a pending row."""
+    _, _, texts, _ = _fig1_paper_fig(monkeypatch, tmp_path)
+    joined = " ".join(texts)
+    for name in ("Maclaren", "THP", "Not yet in the budget", "pending"):
+        assert name in texts, name
+    assert "predicted 2.00%, observed 2.20%" in joined  # synthetic hippocampus row of _thp_verdict
+    assert "prediction inside" in joined
+    assert "RQ5 test pending" not in joined and "held out for RQ5" not in joined
+    assert "Traveling Human Phantom" not in joined
 
 
-def test_fig1_paper_totals_only_no_numbers_inside_parts(monkeypatch, tmp_path):
-    mf, _, texts, (parts, _, _) = _fig1_paper_fig(monkeypatch, tmp_path)
-    numbers = [t for t in texts if t.endswith("%") and t[0].isdigit()]
-    totals = {mf.fmt_pct(np.sqrt(sum(v * v for v in p.values()))) for p in parts.values()}
-    assert numbers and set(numbers) <= totals
-    part_labels = {f"{v:.1f}" for p in parts.values() if len(p) > 1 for v in p.values()}
-    assert not part_labels & set(texts)
+def test_fig1_paper_thp_row_explicit_pending(monkeypatch, tmp_path):
+    _, _, texts, _ = _fig1_paper_fig(monkeypatch, tmp_path, thp=None)
+    assert "RQ5 test pending" in texts and "held out for RQ5" in texts
 
 
-def test_fig1_brain_strip_is_its_own_appendix_figure(monkeypatch, tmp_path):
+def test_fig1_thp_verdict_argument_has_no_default(monkeypatch, tmp_path):
     import budget_main_figure_v2 as mf
 
-    calls = []
+    out = tmp_path / "o"
+    monkeypatch.setattr(sys, "argv", ["x", "--mode", "full", "--layout", "paper", "--out", str(out),
+                                      "--sources", "s.tsv"])
+    with pytest.raises(SystemExit):
+        mf.main()
+    assert not out.exists()
 
-    def fake_brain(fig, ax, paper=False):
-        calls.append(paper)
-        ax.text(0.5, 0.5, "brain", fontsize=7)
 
-    figs = _capture(monkeypatch, mf)
-    png = mf.figure_brain_paper(tmp_path, fake_brain)
-    assert png.name == "budget_brain_strip_paper.png" and png.exists() and png.with_suffix(".pdf").exists()
-    assert calls == [True]
-    assert tuple(np.round(figs[-1].get_size_inches(), 3)) == (mf.PAPER_BRAIN_W, mf.PAPER_BRAIN_H)
+def test_fig1_paper_part_labels_do_not_touch_totals(monkeypatch, tmp_path):
+    """Regression (2026-12-09): ON-Harmony "2.9" sat flush against "3.0%" at 7 pt."""
+    mf, fig, _, _ = _fig1_paper_fig(monkeypatch, tmp_path)
+    rend = fig.canvas.get_renderer()
+    boxes = [(t.get_text(), t.get_window_extent(rend)) for t in _shown_texts(fig)
+             if t.get_text().replace(".", "").replace("%", "").isdigit()]
+    for i, (ta, a) in enumerate(boxes):
+        for tb, b in boxes[i + 1:]:
+            if abs(a.y0 - b.y0) < 1:  # same row
+                assert a.x1 + 1 <= b.x0 or b.x1 + 1 <= a.x0, (ta, tb)
 
 
 def test_fig1_paper_columns_fit_labels():
@@ -193,48 +195,35 @@ def test_fig2_paper_layout_size_fonts_and_no_clipping(monkeypatch, tmp_path):
     summ, ex, tta, labels = _fig2_inputs()
     figs = _capture(monkeypatch, f2)
     path = tmp_path / "fig2_v3c_paper.png"
-    f2.figure_v3c_paper(summ, ex, tta, labels, "hippocampus", path)
+    f2.figure_v3c_paper(summ, ex, tta, labels, 7, "hippocampus", path)
     assert path.exists() and path.with_suffix(".pdf").exists()
-    text = _check_print_size(figs[-1], f2.PAPER_W, f2.PAPER_H)
-    for gone in ("Whose change is it?", "orange =", "grey =", "blue =", "the scan (shared by all segmenters)"):
-        assert gone not in text, gone
-    assert "?" not in text
+    _check_print_size(figs[-1], f2.PAPER_W, f2.PAPER_H)
 
 
-def test_fig2_paper_x_axis_years_only_and_five_structures_without_k(monkeypatch, tmp_path):
-    """v2 layout (Kate, 2026-12-09): panel a labels sessions by year only; panel b has 5 structures, no k=."""
+def test_fig2_paper_has_old_layout_elements(monkeypatch, tmp_path):
+    """Kate (2026-12-09): the 35d25e2 look: full session labels, colour texts in a, all structures with k in b."""
     import fig2_decomposition_v3 as f2
 
     summ, ex, tta, labels = _fig2_inputs()
     figs = _capture(monkeypatch, f2)
-    f2.figure_v3c_paper(summ, ex, tta, labels, "hippocampus", tmp_path / "f.png")
+    f2.figure_v3c_paper(summ, ex, tta, labels, 7, "hippocampus", tmp_path / "f.png")
     fig = figs[-1]
     ax_a, ax_b = fig.axes[0], fig.axes[1]
-    assert [t.get_text() for t in ax_a.get_xticklabels()] == [l.split()[0] for l in labels]
-    assert all(t.get_rotation() == 0 for t in ax_a.get_xticklabels())
-    names = dict(f2.STRUCTURES)
-    assert [t.get_text() for t in ax_b.get_yticklabels()] == [names[k] for k in f2.PAPER_B_STRUCTURES]
-    assert "k=" not in " ".join(t.get_text() for t in _shown_texts(fig))
-
-
-def test_fig2_year_labels_rejects_labels_without_year():
-    import fig2_decomposition_v3 as f2
-
-    assert f2.year_labels(["2001 T5", "2018 Achieva dStream"]) == ["2001", "2018"]
-    with pytest.raises(ValueError, match="year"):
-        f2.year_labels(["T5 2001"])
-
-
-def test_fig2_appendix_panel_b_keeps_all_structures_with_k(monkeypatch, tmp_path):
-    import fig2_decomposition_v3 as f2
-
-    summ, _, _, _ = _fig2_inputs()
-    figs = _capture(monkeypatch, f2)
-    path = tmp_path / "b_full.png"
-    f2.figure_v3c_b_full(summ, "hippocampus", path)
-    assert path.exists() and path.with_suffix(".pdf").exists()
-    text = _check_print_size(figs[-1], f2.B_FULL_W, f2.B_FULL_H)
+    assert [t.get_text() for t in ax_a.get_xticklabels()] == labels
+    text = " | ".join(t.get_text() for t in _shown_texts(fig))
+    for kept in ("b  Whose change is it?", "orange = average", "grey = the segmenters", "blue = test-time spread",
+                 "7 segmenters", "the scan (shared", "segmenter"):
+        assert kept in text, kept
+    names = [f"{t} (k=9)" for _, t in f2.STRUCTURES]
+    assert [t.get_text() for t in ax_b.get_yticklabels()] == names[::-1] or \
+        [t.get_text() for t in ax_b.get_yticklabels()] == names
     assert text.count("(k=") == len(f2.STRUCTURES)
+
+
+def test_fig2_main_has_no_appendix_figure():
+    import fig2_decomposition_v3 as f2
+
+    assert not hasattr(f2, "figure_v3c_b_full")
 
 
 def test_fig2_main_v3c_rejects_unknown_layout(tmp_path):
@@ -270,42 +259,84 @@ def _fig3_inputs():
     return mats, clos, f3.lever_table(split, rep, clos)
 
 
-def test_fig3_paper_layout_neutral_wording_size_fonts_and_no_clipping(monkeypatch, tmp_path):
+def _thp_verdict():
+    """Synthetic primary rows in the column layout of thp_rq5_verdict.tsv."""
+    import budget_fig3_v2 as f3
+
+    return pd.DataFrame([dict(structure=s, prediction_set="all 8 scanners", role="primary",
+                              predicted_sd_pct=2.0 + 0.3 * k, observed_sd_pct=2.2 + 0.2 * k, ci_lo=1.5 + 0.2 * k,
+                              ci_hi=3.0 + 0.2 * k, result="inside") for k, s in enumerate(f3.S)])
+
+
+def test_fig3_paper_layout_size_fonts_and_no_clipping(monkeypatch, tmp_path):
     import budget_fig3_v2 as f3
 
     mats, clos, lev = _fig3_inputs()
     figs = _capture(monkeypatch, f3)
     path = tmp_path / "figure3_v2_paper.png"
-    f3.figure_paper(mats, clos, lev, path)
+    f3.figure_paper(mats, clos, lev, path, _thp_verdict())
     assert path.exists() and path.with_suffix(".pdf").exists()
-    text = _check_print_size(figs[-2], f3.PAPER_W, f3.PAPER_H)  # figs[-1] is the appendix heatmap figure
-    for gone in ("lever", "Models'", "data or models", "?", "(b) on", "inside interval"):
-        assert gone not in text, gone
-    for kept in ("Between-site variance on SRPBS", "Same-scanner repeat (other datasets)",
-                 "Site effect seen by both segmenters", "Site effect that differs between them", "Offset"):
-        assert kept in text, kept
+    assert len(figs) == 1  # no separate appendix figure any more
+    text = _check_print_size(figs[-1], f3.PAPER_W, f3.PAPER_H)
+    for gone in ("lever", "preregist", "result pending", "phantom travelers"):
+        assert gone not in text.lower(), gone
 
 
-def test_fig3_paper_one_row_two_panels_no_heatmaps_no_thp(monkeypatch, tmp_path):
-    """v2 layout (Kate, 2026-12-09): one row (a predicted vs observed, b SRPBS); heatmaps go to the appendix;
-    the empty THP panel is not drawn until RQ5 has run."""
+def test_fig3_paper_has_old_layout_elements(monkeypatch, tmp_path):
+    """Kate (2026-12-09): the 35d25e2 look: a heatmaps with colour bar, b three squares, c SRPBS bars + columns."""
     import budget_fig3_v2 as f3
 
     mats, clos, lev = _fig3_inputs()
     figs = _capture(monkeypatch, f3)
-    path = tmp_path / "figure3_v2_paper.png"
-    f3.figure_paper(mats, clos, lev, path)
-    main, heat = figs[-2], figs[-1]
-    texts = [t.get_text() for t in _shown_texts(main)]
-    assert "a" in texts and "b" in texts and "c" not in texts
-    assert not any(ax.images for ax in main.axes)
-    assert not any("Traveling Human Phantom" in t or "THP" in t or "pending" in t for t in texts)
-    assert len(main.axes) == 3  # two scatter squares and the bar panel
-    bottoms = {round(ax.get_position().y0, 3) for ax in main.axes}
-    assert len(bottoms) == 1  # one row
-    assert path.with_name("figure3_v2_paper_heatmaps.png").exists()
-    _check_print_size(heat, f3.HEAT_W, f3.HEAT_H)
-    assert sum(1 for ax in heat.axes if ax.images) == 2
+    f3.figure_paper(mats, clos, lev, tmp_path / "figure3_v2_paper.png", _thp_verdict())
+    fig = figs[-1]
+    texts = [t.get_text() for t in _shown_texts(fig)]
+    joined = " | ".join(texts)
+    for kept in ("a  Which errors move together", "b  Can the error on one dataset be predicted from the others?",
+                 "Spearman correlation", "Models'\nshare", "Fixed\noffset", "(b) on\nON-H", "(b) on\nSRPBS",
+                 "Repeat floor (same scanner, other datasets)", "Site effect both segmenters see",
+                 "Site effect that depends on the segmenter", "White matter"):
+        assert kept in joined, kept
+    assert any(t.startswith("c  ") for t in texts)
+    assert sum(1 for ax in fig.axes if ax.images) == 2  # two heatmaps
+    titles = [ax.get_title() for ax in fig.axes]
+    assert "Observed on THP, held out\n(scanner part from ON-Harmony)" in titles
+    thp_ax = fig.axes[titles.index("Observed on THP, held out\n(scanner part from ON-Harmony)")]
+    assert any(len(ln.get_xdata()) == len(f3.S) for ln in thp_ax.lines)  # one point per structure
+    assert "RQ5, hippocampus:\npredicted 2.00%\nobserved 2.20%" in joined
+    assert "prediction inside" in joined
+
+
+def test_fig3_paper_thp_square_drawn_as_pending_never_dropped(monkeypatch, tmp_path):
+    """Kate (2026-12-09): an empty dataset is never dropped from a figure; it is drawn as pending."""
+    import budget_fig3_v2 as f3
+
+    mats, clos, lev = _fig3_inputs()
+    figs = _capture(monkeypatch, f3)
+    f3.figure_paper(mats, clos, lev, tmp_path / "figure3_v2_paper.png", None)
+    texts = [t.get_text() for t in _shown_texts(figs[-1])]
+    assert "pending" in texts and not any(t.startswith("RQ5, hippocampus") for t in texts)
+    titles = [ax.get_title() for ax in figs[-1].axes]
+    assert "Observed on THP, held out\n(scanner part from ON-Harmony)" in titles
+
+
+
+def test_fig3_thp_verdict_argument_has_no_default(tmp_path):
+    import budget_fig3_v2 as f3
+
+    assert f3.load_thp_verdict("pending") is None
+    bad = tmp_path / "v.tsv"
+    pd.DataFrame(dict(structure=["hippocampus"], role=["primary"])).to_csv(bad, sep="	", index=False)
+    with pytest.raises(SystemExit):
+        f3.load_thp_verdict(str(bad))
+    good = tmp_path / "g.tsv"
+    _thp_verdict().to_csv(good, sep="	", index=False)
+    assert len(f3.load_thp_verdict(str(good))) == len(f3.S)
+    out = tmp_path / "o"
+    sys.argv = ["x", "--fig3-dir", str(tmp_path), "--split", str(good), "--out", str(out), "--layout", "paper"]
+    with pytest.raises(SystemExit):
+        f3.main()
+    assert not out.exists()
 
 
 def test_fig3_rho_label_drops_leading_zero_and_uses_true_minus():
@@ -329,24 +360,54 @@ def _paper_tex():
     return (Path(__file__).resolve().parents[1] / "midl2027" / "midl27.tex").read_text(encoding="utf-8")
 
 
-def test_tex_fig3_references_use_only_panels_a_and_b():
+def test_tex_figure_panels_match_restored_layouts():
+    """Fig 1 has panels A-D, Fig 3 has a (heatmaps), b (prediction), c (SRPBS); the appendix copies are gone."""
     tex = _paper_tex()
-    assert r"\ref{fig:correlation}c" not in tex
-    assert "reserved for the held-out" not in tex
-    assert r"\label{fig:heatmaps}" in tex and r"\ref{fig:heatmaps}" in tex
-
-
-def test_tex_fig1_caption_has_no_panel_d_and_appendix_figures_exist():
-    tex = _paper_tex()
-    cap = tex[tex.index(r"\caption{Error budget of brain"):tex.index(r"\label{fig:budget}")]
-    assert "(D)" not in cap and "Panel D" not in tex
-    for label in ("fig:brainstrip", "fig:segmenters_all", "fig:heatmaps"):
-        assert rf"\label{{{label}}}" in tex
+    cap1 = tex[tex.index(r"\caption{Error budget of brain"):tex.index(r"\label{fig:budget}")]
+    assert "Panel D" in cap1 and "Maclaren" in cap1 and "pending" in cap1 and "RQ5 result" in cap1
+    cap3 = tex[tex.index(r"\maybefig{fig3_correlation.png}"):tex.index(r"\label{fig:correlation}")]
+    for panel in ("(a) Spearman", "(b) Observed", "(c) Variance"):
+        assert panel in cap3, panel
+    assert "Models' share" in cap3
+    for gone in ("fig:brainstrip", "fig:segmenters_all", "fig:heatmaps", "fig_brain_strip.png",
+                 "fig2_all_structures.png", "fig3_heatmaps.png"):
+        assert gone not in tex, gone
     for png in ("fig_brain_strip.png", "fig2_all_structures.png", "fig3_heatmaps.png"):
-        assert (Path(__file__).resolve().parents[1] / "midl2027" / png).exists()
+        assert not (Path(__file__).resolve().parents[1] / "midl2027" / png).exists()
+    assert r"Figure~\ref{fig:correlation}b)" in tex  # C8 / C9: the prediction squares
+    assert r"Figure~\ref{fig:correlation}c uses" in tex  # SRPBS appendix: the bars
+
+
+def test_tex_cited_figure_labels_exist():
+    import re
+
+    tex = _paper_tex()
+    labels = set(re.findall(r"\\label\{(fig:[^}]+)\}", tex))
+    refs = set(re.findall(r"\\ref\{(fig:[^}]+)\}", tex))
+    assert refs <= labels, refs - labels
+
+
+def test_figure_scripts_have_no_lever_or_preregistered_in_paper_layouts():
+    root = Path(__file__).resolve().parents[1] / "analysis"
+    for name, marker in (("budget_fig3_v2.py", "# ---- print-size layout"),
+                         ("budget_main_figure_v2.py", "# ---- print-size layout"),
+                         ("fig2_decomposition_v3.py", "# ---- print-size layout")):
+        src = (root / name).read_text(encoding="utf-8")
+        paper = src[src.index(marker):]
+        paper = paper[:paper.index("def main")] if "def main" in paper else paper
+        low = paper.lower().replace("lever_table", "")
+        assert "lever" not in low and "preregist" not in low, name
+
 
 
 def test_tex_has_no_em_dashes_or_preregistration_wording():
     tex = _paper_tex().lower()
     assert "—" not in tex and "---" not in tex
     assert "preregist" not in tex and "pre-regist" not in tex and "lever" not in tex
+
+
+def test_tex_thp_result_reported_not_pending():
+    tex = _paper_tex()
+    assert "has not been run" not in tex
+    assert "no volume from it has been read" not in tex
+    assert r"\label{sec:rq5rule}" in tex and "1.89" in tex

@@ -36,6 +36,7 @@ from pathlib import Path
 
 import matplotlib
 import matplotlib.ticker
+import matplotlib.transforms
 import numpy as np
 import pandas as pd
 
@@ -392,20 +393,16 @@ def figure_v3c(summ: pd.DataFrame, ex: pd.DataFrame, tta_s: pd.DataFrame, labels
     plt.close(fig)
 
 
-# ---- print-size layout (mode v3c-paper, 2026-12-08): 6.3 x 3.0 in, DejaVu Sans, >= 7 pt -------------------
-# Same numbers as v3c; one legend replaces the explanatory text blocks inside panel a and the coloured headers
-# of panel b. Colours shared with Figure 1 (budget_main_figure_v2.py): scanner/scan = Figure 1 scanner orange,
-# image rotation = Figure 1 rotation pale blue; the segmenter-dependent part = violet (also in Figure 3).
-P_SCAN, P_SEG, P_ROT, P_ROT_EDGE = "#f47230", "#6a4ce2", "#a9cdf2", "#257de0"
-P_BOX, P_BOX_EDGE, P_DOT = "#ececec", "#b3b3b3", "#8c8c8c"
-PAPER_W, PAPER_H = 6.3, 2.75
-# v2 2026-12-09 (Kate: "more air"): panel a labels its x axis with the year only (the scanner models go to the
-# caption); panel b shows 5 structures without "k=" (all 9 with k are the appendix figure, figure_v3c_b_full).
-PAPER_B_STRUCTURES = ["tiv", "cortex", "hippocampus", "thalamus", "lat_ventricles"]
+# ---- print-size layout (mode v3c-paper; v3 2026-12-09) ------------------------------------------------------
+# Kate, 2026-12-09: "the old ones are better everywhere". This is the v3c figure (figure_v3c above, commit
+# 35d25e2) redrawn at print size: 6.3 in wide, DejaVu Sans, every text >= 7 pt. Same panels, colours, explanatory
+# text blocks in panel a and coloured headers in panel b; panel b shows all structures with k. The wording is
+# only re-wrapped to fit the narrower canvas.
+PAPER_W, PAPER_H = 6.3, 3.45
 PAPER_RC = {"font.family": "DejaVu Sans", "font.size": 7, "axes.edgecolor": TEXT2, "axes.linewidth": 0.5,
             "xtick.color": TEXT2, "ytick.color": TEXT2, "xtick.labelsize": 7, "ytick.labelsize": 7,
             "xtick.major.size": 2.0, "ytick.major.size": 2.0, "xtick.major.width": 0.5,
-            "ytick.major.width": 0.5, "xtick.major.pad": 1.5, "ytick.major.pad": 1.5, "axes.labelsize": 8,
+            "ytick.major.width": 0.5, "xtick.major.pad": 1.5, "ytick.major.pad": 1.5, "axes.labelsize": 7,
             "axes.labelcolor": TEXT, "text.color": TEXT}
 
 
@@ -414,127 +411,89 @@ def _fig_ax(fig, x0, y0, x1, y1):
     return fig.add_axes([x0 / PAPER_W, y0 / PAPER_H, (x1 - x0) / PAPER_W, (y1 - y0) / PAPER_H])
 
 
-def year_labels(labels: list) -> list:
-    """'2001 T5' -> '2001': the x axis of panel a carries the acquisition year only."""
-    out = [str(t).split()[0] for t in labels]
-    if not all(len(y) == 4 and y.isdigit() for y in out):
-        raise ValueError(f"session labels must start with a 4-digit year: {labels}")
-    return out
+def figure_v3c_paper(summ: pd.DataFrame, ex: pd.DataFrame, tta_s: pd.DataFrame, labels: list, n_tta_methods: int,
+                     example: str, path: Path) -> None:
+    """figure_v3c at print size. a: per session, grey box + dots of the centred segmenter volumes, orange mean,
+    inner blue box of the pooled test-time deviations placed on the mean, explanatory text on the right.
+    b: share of the session variance for every structure (k = number of segmenters). PNG (300 dpi) + PDF."""
+    from matplotlib.patches import Rectangle  # noqa: PLC0415
 
-
-def _paper_panel_b(bx, summ: pd.DataFrame, example: str, show_k: bool) -> None:
-    """Share of the session variance per structure (shared part orange, segmenter part violet, 95% interval)."""
-    n = len(summ)
-    ys = np.arange(n)[::-1]
-    gap = 0.7  # % units: white gap between the two parts of a bar
-    for y, (_, r) in zip(ys, summ.iterrows()):
-        s = 100 * r.shared_share_of_variance
-        bx.barh(y, s, color=P_SCAN, height=0.55, zorder=2, lw=0)
-        bx.barh(y, 100 - s - gap, left=s + gap, color=P_SEG, height=0.55, zorder=2, lw=0)
-        yc = y - 0.42
-        bx.plot([100 * r.share_ci_lo, 100 * r.share_ci_hi], [yc, yc], color=TEXT, lw=0.7, zorder=3,
-                solid_capstyle="butt")
-        bx.plot([s], [yc], marker="|", ms=3.5, mew=0.8, color=TEXT, zorder=3)
-        bx.text(1.5, y, f"{s:.0f}%", va="center", ha="left", fontsize=7, color=TEXT, fontweight="bold", zorder=4)
-        bx.text(98.5, y, f"{100 - s:.0f}%", va="center", ha="right", fontsize=7, color="white",
-                fontweight="bold", zorder=4)
-    names = [f"{t} (k={k})" if show_k else t for t, k in zip(summ.display_name, summ.k_methods)]
-    bx.set_yticks(ys, names, color=TEXT)
-    for lab, key in zip(bx.get_yticklabels(), summ.structure):
-        if key == example:
-            lab.set_fontweight("bold")
-    bx.set_xlim(0, 100)
-    bx.set_xticks([0, 25, 50, 75, 100])
-    bx.set_ylim(-0.75, n - 0.45)
-    bx.set_xlabel("Share of variance, %", labelpad=2)
-    for sp in ("top", "right", "left"):
-        bx.spines[sp].set_visible(False)
-    bx.tick_params(axis="y", length=0)
-
-
-def figure_v3c_paper(summ: pd.DataFrame, ex: pd.DataFrame, tta_s: pd.DataFrame, labels: list, example: str,
-                     path: Path) -> None:
-    """v3c at print size: a = per-session boxes of the segmenters, the all-segmenter mean and the test-time
-    spread, x axis = acquisition year; b = share of the session variance for PAPER_B_STRUCTURES. Saves PNG
-    (300 dpi) and PDF next to it."""
-    from matplotlib.patches import Patch, Rectangle  # noqa: PLC0415
-
-    missing = [k for k in PAPER_B_STRUCTURES if k not in set(summ.structure)]
-    if missing:
-        raise ValueError(f"panel b structures missing from the summary: {missing}")
-    years = year_labels(labels)
     with plt.rc_context(PAPER_RC):
         fig = plt.figure(figsize=(PAPER_W, PAPER_H), dpi=300)
-        ax = _fig_ax(fig, 0.58, 0.40, 3.25, 2.17)
+        ax = _fig_ax(fig, 0.40, 0.98, 2.30, 2.92)  # the scans; the explanatory text sits right of the axes
         meths = [c for c in ex.columns if c != "all_methods_mean"]
         x = np.arange(len(ex))
         jit = np.linspace(-0.2, 0.2, len(meths))
         for i, (ses, row) in enumerate(ex.iterrows()):
             v = row[meths].to_numpy(float)
             b = box_stats(v)
-            ax.plot([i, i], [b["min"], b["max"]], color=P_BOX_EDGE, lw=0.8, zorder=1, solid_capstyle="butt")
-            ax.add_patch(Rectangle((i - 0.3, b["q1"]), 0.6, b["q3"] - b["q1"], fc=P_BOX, ec=P_BOX_EDGE, lw=0.5,
-                                   zorder=1))
-            ax.scatter(i + jit, np.sort(v), s=3.5, color=P_DOT, zorder=2, lw=0)
+            ax.plot([i, i], [b["min"], b["max"]], color="#b3b3b3", lw=0.8, zorder=1, solid_capstyle="round")
+            ax.add_patch(Rectangle((i - 0.3, b["q1"]), 0.6, b["q3"] - b["q1"], fc="#e6e6e6", ec="#b3b3b3",
+                                   lw=0.5, zorder=1))
+            ax.scatter(i + jit, np.sort(v), s=3.5, color="#8c8c8c", zorder=2, lw=0)
             t = tta_s.loc[ses]
             m = row["all_methods_mean"]
-            ax.plot([i - 0.3, i + 0.3], [m, m], color=P_SCAN, lw=2.0, zorder=3, solid_capstyle="butt")
-            ax.plot([i, i], [m + t["min"], m + t["max"]], color=P_ROT_EDGE, lw=0.7, zorder=5)
-            ax.add_patch(Rectangle((i - 0.09, m + t["q1"]), 0.18, t["q3"] - t["q1"], fc=P_ROT, ec=P_ROT_EDGE,
+            ax.plot([i - 0.3, i + 0.3], [m, m], color=C_SHARED, lw=2.0, zorder=3, solid_capstyle="butt")
+            ax.plot([i, i], [m + t["min"], m + t["max"]], color=C_TTA, lw=0.9, zorder=5)
+            ax.add_patch(Rectangle((i - 0.08, m + t["q1"]), 0.16, t["q3"] - t["q1"], fc=C_TTA, ec="white",
                                    lw=0.5, zorder=6))
-        ax.plot(x, ex["all_methods_mean"], color=P_SCAN, lw=0.9, zorder=2)
+        ax.plot(x, ex["all_methods_mean"], color=C_SHARED, lw=0.9, zorder=2, alpha=0.8)
         ax.axhline(0, color=TEXT2, lw=0.5, zorder=0)
-        ax.set_xticks(x, years, color=TEXT)
-        ax.set_xlim(-0.6, len(ex) - 0.4)
-        ax.set_ylabel("Volume vs the segmenter's\nown mean, %", labelpad=2, linespacing=1.1)
-        ax.yaxis.set_major_locator(matplotlib.ticker.MultipleLocator(2.5))
-        ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}".replace("-", "−")))
+        ax.set_xticks(x, labels, color=TEXT, rotation=40, ha="right", rotation_mode="anchor")
+        ax.set_ylabel("Volume vs the segmenter's own mean, %", labelpad=2)
+        # x in figure inches, y in data units: the text column starts just right of the last scan
+        tr = matplotlib.transforms.blended_transform_factory(fig.dpi_scale_trans, ax.transData)
+        xr = 2.36
+        lo, hi = float(ex[meths].values.min()), float(ex[meths].values.max())
+        ax.text(xr, hi + 0.6, f"blue = test-time spread\nof one segmenter: only\n4 rotated copies\n(0-5 deg), "
+                f"{n_tta_methods} segmenters\npooled (box 25-75 %,\nline min-max)", fontsize=7, color=C_TTA,
+                ha="left", va="top", linespacing=1.1, transform=tr)
+        ax.text(xr, 0.6, "orange = average of all\nsegmenters: the change\n"
+                "the scan brings", fontsize=7, color=C_SHARED, ha="left", va="top", linespacing=1.1, transform=tr)
+        ax.text(xr, lo, "grey = the segmenters\n(dots; box 25-75 %,\nline min-max): the\nsegmenter's own part",
+                fontsize=7, color=TEXT2, ha="left", va="bottom", linespacing=1.1, transform=tr)
+        ax.set_xlim(-0.5, len(ex) - 0.5)
+        ax.set_ylim(lo - 0.5, hi + 0.7)
         for sp in ("top", "right"):
             ax.spines[sp].set_visible(False)
         ax.grid(axis="y", color=GRID, lw=0.5, zorder=0)
         ttl = summ.set_index("structure").loc[example]
-        fig.text(0.04 / PAPER_W, 2.30 / PAPER_H, "a", fontsize=9, fontweight="bold", va="baseline")
-        fig.text(0.17 / PAPER_W, 2.30 / PAPER_H, f"{ttl.display_name} (left + right): {len(meths)} segmenters, "
-                 f"{len(ex)} scans", fontsize=8, va="baseline")
+        fig.text(0.03 / PAPER_W, 3.28 / PAPER_H, f"a  {ttl.display_name} (left + right): {len(meths)} segmenters"
+                 f"\n    on the same {len(ex)} scans", fontsize=8, fontweight="bold", va="top", linespacing=1.1)
 
-        sub = summ.set_index("structure").loc[PAPER_B_STRUCTURES].reset_index()
-        bx = _fig_ax(fig, 4.45, 0.40, 6.14, 2.17)
-        _paper_panel_b(bx, sub, example, show_k=False)
-        fig.text(3.45 / PAPER_W, 2.30 / PAPER_H, "b", fontsize=9, fontweight="bold", va="baseline")
-        fig.text(3.58 / PAPER_W, 2.30 / PAPER_H, "Session-to-session variance by structure", fontsize=8,
-                 va="baseline")
-        handles = [Patch(fc=P_BOX, ec=P_BOX_EDGE, lw=0.5, label="Single segmenters"),
-                   Patch(color=P_SCAN, label="Shared by all segmenters (scan)"),
-                   Patch(color=P_SEG, label="Differs between segmenters"),
-                   Patch(fc=P_ROT, ec=P_ROT_EDGE, lw=0.5, label="Test-time spread (4 rotated copies)"),
-                   plt.Line2D([], [], color=TEXT, lw=0.7, marker="|", ms=3.5, mew=0.8,
-                              label="95% bootstrap interval")]
-        fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.04 / PAPER_W, 1 - 0.03 / PAPER_H),
-                   ncol=3, frameon=False, fontsize=7, handlelength=1.2, handleheight=0.8, columnspacing=1.0,
-                   handletextpad=0.4, borderaxespad=0.0, borderpad=0.0)
-        fig.savefig(path, dpi=300)
-        fig.savefig(path.with_suffix(".pdf"))
-        plt.close(fig)
-
-
-B_FULL_W, B_FULL_H = 4.2, 2.65
-
-
-def figure_v3c_b_full(summ: pd.DataFrame, example: str, path: Path) -> None:
-    """Appendix figure: panel b with all structures and the number of segmenters k per structure."""
-    from matplotlib.patches import Patch  # noqa: PLC0415
-
-    with plt.rc_context(PAPER_RC):
-        fig = plt.figure(figsize=(B_FULL_W, B_FULL_H), dpi=300)
-        bx = fig.add_axes([1.62 / B_FULL_W, 0.36 / B_FULL_H, 2.48 / B_FULL_W, 1.86 / B_FULL_H])  # legend: 2 rows above
-        _paper_panel_b(bx, summ, example, show_k=True)
-        fig.legend(handles=[Patch(color=P_SCAN, label="Shared by all segmenters (scan)"),
-                            Patch(color=P_SEG, label="Differs between segmenters"),
-                            plt.Line2D([], [], color=TEXT, lw=0.7, marker="|", ms=3.5, mew=0.8,
-                                       label="95% bootstrap interval")],
-                   loc="upper left", bbox_to_anchor=(0.04 / B_FULL_W, 1 - 0.03 / B_FULL_H), ncol=2,
-                   frameon=False, fontsize=7, handlelength=1.2, handleheight=0.8, columnspacing=0.8,
-                   handletextpad=0.4, borderaxespad=0.0, borderpad=0.0)
+        bx = _fig_ax(fig, 5.0, 0.62, 6.12, 2.92)
+        n = len(summ)
+        ys = np.arange(n)[::-1]
+        for y, (_, r) in zip(ys, summ.iterrows()):
+            sh = 100 * r.shared_share_of_variance
+            bx.barh(y, sh, color=C_SHARED, height=0.62, zorder=2, lw=0)
+            bx.barh(y, 100 - sh, left=sh, color=C_MXS, height=0.62, zorder=2, lw=0)
+            yc = y - 0.42
+            bx.plot([100 * r.share_ci_lo, 100 * r.share_ci_hi], [yc, yc], color=TEXT, lw=0.7, zorder=3,
+                    solid_capstyle="butt")
+            bx.plot([sh], [yc], marker="|", ms=3.5, mew=0.8, color=TEXT, zorder=3)
+            bx.text(1.5, y, f"{sh:.0f} %", va="center", ha="left", fontsize=7, color="white", fontweight="bold",
+                    zorder=4)
+            bx.text(98.5, y, f"{100 - sh:.0f} %", va="center", ha="right", fontsize=7, color="white",
+                    fontweight="bold", zorder=4)
+        bx.set_yticks(ys, [f"{t} (k={k})" for t, k in zip(summ.display_name, summ.k_methods)], color=TEXT)
+        for lab, key in zip(bx.get_yticklabels(), summ.structure):
+            if key == example:
+                lab.set_fontweight("bold")
+        bx.axvline(50, color="white", lw=0.7, ls=(0, (2, 2)), zorder=3)
+        bx.set_xlim(0, 100)
+        bx.set_ylim(-0.8, n - 0.25)
+        bx.set_xlabel("Share of the session-to-session variance, %\n(black line: 95 % bootstrap interval)",
+                      labelpad=2, linespacing=1.1, loc="right")
+        bx.text(48, n - 0.2, "the scan (shared\nby all segmenters)", color=C_SHARED, fontsize=7, ha="right",
+                va="bottom", linespacing=1.1)
+        bx.text(52, n - 0.2, "the\nsegmenter", color=C_MXS, fontsize=7, ha="left", va="bottom", linespacing=1.1)
+        bx.set_xticks([0, 50, 100])
+        for sp in ("top", "right", "left"):
+            bx.spines[sp].set_visible(False)
+        bx.tick_params(axis="y", length=0)
+        fig.text(3.66 / PAPER_W, 3.28 / PAPER_H, "b  Whose change is it?", fontsize=8, fontweight="bold",
+                 va="top")
         fig.savefig(path, dpi=300)
         fig.savefig(path.with_suffix(".pdf"))
         plt.close(fig)
@@ -579,8 +538,7 @@ def main_v3c(per_session: str, plotted: str, manifest: str, volumes: str, out: s
     tta.to_csv(out / files[3], sep="\t", index=False, float_format="%.4f")
     tta_s.to_csv(out / files[4], sep="\t", index_label="session", float_format="%.4f")
     if layout == "paper":
-        figure_v3c_paper(summ, ex, tta_s, labels, EXAMPLE_V3C, out / files[0])
-        figure_v3c_b_full(summ, EXAMPLE_V3C, out / "fig2_v3c_b_all_structures.png")
+        figure_v3c_paper(summ, ex, tta_s, labels, len(tta_methods), EXAMPLE_V3C, out / files[0])
     else:
         figure_v3c(summ, ex, tta_s, labels, len(tta_methods), EXAMPLE_V3C, out / files[0])
     (out / files[5]).write_text(json.dumps(

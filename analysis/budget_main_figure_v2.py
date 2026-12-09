@@ -278,7 +278,7 @@ def draw_column(ax, col, parts, sub, xlim, lay=None, st=None):
                                        textcoords="offset points", va="center", ha="left", color=TEXT2,
                                        fontsize=fs, style="italic"))
     # last tick at least 1% before the column edge, so it never runs into the next column's "0" (e.g. "40")
-    ax.set_xticks(np.arange(0, xlim - 1.0 + 1e-9, st["tick_step"]))
+    ax.set_xticks(np.arange(0, xlim - st.get("tick_margin", 1.0) + 1e-9, st["tick_step"]))
     ax.grid(axis="x", color=GRID, lw=st["grid_lw"])
     ax.set_axisbelow(True)
     for sp in ("top", "right", "left"):
@@ -335,7 +335,7 @@ def _top_axes(fig, xlim):
     return outer, top, {c: fig.add_subplot(cols[0, i]) for i, c in enumerate(COLS)}
 
 
-def fit_xlim(parts, sub, iters=6, layout="full"):
+def fit_xlim(parts, sub, iters=12, layout="full"):
     """Column ranges in % units: each column is as wide as its bars and labels need, and every column keeps the
     same length per percent (width ratios = ranges). Text has a fixed size in pixels, so the ranges are found by
     drawing, measuring the right edge of every label in data units, and repeating until they stop changing.
@@ -366,45 +366,54 @@ def fit_xlim(parts, sub, iters=6, layout="full"):
     return new
 
 
-# ---- print-size layout (--layout paper; v2 2026-12-09, Kate: "more air"): 6.3 in text width, >= 7 pt -------
-# Same values() and the same drawing code as the full layout; what changes is size and what is drawn. Left out
-# (that text belongs in the caption or in Table 1): the coverage grid, the footnote lines, the ml equivalents,
-# the two rows without data (Maclaren, Traveling Human Phantom), the dataset subtitles, the sub-bars of image
-# rotation and rounding (their values stay in figure_values_paper.tsv and go to the caption), and the numbers
-# inside the parts of a stacked bar: each dataset has one bar and one number, its total. The brain strip is a
-# figure of its own for the appendix (figure_brain_paper).
-PAPER_W, PAPER_H = 6.3, 3.1
-PAPER_GROUPS = GROUPS[:3]  # "Not yet in the budget" has no bars
+# ---- print-size layout (--layout paper; v3 2026-12-09, Kate: "the old ones are better everywhere") ---------
+# The layout of commit 35d25e2 (the 24 x 14 in figure) redrawn at the 6.3 in text width with every text >= 7 pt:
+# legend on top, panels A-C with dataset names and subtitles, numbers inside the parts of stacked bars, the
+# image-rotation and rounding sub-bars, the coverage grid of measured sources on the right and the brain strip as
+# panel D. Left out because they do not fit at 7 pt: the ml equivalents next to the totals (the column headers keep
+# the mean volume) and the footnote lines (their content is in the caption and Appendix app:fig1).
+# Rows without data stay in the figure (Kate, 2026-12-09): Maclaren is pending; the THP row carries the measured RQ5
+# verdict from thp_rq5_verdict.tsv (passed explicitly, no default). THP volumes are never read here.
+PAPER_W, PAPER_H = 6.3, 5.36
+PAPER_SUBTITLE = {"srpbs": "9 people, 11 sites", "mrart": "125 people, worst score", "thp": "5 people, 8 sites, held out"}
+PAPER_NAME = {"thp": "THP"}  # acronym defined in the paper text
+PAPER_GROUPS = [(title, [(k, PAPER_NAME.get(k, n), PAPER_SUBTITLE.get(k, sub)) for k, n, sub in members])
+                for title, members in GROUPS]
 PAPER_LAY = _layout(PAPER_GROUPS)[0], _layout(PAPER_GROUPS)[1], _layout(PAPER_GROUPS)[3]
 PAPER_HEADS = _layout(PAPER_GROUPS)[2]
-PAPER_COL_GAP = 0.9  # % units of air after a column's widest label
-PAPER_NAME_W = 1.0  # in, dataset names left of the first column (one line each)
-PAPER_RIGHT = 0.06  # in, right margin
-PAPER_ROWS_TOP, PAPER_ROWS_BOTTOM = 2.42, 0.42  # in, from the bottom of the figure
-PAPER_BRAIN_W, PAPER_BRAIN_H = 6.3, 1.0  # in, appendix figure with the brain strip
+PAPER_COL_GAP = 0.7  # % units of air after a column's widest label
+PAPER_NAME_W = 1.44  # in, dataset names and subtitles left of the first column
+PAPER_GRID_W = 1.0  # in, coverage grid right of the bars
+PAPER_GRID_GAP = 0.10  # in, between the last bar column and the grid
+PAPER_RIGHT = 0.04  # in, right margin
+PAPER_ROWS_TOP, PAPER_ROWS_BOTTOM = 4.18, 1.66  # in, from the bottom of the figure
+PAPER_BRAIN_H = 1.0  # in, panel D strip at the bottom
 PAPER_RC = {"font.family": "DejaVu Sans", "font.size": 7, "axes.edgecolor": GRID, "axes.labelcolor": TEXT,
             "xtick.color": TEXT2, "ytick.color": TEXT, "hatch.linewidth": 0.5, "axes.titlepad": 2.0,
             "xtick.major.size": 2.0, "xtick.major.pad": 1.5, "xtick.major.width": 0.5, "xtick.labelsize": 7,
             "axes.linewidth": 0.5}
-PAPER_LEGEND = {"repeat": "Same-scanner repeat", "scanner": "Scanner offset", "protocol": "Protocol (voxel size)",
-                "geometry": "Head position (post hoc)", "motion": "Head motion"}
+PAPER_LEGEND = {"repeat": "Same-scanner repeat", "geometry": "Head position (MyConnectome skull, post hoc)",
+                "scanner": "Scanner offset", "protocol": "Protocol change by voxel size (MyConnectome)",
+                "motion": "Head motion (MR-ART, worst score)"}
+PAPER_GRID_HEAD = {"geometry": "Position", "rotation": "Rotation"}  # short, so the vertical heads fit
+PAPER_ROT_LABEL = "Image rotation, 4 copies (not in total)"
+PAPER_ROUND_LABEL = "Rounding (part of the repeat, not added)"
 
 
 def paper_title(col):
-    return "Skull scale\nno ml" if col == "skull" else f"{COL_TITLE[col]}\nmean {ML[col]:.3g} ml"
+    return "Skull measure\nscale, no ml" if col == "skull" else f"{COL_TITLE[col]}\nmean {ML[col]:.3g} ml"
 
 
-# inside_min 9: the one bar above 9% (MR-ART amygdala) carries its label inside, so the amygdala column
-# does not leave an empty band before the thalamus column (Kate, 2026-12-08)
-# part_min inf: no numbers inside the parts of a stacked bar, only the total (Kate, 2026-12-09)
-PAPER_STYLE = dict(fs=7, bar_h=0.50, sub_h=0.26, part_min=float("inf"), inside_min=9.0, ml=False, notes=False,
-                   pad=0.12, part_pad=0.1, gap=0.06, tick_step=2, grid_lw=0.5, title_fn=paper_title)
+# part_min 2.6: a part carries its own SD when it is at least 2.6 % units long (fits "2.9" at 7 pt);
+# inside_min 7.5: the two longest single-part bars (MR-ART cortex and amygdala) carry their total inside, as in 35d25e2
+PAPER_STYLE = dict(fs=7, bar_h=0.46, sub_h=0.28, part_min=2.6, inside_min=7.5, ml=False, notes=False,
+                   pad=0.45, part_pad=0.1, gap=0.06, tick_step=2, tick_margin=1.6, grid_lw=0.5, title_fn=paper_title)
 
 
 def paper_axes(fig, xlim):
     """One axes per column, side by side, width proportional to its % range (same length per percent)."""
     W, H = fig.get_size_inches()
-    x0, x1 = PAPER_NAME_W / W, 1 - PAPER_RIGHT / W
+    x0, x1 = PAPER_NAME_W / W, 1 - (PAPER_RIGHT + PAPER_GRID_W + PAPER_GRID_GAP) / W
     y0, y1 = PAPER_ROWS_BOTTOM / H, PAPER_ROWS_TOP / H
     tot = sum(xlim[c] for c in COLS)
     axes, x = {}, x0
@@ -415,13 +424,58 @@ def paper_axes(fig, xlim):
     return axes
 
 
-def figure_paper(out, sources, myc_skull):
-    """Print-size main figure (6.3 x 3.1 in): panels a-c, one bar per dataset and structure, its total as the only
-    number. Writes PNG (300 dpi), PDF and figure_values_paper.tsv (same rows as figure_values_full.tsv, including
-    the image-rotation and rounding values that are not drawn)."""
+def thp_row_text(thp):
+    """(text in the bar area, text in the grid area) of the THP row: the measured RQ5 hippocampus verdict from the
+    primary row of thp_rq5_verdict.tsv; None (explicit 'pending') says pending. No volume is read."""
+    if thp is None:
+        return "RQ5 test pending", "held out for RQ5"
+    h = thp[thp["structure"] == "hippocampus"]
+    if len(h) != 1:
+        raise SystemExit("THP verdict: expected one primary hippocampus row")
+    h = h.iloc[0]
+    inside = h["ci_lo"] <= h["predicted_sd_pct"] <= h["ci_hi"]
+    bar = (f"RQ5, hippocampus: predicted {h['predicted_sd_pct']:.2f}%, observed {h['observed_sd_pct']:.2f}%\n"
+           f"(95% interval of the observed value {h['ci_lo']:.2f} to {h['ci_hi']:.2f})")
+    return bar, "prediction " + ("inside" if inside else "outside") + "\nthe interval"
+
+
+def draw_grid_paper(ax, cover, thp_grid):
+    rows, row_y, y_max = PAPER_LAY
+    ax.set_xlim(-0.5, len(GRID_SRC) - 0.5)
+    ax.set_ylim(y_max, -0.5)
+    ax.axis("off")
+    for j, s in enumerate(GRID_SRC):
+        ax.text(j, -0.45, PAPER_GRID_HEAD.get(s, GRID_HEAD[s]), ha="center", va="bottom", fontsize=7,
+                color=TEXT, rotation=90)
+    for r, (key, _, _) in zip(row_y, rows):
+        if key in ("maclaren", "thp"):
+            ax.text((len(GRID_SRC) - 1) / 2, r - 0.1, "not segmented yet" if key == "maclaren" else thp_grid,
+                    ha="center", va="center", color=TEXT2, fontsize=7, style="italic")
+            continue
+        for j, s in enumerate(GRID_SRC):
+            col, kind = GRID_COL[s], cover[key][s]
+            box = (j - 0.34, r - 0.1 - 0.3)
+            if kind in ("bar", "apart"):
+                ax.add_patch(Rectangle(box, 0.68, 0.6, color=col, lw=0))
+            elif kind == "inside":
+                ax.add_patch(Rectangle(box, 0.68, 0.6, facecolor="white", edgecolor=ROUND_EDGE, hatch=ROUND_HATCH,
+                                       lw=0.5))
+            else:
+                ax.add_patch(Rectangle(box, 0.68, 0.6, facecolor=BLANK, edgecolor=GRID, lw=0.5))
+
+
+def figure_paper(out, sources, myc_skull, thp, brain_fn):
+    """Print-size main figure in the 35d25e2 layout (6.3 x PAPER_H in): legend, panels A-C with sub-bars and part
+    values, coverage grid, panel D brain strip (brain_fn(fig, ax, paper=True)). thp: primary rows of
+    thp_rq5_verdict.tsv or None for an explicit 'pending'. Writes PNG (300 dpi), PDF and figure_values_paper.tsv
+    (same rows as figure_values_full.tsv)."""
     src = pd.read_csv(sources, sep="\t")
     parts, rot, rnd = values(src, myc_skull)
-    sub = {}  # no sub-bars in the print layout; rotation and rounding are in the caption and the TSV
+    cover = {k: dict(v) for k, v in COVER.items()}
+    if myc_skull == "position_adjusted":
+        cover["myc"]["geometry"] = "bar"
+    sub = sub_bars(rot, rnd)
+    thp_bar, thp_grid = thp_row_text(thp)
     with plt.rc_context(PAPER_RC):
         xlim = fit_xlim(parts, sub, layout="paper")
         fig = plt.figure(figsize=(PAPER_W, PAPER_H), dpi=300)
@@ -432,29 +486,47 @@ def figure_paper(out, sources, myc_skull):
         rows, row_y, _ = PAPER_LAY
         fig_x = blended_transform_factory(fig.transFigure, a0.transData)
         for title, yh in PAPER_HEADS:
-            # drawn by the figure above the axes, on a white box, so it runs across the first column's grid
             fig.text(0.04 / PAPER_W, yh, title, transform=fig_x, ha="left", va="center", fontsize=7, color=TEXT,
                      style="italic", zorder=5, bbox=dict(fc="white", ec="none", pad=0.6))
             for c in COLS:
-                axes[c].axhline(yh + 0.24, color=GRID, lw=0.5, zorder=0)
-        name_x = (PAPER_NAME_W - 0.06) / PAPER_W
-        for r, (key, name, _) in zip(row_y, rows):
-            a0.text(name_x, r - 0.1, name, transform=fig_x, ha="right", va="center", fontsize=7, color=TEXT)
-        top_in = PAPER_ROWS_TOP + 0.31  # above the two-line column titles
-        for c, letter, label in (("skull", "a", "Bone"), ("cortex", "b", "Cortex"),
-                                 ("hippocampus", "c", "Deep structures")):
-            fig.text(axes[c].get_position().x0, top_in / PAPER_H, letter, fontsize=9, fontweight="bold", color=TEXT,
-                     va="baseline")
-            fig.text(axes[c].get_position().x0 + 0.13 / PAPER_W, top_in / PAPER_H, label, fontsize=8, color=TEXT,
-                     va="baseline")
-        xc = (axes["skull"].get_position().x0 + axes["thalamus"].get_position().x1) / 2
-        fig.text(xc, (PAPER_ROWS_BOTTOM - 0.17) / PAPER_H, "SD, % of structure volume (same scale in every column)",
-                 ha="center", va="top", fontsize=8, color=TEXT)
-        handles = [Patch(color=SRC[s][1], label=PAPER_LEGEND[s]) for s in STACK]
-        # one line, in stack order: repeat, head position, scanner, protocol, motion ("n.m." is in the caption)
-        fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.03 / PAPER_W, 1 - 0.03 / PAPER_H), ncol=5,
-                   frameon=False, fontsize=7, handlelength=1.1, handleheight=0.8, columnspacing=0.9,
-                   labelspacing=0.3, handletextpad=0.4, borderaxespad=0.0, borderpad=0.0)
+                axes[c].axhline(yh + 0.24, color="#cfcfcf", lw=0.5, zorder=0)
+        name_x = (PAPER_NAME_W - 0.05) / PAPER_W
+        for r, (key, name, subl) in zip(row_y, rows):
+            a0.text(name_x, r - 0.2, name, transform=fig_x, ha="right", va="center", fontsize=7, color=TEXT,
+                    fontweight="bold")
+            a0.text(name_x, r + 0.25, subl, transform=fig_x, ha="right", va="center", fontsize=7, color=TEXT2)
+            if key in ("maclaren", "thp"):
+                fig.text(a0.get_position().x0 + 0.03 / PAPER_W, r - 0.1, "pending" if key == "maclaren" else thp_bar,
+                         transform=fig_x, ha="left", va="center", fontsize=7,
+                         color=TEXT2 if key == "maclaren" else TEXT, style="italic" if key == "maclaren" else "normal",
+                         zorder=5, bbox=dict(fc="white", ec="none", pad=0.6))
+        top_in = PAPER_ROWS_TOP + 0.52  # above the two-line column titles and the vertical grid heads
+        for c, letter, label in (("skull", "A", "Bone"), ("cortex", "B", "Cortex"),
+                                 ("hippocampus", "C", "Deep structures")):
+            fig.text(axes[c].get_position().x0, top_in / PAPER_H, f"{letter}  {label}", fontsize=8,
+                     fontweight="bold", color=TEXT, va="baseline")
+        fig.text(a0.get_position().x0, (PAPER_ROWS_BOTTOM - 0.19) / PAPER_H,
+                 "total SD in % of the structure volume, same scale in every column", ha="left", va="top",
+                 fontsize=7, color=TEXT2)
+        gx0 = PAPER_W - PAPER_RIGHT - PAPER_GRID_W
+        axg = fig.add_axes([gx0 / PAPER_W, PAPER_ROWS_BOTTOM / PAPER_H, PAPER_GRID_W / PAPER_W,
+                            (PAPER_ROWS_TOP - PAPER_ROWS_BOTTOM) / PAPER_H])
+        draw_grid_paper(axg, cover, thp_grid)
+        fig.text(1 - PAPER_RIGHT / PAPER_W, top_in / PAPER_H, "Sources measured", fontsize=8, fontweight="bold",
+                 color=TEXT, va="baseline", ha="right")
+        axb = fig.add_axes([0.04 / PAPER_W, 0.02 / PAPER_H, 1 - 0.08 / PAPER_W, (PAPER_BRAIN_H - 0.04) / PAPER_H])
+        brain_fn(fig, axb, paper=True)
+        fig.text(0.04 / PAPER_W, (PAPER_BRAIN_H + 0.12) / PAPER_H,
+                 "D  Within-person SD by region, median over 4 datasets (all sources together)", fontsize=8,
+                 fontweight="bold", color=TEXT, va="baseline")
+        stack = [s for s in STACK if s != "geometry" or myc_skull == "position_adjusted"]
+        handles = [Patch(color=SRC[s][1], label=PAPER_LEGEND[s]) for s in stack]
+        handles += [Patch(color=ROT_COL, label=PAPER_ROT_LABEL),
+                    Patch(facecolor="white", edgecolor=ROUND_EDGE, hatch=ROUND_HATCH, lw=0.5, label=PAPER_ROUND_LABEL),
+                    Patch(facecolor=BLANK, edgecolor=GRID, lw=0.5, label="not measured (n.m.)")]
+        fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.04 / PAPER_W, 1 - 0.04 / PAPER_H), ncol=2,
+                   frameon=False, fontsize=7, handlelength=1.4, handleheight=0.8, columnspacing=1.5,
+                   labelspacing=0.25, handletextpad=0.4, borderaxespad=0.0, borderpad=0.0)
         out.mkdir(parents=True, exist_ok=True)
         png = out / "budget_main_figure_v2_paper.png"
         fig.savefig(png, dpi=300)
@@ -466,22 +538,6 @@ def figure_paper(out, sources, myc_skull):
                  + [dict(dataset=k, structure=c, source="rounding_inside_repeat", sd_pct=v)
                     for (k, c), v in rnd.items()]).to_csv(out / "figure_values_paper.tsv", sep="\t", index=False,
                                                           float_format="%.3f")
-    return png
-
-
-def figure_brain_paper(out, brain_fn):
-    """Appendix figure (6.3 x 1.0 in): the brain strip that was panel d of the main figure, unchanged values
-    (budget_brain_panel.py writes brain_views.npz). The title goes into the LaTeX caption."""
-    with plt.rc_context(PAPER_RC):
-        fig = plt.figure(figsize=(PAPER_BRAIN_W, PAPER_BRAIN_H), dpi=300)
-        axb = fig.add_axes([0.04 / PAPER_BRAIN_W, 0.02 / PAPER_BRAIN_H, 1 - 0.08 / PAPER_BRAIN_W,
-                            1 - 0.04 / PAPER_BRAIN_H])
-        brain_fn(fig, axb, paper=True)
-        out.mkdir(parents=True, exist_ok=True)
-        png = out / "budget_brain_strip_paper.png"
-        fig.savefig(png, dpi=300)
-        fig.savefig(png.with_suffix(".pdf"))
-        plt.close(fig)
     return png
 
 
@@ -599,9 +655,13 @@ def main():
     p.add_argument("--position-regression", type=Path,
                    help="position_regression.tsv; required with --myc-skull position_adjusted")
     p.add_argument("--layout", choices=["full", "paper"], default="full",
-                   help="full: the 24 x 14 in layout (default, unchanged); paper: 6.3 x 3.1 in print layout "
-                        "plus the appendix brain strip")
+                   help="full: the 24 x 14 in layout (default, unchanged); paper: the same layout at 6.3 in "
+                        "print width, >= 7 pt")
+    p.add_argument("--thp-verdict", default=None,
+                   help="paper layout only, required there: thp_rq5_verdict.tsv for the THP row, or 'pending'")
     a = p.parse_args()
+    if a.layout == "paper" and a.thp_verdict is None:
+        p.error("--layout paper needs --thp-verdict <tsv|pending>; the THP row is never left empty")
     if a.myc_skull == "position_adjusted" and not a.position_regression:
         p.error("--myc-skull position_adjusted needs --position-regression")
     brain_fn = None
@@ -615,9 +675,8 @@ def main():
     if a.layout == "paper":
         if a.mode != "full":
             p.error("--layout paper draws the full figure; use --mode full")
-        png = figure_paper(a.out, a.sources, a.myc_skull)
-        if brain_fn is not None:
-            print(figure_brain_paper(a.out, brain_fn))
+        from budget_fig3_v2 import load_thp_verdict  # noqa: PLC0415  (same folder, on sys.path above)
+        png = figure_paper(a.out, a.sources, a.myc_skull, load_thp_verdict(a.thp_verdict), brain_fn)
     else:
         png = figure(a.mode, a.out, a.sources, a.myc_skull, brain_fn, a.position_regression)
     (a.out / f"run_config_{a.mode}{'_paper' if a.layout == 'paper' else ''}.json").write_text(json.dumps({k: str(v) for k, v in vars(a).items()}, indent=2))
