@@ -276,11 +276,13 @@ def test_fig2_paper_has_old_layout_elements(monkeypatch, tmp_path):
     ax_a, ax_b = fig.axes[0], fig.axes[1]
     assert [t.get_text() for t in ax_a.get_xticklabels()] == labels
     text = " | ".join(t.get_text() for t in _shown_texts(fig))
-    # v0.14 (Kate): a legend names the conditions and the segmenters; how to read a box is in the caption
+    # v0.19 (Kate): only a short legend inside panel a; the details are in the caption
     flat = text.replace("\n", " ")
-    for kept in ("b  Whose change is it?", "Original scan, 9 segmenters", "Average of the 9", "4 rotated copies",
-                 "7 segmenters", "One person, 9 scans", "the scan (shared", "segmenter"):
+    for kept in ("b  Whose change is it?", "segmenters (9)", "average of 9", "rotation range",
+                 "the scan (shared", "segmenter"):
         assert kept in flat, kept
+    assert ax_a.get_legend() is not None and not fig.legends  # legend inside the axes, no side block
+    assert "Original scan" not in flat and "One person" not in flat
     assert "test-time" not in flat and "box 25-75" not in flat  # rotated copies only; TTA was not run
     names = [f"{t} (k=9)" for _, t in f2.STRUCTURES]
     assert [t.get_text() for t in ax_b.get_yticklabels()] == names[::-1] or \
