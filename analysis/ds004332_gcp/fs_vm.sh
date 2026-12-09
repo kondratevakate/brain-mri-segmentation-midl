@@ -9,6 +9,8 @@
 #   run SHA_LIST P THR    segment every input of SHA_LIST (already under $BASE/raw) with P parallel
 #                         containers, THR CPU threads each; resumable (DONE skipped), a STOP file stops new starts
 #   progress              one line: done / failed / total, elapsed, ETA, running containers
+#   finish GRACE_MIN      write ALL_FINISHED and power the VM off after GRACE_MIN minutes (pull window);
+#                         chain as `fs_vm.sh run ...; fs_vm.sh finish 60` so it fires even if the run fails
 # BASE must be set explicitly (one BASE per dataset).
 set -u
 : "${BASE:?set BASE explicitly}"
@@ -85,6 +87,14 @@ run)
   relpaths "$LIST" | xargs -P "$P" -I{} bash -c 'seg_one "$1" "$2"' _ {} "$THR"
   echo "RUN_FINISHED $(date -u +%FT%TZ): $(grep -c -P '\tDONE\t' "$STATUS") done, $(grep -c -P '\tFAILED\t' "$STATUS") failed" | tee -a "$BASE/usage.log"
   ;;
+finish)
+  # Run after `run` with `;` (not `&&`), so the VM powers off whether the run succeeded or not. GRACE_MIN is the
+  # pull window in minutes; a laptop watcher that sleeps can no longer keep an idle GPU VM billed until max-run.
+  GRACE=${2:?grace minutes}
+  case "$GRACE" in ''|*[!0-9]*) echo "GRACE_MIN must be a whole number of minutes"; exit 2 ;; esac
+  echo "ALL_FINISHED $(date -u +%FT%TZ), poweroff in ${GRACE} min" | tee -a "$BASE/usage.log"
+  sudo shutdown -h "+$GRACE"
+  ;;
 progress)
   d=$(grep -c -P '\tDONE\t' "$STATUS" 2>/dev/null); fl=$(grep -c -P '\tFAILED\t' "$STATUS" 2>/dev/null)
   tot=$(cat "$BASE/run_total" 2>/dev/null || echo 0); st=$(cat "$BASE/run_start" 2>/dev/null || date -u +%s)
@@ -92,5 +102,5 @@ progress)
   if [ "${d:-0}" -gt 0 ]; then eta=$(( el * left / (d + fl) )); else eta=-1; fi
   echo "$(date -u +%FT%TZ) done ${d:-0} failed ${fl:-0} total $tot elapsed ${el}s eta ${eta}s running $(sudo docker ps -q | wc -l)"
   ;;
-*) echo "usage: BASE=<dir> $0 setup | fetch SHA_LIST URL | run SHA_LIST P THREADS | progress"; exit 2 ;;
+*) echo "usage: BASE=<dir> $0 setup | fetch SHA_LIST URL | run SHA_LIST P THREADS | finish GRACE_MIN | progress"; exit 2 ;;
 esac

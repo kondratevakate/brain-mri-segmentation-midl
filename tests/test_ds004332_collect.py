@@ -40,3 +40,31 @@ def test_failed_scan_is_empty_not_zero(tmp_path, monkeypatch):
     assert float(rows["sub-01_acq-mpragepmcoff_rec-wore_run-02"]["Total-Hippocampus"]) == 4527.3 + 4561.7
     assert rows["sub-02_acq-mpragepmcoff_rec-wore_run-02"]["Left-Hippocampus"] == ""
     assert rows["sub-02_acq-mpragepmcoff_rec-wore_run-02"]["Total-Hippocampus"] == ""
+
+
+def _run_fs_vm(tmp_path, *args):
+    import shutil
+    import subprocess
+    bash = shutil.which("bash")
+    if bash is None:
+        import pytest
+        pytest.skip("bash not available")
+    base = (tmp_path / "base").as_posix()
+    script = (ROOT / "analysis/ds004332_gcp/fs_vm.sh").as_posix()
+    # An exported function shadows any sudo binary (Windows ships its own sudo.exe).
+    stub = 'sudo() { echo "SUDO $*" >> "$BASE/sudo_calls"; }; export -f sudo; '
+    cmd = f'export BASE="{base}"; {stub}bash "{script}" ' + " ".join(args)
+    return subprocess.run([bash, "-c", cmd], capture_output=True, text=True), tmp_path / "base"
+
+
+def test_fs_vm_finish_powers_off_after_grace(tmp_path):
+    r, base = _run_fs_vm(tmp_path, "finish", "60")
+    assert r.returncode == 0, r.stderr
+    assert "ALL_FINISHED" in (base / "usage.log").read_text()
+    assert (base / "sudo_calls").read_text().strip() == "SUDO shutdown -h +60"
+
+
+def test_fs_vm_finish_requires_whole_minutes(tmp_path):
+    r, base = _run_fs_vm(tmp_path, "finish", "now")
+    assert r.returncode == 2
+    assert not (base / "sudo_calls").exists()
