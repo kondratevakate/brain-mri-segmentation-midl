@@ -803,3 +803,24 @@ def test_tex_v016_style_pass_headings_captions_acronyms():
     body = "\n".join(ln for ln in tex.splitlines() if not ln.lstrip().startswith("%"))
     for short in re.findall(r"\\acrodef\{([A-Za-z]+)\}", tex):
         assert re.search(r"\\ac[a-z]*\*?\{%s\}" % short, body), short
+
+
+def test_tex_v017_provider_citations_and_acknowledgments():
+    """v0.17 citation check (Kate, 2026-12-09): each dataset provider's requested citation and acknowledgment sentence
+    is present, every cited key is defined in the bib and every bib entry is cited, Maclaren is in the ethics list."""
+    import re
+
+    tex = _paper_tex()
+    bib = (Path(__file__).resolve().parents[1] / "midl2027" / "extension.bib").read_text(encoding="utf-8")
+    body = "\n".join(ln for ln in tex.splitlines() if not ln.lstrip().startswith("%"))
+    for sentence in ("obtained from the OpenNeuro database (ds000031)",
+                     "This data was obtained from the OpenfMRI database. Its accession number is ds000239.",
+                     "obtained from the DecNef Project Brain Data Repository"):
+        assert sentence in body, sentence
+    assert "Eichhorn2022PMC" in body and "Plis2024brainchop" in body and "Henschel2022VINN" in body
+    ethics = body[body.index(r"\paragraph{Ethics and Consent per Dataset.}"):]
+    assert "Maclaren: written informed consent" in ethics and "Stanford University" in ethics
+    assert "Maclaren ethics and consent sentence" not in tex
+    cited = {k.strip() for g in re.findall(r"\\cite[pt]?\{([^}]*)\}", body) for k in g.split(",")}
+    defined = set(re.findall(r"^@\w+\{([^,]+),", bib, re.M))
+    assert cited == defined, (cited - defined, defined - cited)
