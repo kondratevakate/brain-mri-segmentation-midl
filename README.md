@@ -82,4 +82,4 @@ For the published MIDL 2026 paper, use the BibTeX in [`midl2026/README.md`](midl
 
 ## License
 
-The LaTeX template class (`midl.cls`) is subject to the [LaTeX Project Public License](https://www.latex-project.org/lppl/lppl-1-3c/). The published MIDL 2026 paper is CC BY 4.0.
+The LaTeX template class (`midl.cls`) is subject to the [LaTeX Project Public License](https://www.latex-project.org/lppl/lppl-1-3c/).

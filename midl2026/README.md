@@ -48,4 +48,3 @@ From the PMLR paper page:
 }
 ```
 
-The paper is published under CC BY 4.0.
