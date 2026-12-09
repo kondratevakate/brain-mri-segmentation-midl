@@ -385,7 +385,7 @@ def test_tex_figure_panels_match_restored_layouts():
         assert gone not in tex, gone
     for png in ("fig_brain_strip.png", "fig2_all_structures.png", "fig3_heatmaps.png"):
         assert not (Path(__file__).resolve().parents[1] / "midl2027" / png).exists()
-    assert r"Figure~\ref{fig:correlation}b)" in tex  # C8 / C9: the prediction squares
+    assert r"Figure~\ref{fig:correlation}b)" in tex  # RQ5 results: the prediction squares
     assert r"Figure~\ref{fig:correlation}c uses" in tex  # SRPBS appendix: the bars
 
 
@@ -534,7 +534,7 @@ def test_tex_review_v07_must_rows():
     """Review v0.7 must rows applied in v0.9 (2026-12-09)."""
     tex = _paper_tex()
     assert r"\section{Results (exploratory)}" not in tex and r"\section{Results}" in tex  # M2
-    assert tex.index(r"\textbf{C8.") < tex.index(r"\textbf{C9.")  # M1
+    assert tex.index("Between the already-seen datasets") < tex.index(r"On the held-out \ac{THP}, the pre-specified")  # M1
     assert "a failure is strong" not in tex  # M9
     assert r"scanner 3.10\%, residual 0.92\%" in tex  # M10
     assert r"\citep{Tustison2021ANTsX}" in tex  # M4
@@ -612,3 +612,33 @@ def test_fig4_symlog_ticks_are_thinned(monkeypatch, tmp_path):
     boxes = sorted((t.get_window_extent(rend) for t in ax2.get_yticklabels() if t.get_text()), key=lambda b: b.y0)
     gaps = [b.y0 - a.y1 for a, b in zip(boxes, boxes[1:])]
     assert min(gaps) > 0, gaps  # no two tick labels touch
+
+
+def test_tex_keeps_only_rq_content_and_rq5_refuted_wording():
+    """Kate (2026-12-09, v0.12): the paper keeps only RQ1-5 content (time-of-day and negative-control
+    exposures removed), and RQ5 says the pre-specified test refuted the budget, led by the all-8-scanner result."""
+    tex = _paper_tex()
+    low = tex.lower()
+    for gone in ("lunar", "geomagnetic", "matzka2021", "nakamura2015", "time of day", "negative control"):
+        assert gone not in low, gone
+    assert "not confirmed" not in low
+    assert "held without" not in low
+    abstract = tex[tex.index(r"\begin{abstract}"):tex.index(r"\end{abstract}")]
+    c9 = tex[tex.index(r"\subsection{Does the budget add up? (RQ5)}"):tex.index(r"\section{Discussion}")]
+    for part in (abstract, c9):
+        assert "refuted the budget for the hippocampus" in part
+        assert part.index("3.23") < part.index("1.34")  # primary all-8 result first, the outlier in brackets
+    bib = (Path(__file__).resolve().parents[1] / "midl2027" / "extension.bib").read_text(encoding="utf-8")
+    assert "Matzka2021" not in bib and "Nakamura2015" not in bib
+
+
+def test_tex_results_have_no_claim_numbers():
+    """Kate (2026-12-09, v0.12): findings sit under one heading per RQ, without C1-C9 labels or bold run-ins."""
+    import re
+
+    tex = _paper_tex()
+    assert not re.search(r"\bC[1-9]\b", tex)
+    results = tex[tex.index(r"\section{Results}"):tex.index(r"\section*{Ethics statement}")]
+    assert r"\textbf{" not in results
+    for rq in range(1, 6):
+        assert re.search(r"\\subsection\{[^}]*\(RQ%d\)\}" % rq, results), rq
