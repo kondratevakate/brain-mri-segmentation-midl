@@ -20,7 +20,7 @@ Software such as FreeSurfer, FastSurfer and SynthSeg turns one T1-weighted brain
 | [`analysis/`](analysis/) | Scripts behind the MIDL 2027 numbers and figures; groups below |
 | [`tests/`](tests/) | Tests of the analysis code on synthetic data, plus a check that no personal paths are committed |
 | [`docs/PREREGISTRATION_extension.md`](docs/PREREGISTRATION_extension.md) | Research questions RQ1 to RQ5, measures and decision rules of the MIDL 2027 study; frozen versions are git tags (`prereg-v0.14`) |
-| [`midl2026/`](midl2026/README.md) | MIDL 2026 paper, camera-ready package, template variants and notes; see its README |
+| [`midl2026/`](midl2026/README.md) | MIDL 2026 paper, camera-ready package and notes; see its README |
 | `midl.cls`, `orcid.png` | MIDL LaTeX class, used by both papers |
 | [`FUTURE_WORK.md`](FUTURE_WORK.md) | Ideas written after the MIDL 2026 acceptance |
 | [`AGENTS.md`](AGENTS.md) | Short guide for coding agents: where to look, rules, how to build and test |
@@ -82,4 +82,4 @@ For the published MIDL 2026 paper, use the BibTeX in [`midl2026/README.md`](midl
 
 ## License
 
-The LaTeX template material (`midl.cls`, template variants) is subject to the [LaTeX Project Public License](https://www.latex-project.org/lppl/lppl-1-3c/). The published MIDL 2026 paper is CC BY 4.0.
+The LaTeX template class (`midl.cls`) is subject to the [LaTeX Project Public License](https://www.latex-project.org/lppl/lppl-1-3c/). The published MIDL 2026 paper is CC BY 4.0.
