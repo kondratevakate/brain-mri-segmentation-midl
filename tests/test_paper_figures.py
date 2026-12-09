@@ -642,3 +642,25 @@ def test_tex_results_have_no_claim_numbers():
     assert r"\textbf{" not in results
     for rq in range(1, 6):
         assert re.search(r"\\subsection\{[^}]*\(RQ%d\)\}" % rq, results), rq
+
+
+def test_tex_coauthor_top15_v013():
+    """Kate approved the co-author top 15 (2026-12-09, v0.13): model written once, one term for the scanner
+    variance, Fig 6a cited in the text, RQ5 in the Discussion, Maclaren kept as pending with its reason."""
+    tex = _paper_tex()
+    low = tex.lower()
+    assert "% >>> KATE REVIEW (model)" in tex
+    assert r"y_{pst}=\mu+a_p+b_s+c_{ps}+e_{pst}" in tex  # the model of budget_covariance.fit_vc
+    import re
+
+    assert not re.search(r"(?<!by-)scanner term", low) and "site component" not in low
+    assert r"Figure~\ref{fig:correlation}a" in tex
+    assert "9 sets" not in tex and "below 0.01" not in tex
+    assert "Methods that correct these errors are the subject of a separate study." not in tex
+    assert "As an additional reference inside the body" not in tex
+    cap1 = _caption(tex, "fig:budget")
+    assert "Maclaren" in cap1 and "pending" in cap1 and "quality check" in cap1
+    disc = tex[tex.index(r"\section{Discussion}"):tex.index(r"\section{Limitations}")]
+    assert "does not transfer" in disc and "3.23" in disc and "refuted the budget" in disc
+    abstract = tex[tex.index(r"\begin{abstract}"):tex.index(r"\end{abstract}")]
+    assert "1.2\\%" in abstract and "traveling-subject" not in abstract and "ON-Harmony" not in abstract
