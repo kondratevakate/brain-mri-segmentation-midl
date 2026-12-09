@@ -184,14 +184,17 @@ def figure(mats: dict, clos: pd.DataFrame, lev: pd.DataFrame, path: Path) -> Non
     plt.close(fig)
 
 
-# ---- print-size layout (--layout paper, 2026-12-08): 6.3 in wide, DejaVu Sans, >= 7 pt ---------------------
-# Same tables. Panel c uses neutral wording (the "lever = data / models" framing and the models'-share column
-# are withdrawn) and the colours shared with Figures 1 and 2: same-scanner repeat = Figure 1 repeat blue,
-# site effect seen by both segmenters = Figure 1 scanner orange, part that differs between segmenters = violet.
-# The (b) transfer marks of panel c are not drawn (panel b shows them).
+# ---- print-size layout (--layout paper; v2 2026-12-09, Kate: "more air"): 6.3 in wide, DejaVu Sans, >= 7 pt ------
+# Same tables. One row: a = predicted vs observed SD on the two already-seen multi-scanner datasets, b = the
+# between-site variance on SRPBS split by segmenter. The correlation heatmaps are an appendix figure of their own
+# (figure_heatmaps_paper); the empty Traveling Human Phantom panel is not drawn until RQ5 has run. Panel b uses
+# neutral wording (no "lever" framing, no models'-share column) and the colours shared with Figures 1 and 2:
+# same-scanner repeat = Figure 1 repeat blue, site effect seen by both segmenters = Figure 1 scanner orange,
+# part that differs between segmenters = violet.
 P_REPEAT, P_SITE, P_SEG = "#257de0", "#f47230", "#6a4ce2"
 P_INK, P_TEXT2, P_GRID, P_POINT = "#191919", "#666666", "#d9d9d9", "#3d3d3d"
-PAPER_W, PAPER_H = 6.3, 4.6
+PAPER_W, PAPER_H = 6.3, 2.35
+HEAT_W, HEAT_H = 4.2, 2.1
 PAPER_RC = {"font.family": "DejaVu Sans", "font.size": 7, "text.color": P_INK, "axes.labelcolor": P_INK,
             "axes.edgecolor": P_TEXT2, "axes.linewidth": 0.5, "xtick.color": P_TEXT2, "ytick.color": P_TEXT2,
             "xtick.labelsize": 7, "ytick.labelsize": 7, "axes.labelsize": 8, "xtick.major.size": 2.0,
@@ -200,13 +203,15 @@ PAPER_RC = {"font.family": "DejaVu Sans", "font.size": 7, "text.color": P_INK, "
 
 
 def _ax(fig, x0, y0, x1, y1):
-    """Axes from figure inches (left, bottom, right, top)."""
-    return fig.add_axes([x0 / PAPER_W, y0 / PAPER_H, (x1 - x0) / PAPER_W, (y1 - y0) / PAPER_H])
+    """Axes from figure inches (left, bottom, right, top), for any figure size."""
+    W, H = fig.get_size_inches()
+    return fig.add_axes([x0 / W, y0 / H, (x1 - x0) / W, (y1 - y0) / H])
 
 
 def _letter(fig, x, y, letter, title):
-    fig.text(x / PAPER_W, y / PAPER_H, letter, fontsize=9, fontweight="bold", va="baseline")
-    fig.text((x + 0.13) / PAPER_W, y / PAPER_H, title, fontsize=8, va="baseline")
+    W, H = fig.get_size_inches()
+    fig.text(x / W, y / H, letter, fontsize=9, fontweight="bold", va="baseline")
+    fig.text((x + 0.13) / W, y / H, title, fontsize=8, va="baseline")
 
 
 def rho_label(v: float) -> str:
@@ -215,9 +220,9 @@ def rho_label(v: float) -> str:
     return ("\u2212" if v < 0 else "") + t
 
 
-def paper_panel_a(fig, mats: dict):
+def paper_heatmaps(fig, mats: dict, x0: float, y_top: float) -> None:
+    """The two lower-triangle Spearman matrices (repeat, scanner change) and one colour bar."""
     cell = 0.28
-    x0, y_top = 0.36, 3.80
     im = None
     for k, (title, res) in enumerate(mats.items()):
         left = x0 + k * (5 * cell + 0.08)
@@ -250,33 +255,27 @@ PAPER_LABEL_OFFSET = {("ON-Harmony", "white_matter"): (-3, 3, "right", "bottom")
                       ("ON-Harmony", "amygdala"): (-3, 3, "right", "bottom"),
                       ("SRPBS", "white_matter"): (-3, -3, "right", "top"),
                       ("SRPBS", "cortex"): (-4, 0, "right", "center")}
+PAPER_SCATTER = [("ON-Harmony", "SRPBS"), ("SRPBS", "ON-Harmony")]  # (observed on, scanner part from)
 
 
-def paper_panel_b(fig, clos: pd.DataFrame) -> None:
+def paper_panel_a(fig, clos: pd.DataFrame) -> None:
+    """Predicted vs observed within-person SD across scanners, one square per already-seen dataset."""
     prim = clos[clos["variant"] == "primary"]
     lim = float(np.ceil(prim[["observed_sd", "pred_hi"]].to_numpy().max() + 0.5))
-    side, y0 = 1.36, 0.36
-    lefts = [0.48, 2.55, 4.62]
-    specs = [("ON-Harmony", "SRPBS"), ("SRPBS", "ON-Harmony"), None]
-    for k, (left, spec) in enumerate(zip(lefts, specs)):
+    side, y0 = 1.40, 0.36
+    for k, (left, (target, source)) in enumerate(zip([0.42, 2.10], PAPER_SCATTER)):
         ax = _ax(fig, left, y0, left + side, y0 + side)
         ax.plot([0, lim], [0, lim], color=P_GRID, lw=0.8, zorder=1)
-        if spec is not None:
-            target, source = spec
-            t = prim[prim["target"] == target]
-            ax.errorbar(t["predicted_sd"], t["observed_sd"],
-                        xerr=[t["predicted_sd"] - t["pred_lo"], t["pred_hi"] - t["predicted_sd"]],
-                        fmt="o", ms=4, color=P_POINT, ecolor=P_POINT, elinewidth=0.8, capsize=0, mec="white",
-                        mew=0.6, zorder=3)
-            for r in t.itertuples():
-                dx, dy, ha, va = PAPER_LABEL_OFFSET.get((target, r.structure), (3, 3, "left", "bottom"))
-                ax.annotate(SHORT[r.structure], (r.predicted_sd, r.observed_sd), xytext=(dx, dy),
-                            textcoords="offset points", fontsize=7, color=P_INK, ha=ha, va=va)
-            ax.set_title(f"Observed on {target}\n(scanner part from {source})", fontsize=7, pad=3, linespacing=1.1)
-        else:
-            ax.set_title("Held-out Traveling Human Phantom\n(THP, 8 sites), hippocampus", fontsize=7, pad=3,
-                         linespacing=1.1)
-            ax.text(0.35 * lim, 0.8 * lim, "result pending", ha="center", va="center", color=P_TEXT2, fontsize=7)
+        t = prim[prim["target"] == target]
+        ax.errorbar(t["predicted_sd"], t["observed_sd"],
+                    xerr=[t["predicted_sd"] - t["pred_lo"], t["pred_hi"] - t["predicted_sd"]],
+                    fmt="o", ms=4, color=P_POINT, ecolor=P_POINT, elinewidth=0.8, capsize=0, mec="white",
+                    mew=0.6, zorder=3)
+        for r in t.itertuples():
+            dx, dy, ha, va = PAPER_LABEL_OFFSET.get((target, r.structure), (3, 3, "left", "bottom"))
+            ax.annotate(SHORT[r.structure], (r.predicted_sd, r.observed_sd), xytext=(dx, dy),
+                        textcoords="offset points", fontsize=7, color=P_INK, ha=ha, va=va)
+        ax.set_title(f"Observed on {target}\n(scanner part from {source})", fontsize=7, pad=3, linespacing=1.1)
         ax.set(xlim=(0, lim), ylim=(0, lim), aspect="equal")
         ax.set_xticks(range(0, int(lim) + 1, 2))
         ax.set_yticks(range(0, int(lim) + 1, 2))
@@ -286,8 +285,10 @@ def paper_panel_b(fig, clos: pd.DataFrame) -> None:
         ax.spines[["top", "right"]].set_visible(False)
 
 
-def paper_panel_c(fig, lev: pd.DataFrame) -> None:
-    ax = _ax(fig, 4.40, 2.65, 5.80, 3.68)
+def paper_panel_b(fig, lev: pd.DataFrame) -> None:
+    """Between-site variance on SRPBS: repeat floor, site part both segmenters see, part that differs; fixed
+    offset of FreeSurfer 8 from FastSurfer in a column of its own."""
+    ax = _ax(fig, 4.42, 0.36, 5.72, 1.40)
     y = np.arange(len(S))
     parts = [("repeat_var", P_REPEAT, "white"), ("site_var_data", P_SITE, P_INK), ("site_var_model", P_SEG, "white")]
     left = np.zeros(len(S))
@@ -313,30 +314,41 @@ def paper_panel_c(fig, lev: pd.DataFrame) -> None:
     def pct(v: float) -> str:
         return "0%" if round(v) == 0 else f"{v:+.0f}%".replace("-", "\u2212")
 
-    xo = (6.06 - 4.40) / (5.80 - 4.40)  # offset column centre, axes fraction
-    ax.text(xo, -0.6, "Fixed\noffset", transform=ax.get_yaxis_transform(), ha="center", va="bottom", fontsize=7,
-            color=P_TEXT2, linespacing=1.1)
+    xo = (6.02 - 4.42) / (5.72 - 4.42)  # offset column centre, axes fraction
+    ax.text(xo, -0.62, "Offset", transform=ax.get_yaxis_transform(), ha="center", va="bottom", fontsize=7,
+            color=P_TEXT2)
     for yi, v in zip(y, lev["offset_pct"]):
         ax.text(xo, yi, pct(v), transform=ax.get_yaxis_transform(), ha="center", va="center", fontsize=7,
                 color=P_INK)
     fig.legend(handles=[Patch(color=P_REPEAT, label="Same-scanner repeat (other datasets)"),
-                        Patch(color=P_SITE, label="Site effect shared by FastSurfer and FreeSurfer 8"),
+                        Patch(color=P_SITE, label="Site effect seen by both segmenters"),
                         Patch(color=P_SEG, label="Site effect that differs between them")],
-               loc="upper left", bbox_to_anchor=(3.43 / PAPER_W, 4.34 / PAPER_H), frameon=False, fontsize=7, ncol=1,
-               handlelength=1.2, handleheight=0.8, labelspacing=0.3, handletextpad=0.5, borderaxespad=0.0,
+               loc="upper left", bbox_to_anchor=(3.70 / PAPER_W, 2.02 / PAPER_H), frameon=False, fontsize=7, ncol=1,
+               handlelength=1.2, handleheight=0.8, labelspacing=0.25, handletextpad=0.5, borderaxespad=0.0,
                borderpad=0.0)
 
 
 def figure_paper(mats: dict, clos: pd.DataFrame, lev: pd.DataFrame, path: Path) -> None:
-    """Print-size Figure 3 (6.3 x 4.6 in): a top left, b top right, c along the bottom (reading order). PNG (300 dpi) + PDF."""
+    """Print-size Figure 3 (6.3 x 2.35 in), one row: a predicted vs observed, b SRPBS by segmenter. Also writes the
+    appendix heatmap figure next to it (<stem>_heatmaps.png). PNG (300 dpi) + PDF each. mats is used only there."""
     with plt.rc_context(PAPER_RC):
         fig = plt.figure(figsize=(PAPER_W, PAPER_H), dpi=300)
-        paper_panel_a(fig, mats)
-        paper_panel_c(fig, lev)
-        paper_panel_b(fig, clos)
-        _letter(fig, 0.04, 4.47, "a", "Spearman correlation of per-scan errors, ON-Harmony")
-        _letter(fig, 3.30, 4.47, "b", "Between-site variance on SRPBS, two segmenters")
-        _letter(fig, 0.04, 2.10, "c", "Within-person SD across scanners: predicted vs observed")
+        paper_panel_a(fig, clos)
+        paper_panel_b(fig, lev)
+        _letter(fig, 0.04, 2.20, "a", "Within-person SD across scanners: predicted vs observed")
+        _letter(fig, 3.62, 2.20, "b", "Between-site variance on SRPBS")
+        fig.savefig(path, dpi=300)
+        fig.savefig(path.with_suffix(".pdf"))
+        plt.close(fig)
+    figure_heatmaps_paper(mats, path.with_name(path.stem + "_heatmaps.png"))
+
+
+def figure_heatmaps_paper(mats: dict, path: Path) -> None:
+    """Appendix figure (4.2 x 2.1 in): Spearman correlation of per-scan errors between structures, ON-Harmony,
+    same-scanner repeats and scanner change. Title in the LaTeX caption."""
+    with plt.rc_context(PAPER_RC):
+        fig = plt.figure(figsize=(HEAT_W, HEAT_H), dpi=300)
+        paper_heatmaps(fig, mats, x0=0.42, y_top=HEAT_H - 0.45)
         fig.savefig(path, dpi=300)
         fig.savefig(path.with_suffix(".pdf"))
         plt.close(fig)
@@ -347,7 +359,8 @@ def main() -> None:
     for k in ("fig3-dir", "split", "out"):
         ap.add_argument(f"--{k}", required=True, type=Path)
     ap.add_argument("--layout", choices=["full", "paper"], default="full",
-                    help="full: the 12 x 7.6 in layout (default, unchanged); paper: 6.3 x 4.6 in print layout")
+                    help="full: the 12 x 7.6 in layout (default, unchanged); paper: 6.3 x 2.35 in print layout "
+                         "plus the appendix heatmaps")
     a = ap.parse_args()
     if a.out.exists():
         raise SystemExit(f"{a.out} exists; results are never overwritten")
