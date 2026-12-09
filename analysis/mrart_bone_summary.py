@@ -98,6 +98,8 @@ def make_figure(d):
 PAPER_W, PAPER_H = 6.3, 3.0  # in
 PAPER_FONT = 7.0  # pt, the smallest text size allowed at print size
 PAPER_TITLE_FONT = 8.0
+# v0.10: 10 dropped from the symlog axis; at print size the labels 5/10/20/50 were less than one text line apart
+PAPER_SYMLOG_TICKS = [-50, -20, -5, 0, 5, 20, 50]
 PAPER_TICKS = {"Skull cap\n(bone + scalp)": "Skull cap\n(bone +\nscalp)", "Brain mask": "Brain\nmask",
                "White matter": "White\nmatter"}
 PAPER_RC = {"font.size": PAPER_FONT, "axes.labelsize": PAPER_FONT, "xtick.labelsize": PAPER_FONT,
@@ -143,9 +145,8 @@ def make_figure_paper(d):
         ax2.set_xlim(-xlim, xlim)
         ax2.set_yscale("symlog", linthresh=5)
         ax2.set_ylim(-ylim, ylim)
-        yt = [-50, -20, -10, -5, 0, 5, 10, 20, 50]
-        ax2.set_yticks(yt)
-        ax2.set_yticklabels([f"{v:g}" for v in yt])
+        ax2.set_yticks(PAPER_SYMLOG_TICKS)
+        ax2.set_yticklabels([f"{v:g}".replace("-", "−") for v in PAPER_SYMLOG_TICKS])  # true minus, as on x
         ax2.yaxis.set_minor_locator(plt.NullLocator())
         ax2.axhline(0, color="grey", lw=0.5)
         ax2.axvline(0, color="grey", lw=0.5)

@@ -543,3 +543,72 @@ def test_tex_review_v07_must_rows():
     assert "Maclaren" in _caption(tex, "fig:budget")  # M3 rejected: empty rows stay as pending
     bib = (Path(__file__).resolve().parents[1] / "midl2027" / "extension.bib").read_text(encoding="utf-8")
     assert "{for the CIMA-Q group and the CCNA group}" in bib
+
+
+# ---- v0.10 (2026-12-09): Fig 2 leader lines, Fig 4 symlog ticks --------------------------------------------------
+
+# Label anchors of the real render (ON-Harmony sub-03286, OXF3TRI001), as fractions of the panel (x right, y down).
+_REAL_ANCHORS = {"Skull cap": (0.635, 0.107), "Cortex": (0.234, 0.485), "Lateral ventricles": (0.407, 0.559),
+                 "Thalamus": (0.567, 0.589), "Hippocampus": (0.577, 0.749), "Amygdala": (0.494, 0.748)}
+
+
+def _render_leaders_cross_labels(monkeypatch, png, labels):
+    import extension_render_budget3d_v7 as r3
+
+    monkeypatch.setattr(r3, "PAPER_LABELS", labels)
+    figs = _capture(monkeypatch, r3)
+    ss, h, w = 2, 216, 300
+    ids = np.full((h * ss, w * ss), -1)
+    for name, (fx, fy) in _REAL_ANCHORS.items():  # small block per structure, centred on the real anchor
+        cy, cx = int(fy * h * ss), int(fx * w * ss)
+        ids[cy - 4:cy + 5, cx - 4:cx + 5] = r3.IDS.index(name)
+    r3.draw_paper([np.ones((h, w, 3)) for _ in r3.SOURCES], ids, [0.21, 0.76, 0.15], ss, png)
+    fig = figs[-1]
+    fig.canvas.draw()
+    rend = fig.canvas.get_renderer()
+    anns = [t for t in fig.axes[0].texts if hasattr(t, "arrow_patch") and t.arrow_patch is not None]
+    assert len(anns) == len(labels)
+    crossings = []
+    for a in anns:
+        verts = a.arrow_patch.get_path().vertices  # display coordinates after a draw
+        pts = np.concatenate([np.linspace(verts[i], verts[i + 1], 50) for i in range(len(verts) - 1)])
+        for b in anns:
+            bb = Text.get_window_extent(b, rend).padded(-1.0)  # text only (an Annotation's extent adds its arrow)
+            if bb.count_contains(pts):
+                crossings.append((a.get_text(), b.get_text()))
+    markers = [t for t in fig.axes[0].texts if t not in anns and len(t.get_text()) == 1]  # circled letter codes
+    assert len(markers) == len(labels)
+    for b in anns:
+        bb = Text.get_window_extent(b, rend)
+        for m in markers:
+            if bb.overlaps(m.get_bbox_patch().get_window_extent(rend)):
+                crossings.append((m.get_text(), b.get_text()))
+    return crossings
+
+
+def test_fig2_render_leader_lines_cross_no_label(monkeypatch, tmp_path):
+    """v0.10 (2026-12-09): in v0.9 the "V Lateral ventricles" label sat under the S marker and next to its own leader
+    line, which read as a line crossing the label. No leader line may run through a label, no marker may touch one."""
+    import extension_render_budget3d_v7 as r3
+
+    assert _render_leaders_cross_labels(monkeypatch, tmp_path / "new.png", dict(r3.PAPER_LABELS)) == []
+    old = dict(r3.PAPER_LABELS, **{"Lateral ventricles": ((0.99, 0.84), "right")})  # the v0.9 position
+    assert _render_leaders_cross_labels(monkeypatch, tmp_path / "old.png", old) != []
+
+
+def test_fig4_symlog_ticks_are_thinned(monkeypatch, tmp_path):
+    """v0.10 (2026-12-09): ticks 5/10/20/50 sat less than a text line apart at print size."""
+    import mrart_bone_summary as mbs
+
+    tsv = tmp_path / "t.tsv"
+    _mrart_table().to_csv(tsv, sep="\t", index=False)
+    figs = _capture(monkeypatch, mbs)
+    mbs.paper_figure(tsv, tmp_path / "out")
+    fig = figs[-1]
+    fig.canvas.draw()
+    ax2 = fig.axes[1]
+    assert 10 not in ax2.get_yticks() and -10 not in ax2.get_yticks()
+    rend = fig.canvas.get_renderer()
+    boxes = sorted((t.get_window_extent(rend) for t in ax2.get_yticklabels() if t.get_text()), key=lambda b: b.y0)
+    gaps = [b.y0 - a.y1 for a, b in zip(boxes, boxes[1:])]
+    assert min(gaps) > 0, gaps  # no two tick labels touch

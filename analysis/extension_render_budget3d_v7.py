@@ -296,9 +296,11 @@ PAPER_W, PAPER_H = 6.3, 2.75  # in
 PAPER_FONT = 7.0  # pt, the smallest text size allowed at print size
 PAPER_TITLE_FONT = 8.0
 PAPER_LABELS = {  # first panel: full names at the panel edges, as in the full layout
+    # v0.10: the ventricle label moved to the left edge (at the right edge it sat under the S marker, next to its
+    # own leader line); the cortex label moved up so its text no longer touches the C marker
     "Skull cap": ((0.01, 0.99), "left"),
-    "Cortex": ((0.01, 0.56), "left"),
-    "Lateral ventricles": ((0.99, 0.84), "right"),
+    "Cortex": ((0.01, 0.64), "left"),
+    "Lateral ventricles": ((0.01, 0.78), "left"),
     "Thalamus": ((0.99, 0.64), "right"),
     "Hippocampus": ((0.99, 0.06), "right"),
     "Amygdala": ((0.01, 0.10), "left"),

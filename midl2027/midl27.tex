@@ -332,6 +332,13 @@ It is not fixed everywhere: across MyConnectome sessions it varied by 1.5\%, par
 \item Participants are mostly healthy adults; errors may differ with atrophy, lesions or in children. Exploratory comparisons were not corrected for multiple testing unless stated.
 \end{enumerate}
 
+\paragraph{Future work.}
+The budget has no same-person comparison of 1.5\,T and 3\,T; a cohort with the same people at both field strengths would measure it.
+The segmenter part rests on one person (SIMON); test-time augmentation (a fixed set of small rotations, flips and intensity changes applied to every scan before segmentation) on several people and segmenters would separate a segmenter's own variability from the scan.
+A larger traveling-subject set would narrow the interval of the held-out test, and the two analyses fixed with its rule (Section~\ref{sec:rq5rule}) are still to be run.
+Motion rests on MR-ART alone; OpenNeuro ds004332, with head nodding and shaking and prospective motion correction on and off \citep{Ganz2024ds004332}, would test it on a second design.
+\ac{CT} and \ac{MRI} of the same people would give bone an independent reference.
+
 \section*{Ethics statement}
 This is a secondary analysis of existing data; no participant was recruited or scanned for it.
 Each dataset was collected under the ethics approval and consent described by its providers.
@@ -351,6 +358,11 @@ This material is based upon work supported by the Google Cloud Research Credits 
 SIMON data were obtained from the International Neuroimaging Data-Sharing Initiative. The SIMON providers ask for the following acknowledgment:
 ``We would like to acknowledge several organizations and projects which have contributed to the elaboration of the CDIP protocol and the acquisition of SIMON sample data, namely CIMA-Q (www.cima-q.ca); the CCNA (www.ccna-ccnv.ca); the ONDRI (ondri.ca); and courtesy scans at MR manufacturers. CIMA-Q is financed through the Fonds de recherche du Qu\'ebec -- Sant\'e / Pfizer Canada Innovation Fund (\#27239). The CCNA is financed through the Canadian Institutes for Health Research (2014-2019) with funding from several partners. The Ontario Brain Institute is financed by the Government of Ontario and the Ontario Brain Institute Foundation. Financial support was obtained from the Alzheimer's Society of Canada (\#13-32), the Canadian Institutes for Health Research (\#117121), and the Fonds de recherche du Qu\'ebec -- Sant\'e / Pfizer Canada - Pfizer-FRQS Innovation Fund (\#25262). S.D. is a Research Scholar from the Fonds de recherche du Qu\'ebec -- Sant\'e (\#30801). We also wish to thank the Cuban Neuroscience Center, specifically its Human Brain Mapping Unit, and the University of Electronic Science and Technology of China for their interest in importing the Canadian Dementia Imaging Protocol, with support from the Fonds de recherche du Qu\'ebec -- Sant\'e `Tri-national Axis on Normal and Pathological Aging' collaboration program.''
 
+% >>> KATE REVIEW (M16): AI-use statement, for review with colleagues. MIDL 2027 policy (https://2027.midl.io/author-instructions, read 2026-12-09):
+% authors may use AI tools to edit or translate their own text; "AI tools must not generate the ideas, study design, analyses, results or substantive text of your paper";
+% "Using AI coding assistants to help write software does not count as AI-generated analysis" (authors check the code and its output). The statement is optional, at the end of the paper.
+% Alternative wording if drafts were AI-assisted: "AI tools (Claude, Anthropic) were used to write analysis code, which the authors checked and ran, and to draft and edit text from the authors' outline. The research questions, study design, datasets, choice of segmenters and structures, interpretation and every reported number are the authors' own; the authors checked and rewrote all text and take full responsibility for it."
+% <<<
 An AI assistant (Claude, Anthropic) was used to write analysis code, which the authors checked, and to edit the text; the study design, analyses and results are the authors' own.
 
 \bibliography{midl2027/extension}
@@ -364,7 +376,7 @@ An AI assistant (Claude, Anthropic) was used to write analysis code, which the a
 \paragraph{ON-Harmony.} Repeats on one scanner estimate RQ1 and scanner means estimate RQ2a. The GE Discovery MR750 has a recorded \ac{TI} of 0.45\,s, against 0.88\,s on the other GE and the Siemens scanners; the Philips metadata report no \ac{TI}. In 75 Siemens scans, negative input intensities shift the gray level that stands for zero after conforming; the contrast ratios in Figure~\ref{fig:contrast} are corrected for this shift.
 \paragraph{MyConnectome.} Sessions on the most frequent scanner estimate repeatability over months.
 \paragraph{MR-ART.} Each motion scan is compared with the still scan of the same person.
-\paragraph{M4Raw.} Repeatability at low field with thick (5\,mm) slices, without repositioning.
+\paragraph{M4Raw.} Repeatability at low field with thick slices (5\,mm with a 1\,mm gap), without repositioning.
 \paragraph{\acs{THP}.} Held out and used once, for RQ5.
 \paragraph{Label definitions.} On four SIMON scans per tool, the label ``CSF'' was about 800\,mm$^3$ in FreeSurfer 7.4 and FastSurfer, 262 to 291\,cm$^3$ in FreeSurfer 8, and 330 to 399\,cm$^3$ in SAMSEG. Such labels are not compared across tools.
 
