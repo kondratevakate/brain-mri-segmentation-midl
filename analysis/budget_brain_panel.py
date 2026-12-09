@@ -22,7 +22,9 @@ from scipy import ndimage as ndi
 
 from extension_render_budget3d_v6 import camera, downsample, mesh, phong, vertex_normals
 
-# One hue (violet), light to dark: magnitude. Violet is not used by any error source in panel A.
+# One hue (violet), light to dark: magnitude. Violet is not used by any error source in the bar panels.
+# v0.7 (2026-12-09, Kate): back to the violet of 3b6d450 (the blue-grey of 6ae2632 is withdrawn); the 3D render
+# (extension_render_budget3d_v7) imports this map, so the brain strip and the render share one colour scale hue.
 CMAP = LinearSegmentedColormap.from_list("violet", ["#ece8fc", "#bcaff3", "#8a74ea", "#5a3fc9", "#2c1c6e"])
 NODATA = np.array([0.80, 0.80, 0.80])
 WALL = np.array([0.93, 0.93, 0.93])
@@ -37,6 +39,10 @@ DEEP_SHORT = {10: "Thal", 11: "Caud", 12: "Put", 13: "Pall", 17: "Hipp", 18: "Am
 # centroids sit too close to a neighbour's (putamen and pallidum overlap in this view; LV sits on the thalamus).
 # An offset label gets a thin leader line to its centroid.
 DEEP_LABEL_OFFSET = {12: (-0.17, -0.06), 13: (-0.17, 0.08), 4: (0.07, -0.10)}
+# Print-size strip (paper=True): 7 pt labels are larger relative to the view, so amygdala and hippocampus are
+# pulled apart as well.
+DEEP_LABEL_OFFSET_PAPER = {**DEEP_LABEL_OFFSET, 18: (-0.13, 0.10), 17: (0.12, 0.10), 11: (-0.03, -0.12),
+                           4: (0.12, -0.12)}
 
 
 @njit(cache=True)
@@ -190,37 +196,48 @@ def make_brain_fn(region_sd: Path, brain_dir: Path, heat_max: float, out: Path):
     n_min = int(min(nds.get(n, 0) for n in shown))
     n_max = int(max(nds.get(n, 0) for n in shown))
 
-    def draw(fig, ax):
-        """One horizontal strip: left lateral, left medial, left deep, right medial, right lateral, colour bar."""
+    def draw(fig, ax, paper=False):
+        """One horizontal strip: left lateral, left medial, left deep, right medial, right lateral, colour bar.
+        paper=True: print-size text (7 pt) and a short colour-bar label, for --layout paper (6.3 in wide)."""
+        fs = 7 if paper else 12
         ax.axis("off")
         strip = [("lh_lat", "left, lateral"), ("lh_med", "left, medial"), ("deep", "left deep structures"),
                  ("rh_med", "right, medial"), ("rh_lat", "right, lateral")]
-        w = 0.178
+        w, step, top = (0.172, 0.181, 0.86) if paper else (0.178, 0.186, 0.9)
         for i, (key, title) in enumerate(strip):
-            sub = ax.inset_axes([i * (w + 0.008), 0.0, w, 0.9])
+            sub = ax.inset_axes([i * step, 0.0, w, top])
             img = views[key]
             m = (img < 0.995).any(axis=2)
             rr, cc = np.where(m)
             sub.imshow(img[rr.min():rr.max() + 1, cc.min():cc.max() + 1])
+            if paper:
+                sub.set_anchor("N")  # views hang from the top, right under their titles
             if key == "deep":
                 hh, ww = rr.max() + 1 - rr.min(), cc.max() + 1 - cc.min()
+                offsets = DEEP_LABEL_OFFSET_PAPER if paper else DEEP_LABEL_OFFSET
                 for lid, (x, y) in anchors.items():
                     xy = (x - cc.min(), y - rr.min())
-                    dx, dy = DEEP_LABEL_OFFSET.get(lid, (0.0, 0.0))
-                    sub.annotate(DEEP_SHORT[lid], xy, xytext=(xy[0] + dx * ww, xy[1] + dy * hh), fontsize=12,
+                    dx, dy = offsets.get(lid, (0.0, 0.0))
+                    sub.annotate(DEEP_SHORT[lid], xy, xytext=(xy[0] + dx * ww, xy[1] + dy * hh), fontsize=fs,
                                  color="#191919", ha="center", va="center", annotation_clip=False,
                                  bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.85),
-                                 arrowprops=(dict(arrowstyle="-", color="#191919", lw=0.8, shrinkA=0, shrinkB=2)
-                                             if lid in DEEP_LABEL_OFFSET else None))
-            sub.set_title(title, fontsize=12, color="#666666", pad=2)
+                                 arrowprops=(dict(arrowstyle="-", color="#191919", lw=0.8 * fs / 12, shrinkA=0,
+                                                  shrinkB=2)
+                                             if lid in offsets else None))
+            sub.set_title(title, fontsize=fs, color="#666666", pad=2)
             sub.axis("off")
-        cax = ax.inset_axes([0.935, 0.18, 0.014, 0.62])
+        cax = ax.inset_axes([0.935, 0.18, 0.014, 0.62] if not paper else [0.93, 0.30, 0.014, 0.55])
         sm = matplotlib_cm(heat_max)
         cb = fig.colorbar(sm, cax=cax, extend="max")
-        cb.set_label("within-person SD, %", fontsize=12)
-        cb.ax.tick_params(labelsize=12)
+        cb.set_label("SD, %" if paper else "within-person SD, %", fontsize=fs, labelpad=2 if paper else None)
+        cb.ax.tick_params(labelsize=fs, length=2 if paper else 3.5, pad=1.5 if paper else 3.5)
         cb.outline.set_visible(False)
-        ax.text(0.925, 0.02, "gray = no data", transform=ax.transAxes, fontsize=12, color="#666666", va="bottom")
+        if paper:  # figure-level text, drawn above the image axes
+            fig.text(*ax.transAxes.transform((1.0, 0.0)) / fig.dpi / fig.get_size_inches(), "gray = no data",
+                     fontsize=fs, color="#666666", va="bottom", ha="right", zorder=5)
+        else:
+            ax.text(0.925, 0.02, "gray = no data", transform=ax.transAxes, fontsize=fs, color="#666666",
+                    va="bottom")
     return draw
 
 
