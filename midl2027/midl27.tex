@@ -246,11 +246,11 @@ A known scale change applied to 12 motion scans was recovered, so this stability
 \centering
 \maybefig{fig2_segmenters.png}
 \caption{Is a change between sessions made by the scan or by the segmenter? One person (SIMON), 9 scans on different scanners between 2001 and 2018, 9 reference segmenters.
-(a) Hippocampus, left plus right; the horizontal axis gives the year of each scan (scanner models in Appendix~\ref{app:figures}).
+(a) Hippocampus, left plus right; each scan is labeled with its year and scanner model (manufacturers and field strengths in Appendix~\ref{app:figures}).
 For each scan, gray dots are the 9 segmenters, each relative to its own mean over the scans (box: 25th to 75th percentile, line: range).
 The orange bar is their average, the part all segmenters share.
 The narrow blue box is the spread of single segmenters over 4 rotated copies of that scan (Section~\ref{sec:measures}), pooled over 7 segmenters.
-(b) For five structures, the share of the session-to-session variance shared by all segmenters (orange) and the share that differs between them (violet), with 95\% bootstrap intervals over sessions; Figure~\ref{fig:segmenters_all} shows all nine structures.
+(b) For each structure, the share of the session-to-session variance shared by all $k$ segmenters (orange) and the share that differs between them (violet), with 95\% bootstrap intervals over sessions; $k$ is the number of segmenters that produce the structure.
 In one person, the shared part combines the scanner and 17 years of ageing.
 For the hippocampus, segmenters disagree more than the scan moves them together, and rotating an image changes a segmenter's volume much less than switching segmenter does.}
 \label{fig:segmenters}
@@ -391,13 +391,6 @@ For the hippocampus, lunar phase, geomagnetic activity \citep{Matzka2021} and ti
 \section{Additional figures}
 \label{app:figures}
 In Figure~\ref{fig:segmenters}a the SIMON scans are, by year: 2001 Philips T5 (1.5\,T), 2010 Philips Achieva, 2014 Siemens TrioTim, 2015 Siemens SonataVision (1.5\,T), 2016 Philips Intera, 2017 and 2018 Siemens Prisma fit, 2018 Siemens TrioTim, and 2018 Philips Achieva dStream; all others at 3\,T (manufacturer and model as recorded in the image headers).
-
-\begin{figure}[!htbp]
-\centering
-\begin{minipage}{0.67\linewidth}\maybefig{fig2_all_structures.png}\end{minipage}
-\caption{Figure~\ref{fig:segmenters}b for all nine structures; $k$ is the number of segmenters that produce the structure.}
-\label{fig:segmenters_all}
-\end{figure}
 
 \begin{figure}[!htbp]
 \centering
