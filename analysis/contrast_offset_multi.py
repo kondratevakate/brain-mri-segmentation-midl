@@ -33,6 +33,7 @@ import pandas as pd
 from scipy import stats
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import identical_images as ii  # noqa: E402
 import simon_bone_vs_brain as sb  # noqa: E402
 import simon_contrast_offset as sc  # noqa: E402
 
@@ -160,15 +161,12 @@ def cmd_test(out_dir):
     import matplotlib.pyplot as plt
     out = Path(out_dir)
     s = pd.read_csv(out / "contrast_volumes.tsv", sep="\t")
-    # Identical images under several names (SRPBS: the ATT cycles and ATV are one image per person; two people share
-    # one image at two sites, registry note 2026-12-03). A scan is identified by all its measured values.
-    sig = s[PREDICTORS + [f"{n}_ml" for n in STRUCTS]].round(5).astype(str).agg("|".join, axis=1)
-    shared = s.person.groupby(sig).transform("nunique") > 1
-    print(f"dropped as one image assigned to several people: {int(shared.sum())} scans")
-    s, sig = s[~shared], sig[~shared]
-    dup = sig.duplicated()
-    print(f"dropped as repeated copies of one image inside a person: {int(dup.sum())} scans")
-    s = s[~dup].reset_index(drop=True)
+    # Identical images under several names: one shared rule (analysis/identical_images.py), also used by Fig 3 and C8.
+    if ii.IDENTITY_COLUMNS != PREDICTORS + [f"{n}_ml" for n in STRUCTS]:
+        raise ValueError("identity columns differ from the measured columns of this script")
+    s, n = ii.drop_identical_images(s, ii.IDENTITY_COLUMNS, ii.IDENTITY_DECIMALS)
+    print(f"dropped as one image assigned to several people: {n['shared_between_people']} scans")
+    print(f"dropped as repeated copies of one image inside a person: {n['repeated_copies']} scans")
     n_people = s.person.nunique()
     print(f"scans {len(s)}, people {n_people}, groups {s.group.nunique()}; scans per group: "
           + ", ".join(f"{g} {n}" for g, n in s.groupby('group').size().items()))
