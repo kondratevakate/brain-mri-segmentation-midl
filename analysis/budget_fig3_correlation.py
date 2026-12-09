@@ -6,6 +6,10 @@
 
     python budget_fig3_correlation.py --onharmony <tsv> --srpbs <tsv> --scans <tsv> --simon <scans_merged.tsv>
         --mrart <change_long.tsv> --out <dir> --n-boot <int> --n-boot-vc <int> --seed <int>
+        --srpbs-expected-scans <int, 95 for the paper>
+
+SRPBS scans pass the identical-image rule of identical_images.py (via budget_covariance.load_srpbs_scan_set),
+the same rule as Table 2.
 """
 from __future__ import annotations
 
@@ -170,14 +174,15 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for k in ("onharmony", "srpbs", "scans", "simon", "mrart", "out"):
         ap.add_argument(f"--{k}", required=True, type=Path)
-    for k in ("n-boot", "n-boot-vc", "seed"):
+    for k in ("n-boot", "n-boot-vc", "seed", "srpbs-expected-scans"):
         ap.add_argument(f"--{k}", required=True, type=int)
     a = ap.parse_args()
+    if a.out.exists() and any(a.out.iterdir()):
+        raise SystemExit(f"{a.out} exists and is not empty; results are never overwritten")
     a.out.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(a.seed)
     onh = cov.load_contrast_volumes(a.onharmony)
-    srp = cov.load_contrast_volumes(a.srpbs)
-    srp = srp[srp["group"] != cov.SRPBS_DUPLICATE_SITE]
+    srp = cov.load_srpbs_scan_set(a.srpbs, a.srpbs_expected_scans, set())
     oh = cov.onharmony_sets(onh)
     sets = {"Repeat, same scanner\n(ON-Harmony)": oh["ON-Harmony repeats (same scanner)"],
             "Scanner change\n(ON-Harmony, 8 scanners)": oh["ON-Harmony scanner offsets, all 8 scanners"],
@@ -192,7 +197,10 @@ def main() -> None:
     clos = closure(onh, srp, rep, a.n_boot_vc, a.seed)
     clos.to_csv(a.out / "fig3b_closure.tsv", sep="\t", index=False, float_format="%.4f")
     figure(mats, clos, a.out / "figure3_error_correlation.png")
-    (a.out / "run_config.json").write_text(json.dumps({k: str(v) for k, v in vars(a).items()}, indent=2))
+    (a.out / "run_config.json").write_text(json.dumps(
+        {k: str(v) for k, v in vars(a).items()} | {"srpbs_scan_rule": "identical_images.drop_identical_images",
+                                                   "identity_columns": cov.ii.IDENTITY_COLUMNS,
+                                                   "identity_decimals": cov.ii.IDENTITY_DECIMALS}, indent=2))
 
 
 if __name__ == "__main__":

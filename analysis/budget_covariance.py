@@ -13,6 +13,9 @@ No new segmentation is run. All inputs and settings are required arguments:
     python -I budget_covariance.py --onharmony <contrast_volumes.tsv> --srpbs <contrast_volumes.tsv>
         --scans <placebo scans.tsv with SIMON and MyConnectome> --mrart <change_long.tsv>
         --out <new dir> --n-boot <int> --n-boot-vc <int> --seed <int>
+        --srpbs-expected-scans <int, 95 for the paper> --srpbs-flagged [PERSON:SITE ...]
+
+SRPBS scans pass the identical-image rule of identical_images.py, the same rule as Table 2.
 """
 from __future__ import annotations
 
@@ -34,6 +37,11 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from scipy import linalg, optimize, stats  # noqa: E402
 
+import sys as _sys  # noqa: E402
+
+_sys.path.insert(0, str(Path(__file__).resolve().parent))
+import identical_images as ii  # noqa: E402
+
 STRUCTURES = ["hippocampus", "amygdala", "thalamus", "cortex", "white_matter", "lateral_ventricles"]
 LABELS = {"hippocampus": "Hippocampus", "amygdala": "Amygdala", "thalamus": "Thalamus", "cortex": "Cortex",
           "white_matter": "White matter", "lateral_ventricles": "Lat. ventricles"}
@@ -41,7 +49,9 @@ MRART_NAMES = {"Hippocampus": "hippocampus", "Amygdala": "amygdala", "Thalamus":
                "Cerebral cortex (DKT sum)": "cortex", "Cerebral white matter": "white_matter",
                "Lateral ventricles": "lateral_ventricles"}
 GE_MR750 = "NOT3GEM"
-SRPBS_DUPLICATE_SITE = "ATT"  # ATT d1..d5 files are byte-identical to ATV (md5 checked 2026-12-07)
+# ATT d1..d5 files are byte-identical to ATV (md5 checked 2026-12-07). Kept only for budget_fig3_segmenter_split.py;
+# Fig 3a, Fig 3b and C8 use the identical-image rule of identical_images.py (load_srpbs_scan_set), as Table 2 does.
+SRPBS_DUPLICATE_SITE = "ATT"
 
 
 # ----------------------------------------------------------------------------- loading
@@ -52,6 +62,29 @@ def load_contrast_volumes(path: Path) -> pd.DataFrame:
     missing = [s for s in STRUCTURES if s not in d.columns]
     if missing:
         raise ValueError(f"{path}: missing columns {missing}")
+    return d
+
+
+def load_srpbs_scan_set(path: Path, expected_scans: int, flagged: set[tuple[str, str]]) -> pd.DataFrame:
+    """SRPBS scans after the identical-image rule shared with Table 2 (contrast_offset_multi.py cmd_test).
+
+    flagged: (person, site) pairs removed before the rule (sensitivity variant); every pair must exist.
+    expected_scans: the number of scans the caller expects after the rule; a different count raises.
+    """
+    raw = pd.read_csv(path, sep="	")
+    if flagged:
+        hit = raw.apply(lambda r: (r["person"], r["group"]) in flagged, axis=1)
+        if hit.sum() != len(flagged):
+            raise ValueError(f"SRPBS flagged scans not all found: {sorted(flagged)}")
+        raw = raw[~hit]
+    kept, n = ii.drop_identical_images(raw, ii.IDENTITY_COLUMNS, ii.IDENTITY_DECIMALS)
+    print(f"SRPBS {path.name}: {len(raw)} rows, dropped {n['shared_between_people']} shared between people and "
+          f"{n['repeated_copies']} repeated copies, kept {n['kept']}", flush=True)
+    if n["kept"] != expected_scans:
+        raise ValueError(f"SRPBS: {n['kept']} scans after the identical-image rule, expected {expected_scans}")
+    d = kept.rename(columns={f"{s}_ml": s for s in STRUCTURES})
+    if d.duplicated(["person", "group"]).any():
+        raise ValueError("SRPBS: more than one scan per person and site after the identical-image rule")
     return d
 
 
@@ -94,9 +127,9 @@ def split_scanner_offsets(off: pd.DataFrame, label: str) -> dict[str, pd.DataFra
 
 
 def srpbs_set(d: pd.DataFrame) -> pd.DataFrame:
-    d = d[d["group"] != SRPBS_DUPLICATE_SITE]
+    """Site offsets from the person mean; d must come from load_srpbs_scan_set."""
     if d.duplicated(["person", "group"]).any():
-        raise ValueError("SRPBS: more than one scan per person and site after removing the duplicate site")
+        raise ValueError("SRPBS: more than one scan per person and site; load with load_srpbs_scan_set")
     off = pct_from_mean(d, ["person"])
     off["unit"], off["colour"] = off["person"], off["group"]
     return off
@@ -562,6 +595,8 @@ def main() -> None:
     ap.add_argument("--n-boot", required=True, type=int)
     ap.add_argument("--n-boot-vc", required=True, type=int)
     ap.add_argument("--seed", required=True, type=int)
+    ap.add_argument("--srpbs-expected-scans", required=True, type=int,
+                    help="SRPBS scans after the identical-image rule (95 for the paper); a different count stops")
     ap.add_argument("--srpbs-flagged", required=True, nargs="*", metavar="PERSON:SITE",
                     help="scans seen as implausible outliers; reported as a sensitivity variant without them")
     ap.add_argument("--skip-vc", action="store_true", help="part 1 only")
@@ -578,17 +613,19 @@ def main() -> None:
         if "scanner offsets" in k:
             for k2, v2 in split_scanner_offsets(v, k.replace("scanner offsets, ", "")).items():
                 sets[k2] = (v2, "scanners" if k2.endswith("means") else "people")
-    srp = srpbs_set(load_contrast_volumes(a.srpbs))
+    srp = srpbs_set(load_srpbs_scan_set(a.srpbs, a.srpbs_expected_scans, set()))
     sets["SRPBS site offsets, 11 sites"] = (srp, "people")
     for k2, v2 in split_scanner_offsets(srp, "SRPBS").items():
         sets[k2] = (v2, "sites" if k2.endswith("means") else "people")
     if a.srpbs_flagged:
         flagged = {tuple(x.split(":")) for x in a.srpbs_flagged}
-        raw = load_contrast_volumes(a.srpbs)
-        keep = ~raw.apply(lambda r: (r["person"], r["group"]) in flagged, axis=1)
-        if (~keep).sum() != len(flagged):
-            raise ValueError(f"SRPBS flagged scans not all found: {sorted(flagged)}")
-        sets["SRPBS site offsets, without flagged"] = (srpbs_set(raw[keep]), "people")
+        raw = pd.read_csv(a.srpbs, sep="	")
+        _, n_all = ii.drop_identical_images(raw, ii.IDENTITY_COLUMNS, ii.IDENTITY_DECIMALS)
+        hit = raw.apply(lambda r: (r["person"], r["group"]) in flagged, axis=1)
+        _, n_flag = ii.drop_identical_images(raw[~hit], ii.IDENTITY_COLUMNS, ii.IDENTITY_DECIMALS)
+        sets["SRPBS site offsets, without flagged"] = (
+            srpbs_set(load_srpbs_scan_set(a.srpbs, n_flag["kept"], flagged)), "people")
+        print(f"SRPBS without flagged: {n_flag['kept']} scans (all: {n_all['kept']})", flush=True)
     scans = pd.read_csv(a.scans, sep="\t")
     for k, v in one_person_sets(scans).items():
         sets[k] = (v, "scanner models" if "means" in k else "sessions")
@@ -615,7 +652,9 @@ def main() -> None:
         print(vc.pivot_table(index=["set", "structure"], columns="component", values="sd_pct").round(2))
 
     (a.out / "run_config.json").write_text(json.dumps(
-        {k: str(v) for k, v in vars(a).items()} | {"srpbs_dropped_site": SRPBS_DUPLICATE_SITE,
+        {k: str(v) for k, v in vars(a).items()} | {"srpbs_scan_rule": "identical_images.drop_identical_images",
+                                                   "identity_columns": ii.IDENTITY_COLUMNS,
+                                                   "identity_decimals": ii.IDENTITY_DECIMALS,
                                                    "ge_mr750_group": GE_MR750,
                                                    "dropped_failed_segmentations": (
                                                        drop_failed(scans)[1][["dataset", "session"]]
