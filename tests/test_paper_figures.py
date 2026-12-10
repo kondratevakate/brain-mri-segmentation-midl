@@ -707,7 +707,7 @@ def test_tex_results_have_no_claim_numbers():
 
     tex = _paper_tex()
     assert not re.search(r"\bC[1-9]\b", tex)
-    results = tex[tex.index(r"\section{Results}"):tex.index(r"\section*{Ethics Statement}")]
+    results = tex[tex.index(r"\section{Results}"):tex.index(r"\section*{Acknowledgments}")]  # v0.20: Ethics in appendix
     results = re.sub(r"\\begin\{tabular\}.*?\\end\{tabular\}", "", results, flags=re.S)  # v0.14: bold table cells
     assert r"\textbf{" not in results
     for rq in range(1, 6):
@@ -829,3 +829,14 @@ def test_tex_v017_provider_citations_and_acknowledgments():
     cited = {k.strip() for g in re.findall(r"\\cite[pt]?\{([^}]*)\}", body) for k in g.split(",")}
     defined = set(re.findall(r"^@\w+\{([^,]+),", bib, re.M))
     assert cited == defined, (cited - defined, defined - cited)
+
+
+def test_tex_ethics_and_data_in_appendix_v020():
+    """W2 (v0.20): Ethics and Data statements sit in the appendix (MIDL counts only references,
+    acknowledgements and appendices outside the 14 pages), with a pointer from the main text."""
+    tex = _paper_tex()
+    app = tex.index(r"\appendix")
+    assert tex.index(r"\section{Ethics Statement}") > app
+    assert tex.index(r"\section{Data and Code Availability}") > app
+    assert r"\section*{Ethics Statement}" not in tex
+    assert r"Appendix~\ref{app:ethics}" in tex[:app]

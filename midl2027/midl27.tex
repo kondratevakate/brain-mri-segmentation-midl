@@ -72,7 +72,7 @@ Brainchop runs pretrained segmentation models in the web browser, without any lo
 Despite these advances, challenges persist in ensuring the reproducibility of volumetric estimates under real-world conditions, particularly when the data come from multiple scanners and protocols.
 
 Our earlier benchmark compared two segmentation pipelines, FastSurfer and SynthSeg, on a 17-year single-subject dataset and a nine-site test-retest dataset \citep{Kondrateva2026MIDL}.
-It left three gaps: it did not separate the sources of variation, it processed every session on its own, and it used one tool as the reference for the others.
+It left three gaps: it did not separate the sources of variation, it did not test its results on held-out data, and it used one tool as the reference for the others.
 
 This study continues that benchmark and closes these gaps.
 It measures the error of regional brain volumes from each source separately (repeat scans, a change of scanner, protocol or software version, head motion, and the choice of segmenter) on several open datasets. It then tests on a held-out dataset whether these parts add up.
@@ -357,21 +357,8 @@ Head geometry is not the main source. Correcting volumes by the skull scale did 
 Three new questions follow from the budget.
 Field strength: the budget has no same-person comparison of 1.5\,T and 3\,T; a cohort with the same people at both field strengths would measure it.
 Paired imaging: \ac{CT} would be an independent reference for the skull and the \acl{TIV}. We have no dataset with \ac{CT} and \ac{MRI} of the same people, so bone measures rest on \ac{MRI} alone. The hippocampus is not visible on \ac{CT}.
-Other methods: do harmonization or other segmenters remove the parts of the budget measured here? methods that correct these errors are the subject of a separate study.
-
-\section*{Ethics Statement}
-This is a secondary analysis of existing data; no participant was recruited or scanned for it.
-Each dataset was collected under the ethics approval and consent described by its providers.
-Appendix~\ref{app:datasets} gives the approval and consent for each dataset.
-The SRPBS traveling-subject data were obtained from the Advanced Telecommunications Research Institute International for this line of work, of which this study is a continuation; they are processed locally under the provider's terms, are not redistributed, and only aggregate results are reported.
-The analyses do not attempt to identify any participant.
-
-\section*{Data and Code Availability}
-ON-Harmony, MyConnectome, MR-ART, Maclaren and the \ac{THP} are openly available on OpenNeuro under CC0.
-M4Raw is available on Zenodo under CC BY 4.0.
-SIMON is available through the International Neuroimaging Data-Sharing Initiative under CC BY-SA 4.0.
-SRPBS requires an agreement with its provider and cannot be redistributed by us.
-Analysis code: \url{https://github.com/kondratevakate/brain-mri-segmentation-midl}.
+Other methods: do harmonization or other segmenters remove the parts of the budget measured here?
+The ethics and data availability statements are in Appendix~\ref{app:ethics}.
 
 \section*{Acknowledgments}
 This material is based upon work supported by the Google Cloud Research Credits program with the award GCP19980904.
@@ -392,6 +379,22 @@ An AI assistant (Claude, Anthropic) was used to write analysis code, which the a
 
 \appendix
 \FloatBarrier
+
+\section{Ethics Statement}
+\label{app:ethics}
+This is a secondary analysis of existing data; no participant was recruited or scanned for it.
+Each dataset was collected under the ethics approval and consent described by its providers.
+Appendix~\ref{app:datasets} gives the approval and consent for each dataset.
+The SRPBS traveling-subject data were obtained from the Advanced Telecommunications Research Institute International for this line of work, of which this study is a continuation; they are processed locally under the provider's terms, are not redistributed, and only aggregate results are reported.
+The analyses do not attempt to identify any participant.
+
+\section{Data and Code Availability}
+ON-Harmony, MyConnectome, MR-ART, Maclaren and the \ac{THP} are openly available on OpenNeuro under CC0.
+M4Raw is available on Zenodo under CC BY 4.0.
+SIMON is available through the International Neuroimaging Data-Sharing Initiative under CC BY-SA 4.0.
+SRPBS requires an agreement with its provider and cannot be redistributed by us.
+Analysis code: \url{https://github.com/kondratevakate/brain-mri-segmentation-midl}.
+
 
 \section{Datasets in Detail}
 \label{app:datasets}
