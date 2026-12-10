@@ -403,7 +403,9 @@ def fit_xlim(parts, sub, iters=40, layout="full"):  # v0.21: 12 -> 40, the title
 # the mean volume) and the footnote lines (their content is in the caption and Appendix app:fig1).
 # Rows without data stay in the figure (Kate, 2026-12-09): Maclaren is pending its visual QC; the THP row carries the measured RQ5
 # verdict from thp_rq5_verdict.tsv (passed explicitly, no default). THP volumes are never read here.
-PAPER_W, PAPER_H = 6.3, 5.60  # v0.18: +0.24 in for the ds004332 row (same row height as v0.17)
+PAPER_STRETCH = 0.50  # in, v0.22 (Kate): taller bar panels; added to the canvas and to the top of the rows
+PAPER_W, PAPER_H = 6.3, 5.60 + PAPER_STRETCH  # v0.18: +0.24 in for the ds004332 row (same row height as v0.17)
+PAPER_NAME_FS, PAPER_SUB_FS = 8, 7  # v0.22 (Kate): description line smaller than the dataset name; >= 7 pt kept
 PAPER_SUBTITLE = {"srpbs": "9 people, 11 sites", "mrart": "125 people, worst score", "thp": "5 people, 8 sites, held out",
                   "maclaren": "3 people, 40 scans each", "ds004332": "22 people, nodding, no correction"}
 MACLAREN_PAPER_TEXT = "pending"  # only when the sources table has no Maclaren rows
@@ -419,7 +421,7 @@ PAPER_GROUPS = [(title, [(k, PAPER_NAME.get(k, _ALL[k][0]), PAPER_SUBTITLE.get(k
                 for title, keys in _PAPER_ORDER]
 PAPER_LAY = _layout(PAPER_GROUPS)[0], _layout(PAPER_GROUPS)[1], _layout(PAPER_GROUPS)[3]
 PAPER_HEADS = _layout(PAPER_GROUPS)[2]
-PAPER_COL_GAP = 0.7  # % units of air after a column's widest label
+PAPER_COL_GAP = 1.0  # % units of air after a column's widest label (v0.22: 0.7 -> 1.0, bold titles)
 PAPER_NAME_W = 1.72  # in, dataset names and subtitles left of the first column (v0.21: ds004332 subtitle)
 PAPER_GRID_W = 0.9  # in, coverage grid right of the bars (v0.21: 1.0 -> 0.9 for the wider name area)
 PAPER_GRID_GAP = 0.10  # in, between the last bar column and the grid
@@ -428,7 +430,7 @@ PAPER_RIGHT = 0.04  # in, right margin
 # grid sit below it, shifted down by PAPER_BRAIN_BLOCK. Canvas size and font sizes are those of v0.6.
 PAPER_BRAIN_H = 1.0  # in, panel A strip at the top
 PAPER_BRAIN_BLOCK = 1.25  # in, title + strip + air above the legend
-PAPER_ROWS_TOP, PAPER_ROWS_BOTTOM = 4.42 - PAPER_BRAIN_BLOCK, 1.66 - PAPER_BRAIN_BLOCK  # in, from the figure bottom
+PAPER_ROWS_TOP, PAPER_ROWS_BOTTOM = 4.42 + PAPER_STRETCH - PAPER_BRAIN_BLOCK, 1.66 - PAPER_BRAIN_BLOCK  # in, from the figure bottom
 PAPER_RC = {"font.family": "DejaVu Sans", "font.size": 7, "axes.edgecolor": GRID, "axes.labelcolor": TEXT,
             "xtick.color": TEXT2, "ytick.color": TEXT, "hatch.linewidth": 0.5, "axes.titlepad": 2.0,
             "xtick.major.size": 2.0, "xtick.major.pad": 1.5, "xtick.major.width": 0.5, "xtick.labelsize": 7,
@@ -441,8 +443,14 @@ PAPER_ROT_LABEL = "Image rotation, 4 copies (not in total)"
 PAPER_ROUND_LABEL = "Rounding (part of the repeat, not added)"
 
 
+PAPER_COL_NAME = {"skull": "Skull"}  # v0.22 (Kate): short bold column names
+
+
 def paper_title(col):
-    return "Skull measure\nscale, no ml" if col == "skull" else f"{COL_TITLE[col]}\nmean {ML[col]:.3g} ml"
+    """Two-line column title: the structure name in bold (mathtext, DejaVu Sans), the scale line in regular."""
+    name = PAPER_COL_NAME.get(col, COL_TITLE[col])
+    second = "scale, no ml" if col == "skull" else f"mean {ML[col]:.3g} ml"
+    return f"$\\mathbf{{{name}}}$\n{second}"
 
 
 # part_min 3.0: a part carries its own SD when it is at least 3.0 % units long (v0.21: the ds004332 amygdala bar
@@ -572,11 +580,12 @@ def figure_paper(out, sources, myc_skull, thp, brain_fn, ds004332):
                      style="italic", zorder=5, bbox=dict(fc="white", ec="none", pad=0.6))
             for c in COLS:
                 axes[c].axhline(yh + 0.24, color="#cfcfcf", lw=0.5, zorder=0)
-        name_x = (PAPER_NAME_W - 0.05) / PAPER_W
+        name_x = 0.08 / PAPER_W  # v0.22 (Kate): names left-aligned, indented under the italic group heads
         for r, (key, name, subl) in zip(row_y, rows):
-            a0.text(name_x, r - 0.2, name, transform=fig_x, ha="right", va="center", fontsize=7, color=TEXT,
-                    fontweight="bold")
-            a0.text(name_x, r + 0.25, subl, transform=fig_x, ha="right", va="center", fontsize=7, color=TEXT2)
+            a0.text(name_x, r - 0.2, name, transform=fig_x, ha="left", va="center", fontsize=PAPER_NAME_FS,
+                    color=TEXT, fontweight="bold")
+            a0.text(name_x, r + 0.25, subl, transform=fig_x, ha="left", va="center", fontsize=PAPER_SUB_FS,
+                    color=TEXT2)
             if key in pending:
                 fig.text(a0.get_position().x0 + 0.03 / PAPER_W, r - 0.1, pending_text(key, thp_bar),
                          transform=fig_x, ha="left", va="center", fontsize=7,

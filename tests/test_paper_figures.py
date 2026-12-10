@@ -475,6 +475,7 @@ def test_tex_figure_panels_match_restored_layouts():
     cap1 = tex[tex.index(r"\caption{Error budget of brain"):tex.index(r"\label{fig:budget}")]
     assert "Panel A: within-person" in cap1 and "Panels B to D" in cap1 and "Panel D" not in cap1
     # v0.14: Maclaren has numbers; v0.18: only ds004332 is pending
+    cap1 = _fig1_caption_and_details(tex)  # v0.22: row notes in Appendix app:fig1
     assert "Maclaren" in cap1 and "pending" not in cap1.replace("ds004332 is pending", "") and "held-out" in cap1
     cap5 = tex[tex.index(r"\maybefig{fig2_segmenters.png}"):tex.index(r"\label{fig:segmenters}")]
     assert "For each structure" in cap5 and "segmenters_all" not in cap5  # v0.8: all nine structures in Fig 5b
@@ -606,6 +607,13 @@ def _caption(tex, label):
     return tex[tex.rindex(r"\caption{", 0, end):end]
 
 
+def _fig1_caption_and_details(tex):
+    """v0.22 (Kate, 14 pages): the Fig 1 caption keeps how to read it; its row notes moved to the 'Caption details'
+    paragraph of Appendix app:fig1. Checks of those notes read both."""
+    start = tex.index(r"\emph{Caption details.}")
+    return _caption(tex, "fig:budget") + tex[start:tex.index("All columns share", start)]
+
+
 def test_fig6_abbreviations_in_figure_are_defined_in_caption():
     """Review M11 (2026-12-09): Fig 6c printed "ON-H", never defined."""
     src = (Path(__file__).resolve().parents[1] / "analysis" / "budget_fig3_v2.py").read_text(encoding="utf-8")
@@ -642,7 +650,7 @@ def test_tex_review_v07_must_rows():
     assert r"\citep{Tustison2021ANTsX}" in tex  # M4
     assert "different structures are not independent" not in tex  # M6: the wrong explanation is gone
     assert "barely moves" not in _caption(tex, "fig:budget") and "barely moves" not in tex[tex.index(r"\section{Discussion}"):]  # M7
-    assert "Maclaren" in _caption(tex, "fig:budget")  # M3 rejected: empty rows stay as pending
+    assert "Maclaren" in _fig1_caption_and_details(tex)  # M3 rejected: empty rows stay as pending
     bib = (Path(__file__).resolve().parents[1] / "midl2027" / "extension.bib").read_text(encoding="utf-8")
     assert "{for the CIMA-Q group and the CCNA group}" in bib
 
@@ -771,7 +779,7 @@ def test_tex_coauthor_top15_v013():
     assert "9 sets" not in tex and "below 0.01" not in tex
     assert "Methods that correct these errors are the subject of a separate study." not in tex
     assert "As an additional reference inside the body" not in tex
-    cap1 = _caption(tex, "fig:budget")
+    cap1 = _fig1_caption_and_details(tex)
     assert "Maclaren" in cap1 and "pending" not in cap1.replace("ds004332 is pending", "")  # v0.14; v0.18 ds004332
     disc = tex[tex.index(r"\section{Discussion}"):tex.index(r"\section{Limitations}")]
     assert "depends on the structure" in disc and "3.23" in disc and "refuted" not in disc
@@ -797,7 +805,7 @@ def test_tex_v015_skull_cells_motion_figure_in_main_and_one_appendix_figure_sect
     sensitivity, side walls only, 2 reruns without the rigid step); no text says the skull was not measured on
     SRPBS; the MR-ART skull figure sits in the RQ3 subsection; appendix figures are grouped in one section."""
     tex = _paper_tex().replace("\r\n", "\n")
-    cap = tex[tex.index(r"\label{fig:budget}") - 2500:tex.index(r"\label{fig:budget}")]
+    cap = _fig1_caption_and_details(tex)  # v0.22: the skull notes moved to Appendix app:fig1
     for kept in ("2.64", "2.67", "post hoc", "side walls of the upper skull", "rigid alignment step", "0.13"):
         assert kept in cap, kept
     low = tex.lower()
