@@ -16,7 +16,6 @@ The paper compares FastSurfer and SynthSeg inside FreeSurfer on a 17-year single
 | `camera_ready_fullpaper/` | Self-contained camera-ready package: `midl26_18.tex`, `midl26_18.bib`, `images/`, `midl.cls`, the submitted source zip and OpenReview metadata |
 | `midl26_18.tex`, `midl26_18.bib` | The same paper source as in `camera_ready_fullpaper/` |
 | `images/` | Figures of the paper plus earlier drafts that the final paper does not use |
-| `midl-fullpaper.tex`, `midl-shortpaper.tex`, `midl-samplebibliography.bib`, `hacks/`, `Makefile` | MIDL LaTeX template and early manuscript variants |
 | `NEXT_STEPS.md` | Notes written after the acceptance |
 
 ## Build
@@ -49,4 +48,3 @@ From the PMLR paper page:
 }
 ```
 
-The paper is published under CC BY 4.0.
