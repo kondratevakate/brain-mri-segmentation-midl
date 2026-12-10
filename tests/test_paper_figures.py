@@ -609,9 +609,13 @@ def _caption(tex, label):
 
 def _fig1_caption_and_details(tex):
     """v0.22 (Kate, 14 pages): the Fig 1 caption keeps how to read it; its row notes moved to the 'Caption details'
-    paragraph of Appendix app:fig1. Checks of those notes read both."""
+    paragraph of Appendix app:fig1. Checks of those notes read both. v0.23: red \\pending{...} placeholders are
+    stripped here; tests/test_pending_markers.py lists them and fails on them with MIDL_FINAL=1."""
+    import re
+
     start = tex.index(r"\emph{Caption details.}")
-    return _caption(tex, "fig:budget") + tex[start:tex.index("All columns share", start)]
+    text = _caption(tex, "fig:budget") + tex[start:tex.index("All columns share", start)]
+    return re.sub(r"\\pending\{[^{}]*\}", "", text)
 
 
 def test_fig6_abbreviations_in_figure_are_defined_in_caption():
@@ -745,7 +749,8 @@ def test_tex_keeps_only_rq_content_and_rq5_per_structure_wording():
         assert "MR750" not in part and "1.34" not in part and "0 of 12" not in part
     assert "over-predicted" in c9
     disc = tex[tex.index(r"\section{Discussion}"):tex.index(r"\section{Limitations}")]
-    assert "1.34" in disc and "hypothesis" in disc and "not tested separately" in disc
+    # v0.23: the MR750 hypothesis was tested post hoc (RQ2, Appendix app:details); the Discussion cites that test
+    assert "1.34" in disc and "post hoc" in disc and "not tested separately" not in disc
     bib = (Path(__file__).resolve().parents[1] / "midl2027" / "extension.bib").read_text(encoding="utf-8")
     assert "Matzka2021" not in bib and "Nakamura2015" not in bib
 
