@@ -303,8 +303,10 @@ THP_SKULL_FITS = 48  # 53 RQ5 scans of 5 people minus the 5 reference scans (CCF
 THP_KEY_RE = r"^sub-(?P<pid>THP\d+)_ses-(?P=pid)(?P<group>[A-Za-z]+)\d+_run-\d+$"
 # v0.18, post hoc: visual QC of sub-THP0004/qc_bone_alignment.png showed failed registrations (head shifted and
 # enlarged against the reference skin outline; skull +31.5 / +32.0 % while brain +0.4 / +0.6 %). Excluded from
-# the drawn THP skull value only; the all-scans value is written next to it.
-THP_SKULL_EXCLUDED = ("sub-THP0004_ses-THP0004JHU1_run-01", "sub-THP0004_ses-THP0004JHU1_run-02")
+# the drawn THP skull value only; the all-scans value is written next to it. v0.20 (2026-12-10): this list belongs to
+# skull_thp_v1_20261209 only and is no longer a default; the excluded keys are passed explicitly (--skull-thp-exclude).
+# The v2 run (skull_thp_v2_20261210, repaired registration; Kate: exclude nothing) is used with 'none'.
+THP_SKULL_EXCLUDED_V1 = ("sub-THP0004_ses-THP0004JHU1_run-01", "sub-THP0004_ses-THP0004JHU1_run-02")
 
 
 def maclaren_skull_repeat(folder: Path, n_fits: int = MACLAREN_SKULL_FITS) -> tuple[float, int]:
@@ -323,7 +325,7 @@ def thp_site(keys: pd.Series) -> pd.Series:
     return parts["group"].str.upper()
 
 
-def thp_skull(folder: Path, excluded=THP_SKULL_EXCLUDED, n_fits: int = THP_SKULL_FITS, n_people: int = 5) -> dict:
+def thp_skull(folder: Path, excluded, n_fits: int = THP_SKULL_FITS, n_people: int = 5) -> dict:
     """THP skull-cap scanner offset (v0.18; exploratory, post hoc: computed after the pre-specified RQ5 test on
     THP). The ON-Harmony scanner formula of Fig 1 (as SRPBS): y = 100 ln(scale^3), minus the person's mean over
     all scans, mean per site with >= 2 scans, SD (ddof=1) of the site means; the 5 reference scans are 0 and the
@@ -461,6 +463,8 @@ def main():
     p.add_argument("--skull-m4raw-rerun", type=Path, help="M4Raw reruns of the failed fits without the rigid step")
     p.add_argument("--skull-maclaren", type=Path, help="Maclaren skull run (v0.18)")
     p.add_argument("--skull-thp", type=Path, help="THP skull run (v0.18; exploratory, post hoc)")
+    p.add_argument("--skull-thp-exclude", nargs="+", metavar="KEY",
+                   help="required with --skull-thp (v0.20): THP fit keys left out of the drawn value, or 'none'")
     a = p.parse_args()
     sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I drops the script dir; onharmony_bone_summary
     if bool(a.skull_m4raw) != bool(a.skull_m4raw_rerun):
@@ -469,6 +473,10 @@ def main():
         p.error("--skull-srpbs-sensitivity needs --skull-srpbs")
     if bool(a.maclaren_out) != bool(a.maclaren_csv):
         p.error("--maclaren-out and --maclaren-csv go together")
+    if bool(a.skull_thp) != bool(a.skull_thp_exclude):
+        p.error("--skull-thp and --skull-thp-exclude go together (pass 'none' to exclude nothing)")
+    if a.skull_thp_exclude and "none" in a.skull_thp_exclude and len(a.skull_thp_exclude) > 1:
+        p.error("--skull-thp-exclude: 'none' cannot be combined with keys")
     if a.position_myc and not a.bone_myc:
         p.error("--position-myc needs --bone-myc")
     a.out.mkdir(parents=True, exist_ok=True)
@@ -653,11 +661,13 @@ def main():
         add("Maclaren", "skull", "repeat", v, "pooled within-person SD of 100 ln(scale^3) over 40 scans per person "
             "(run-01 = reference = 0); one scanner", a.skull_maclaren, n=n)
     if a.skull_thp:
-        r = thp_skull(a.skull_thp)
+        thp_excluded = () if a.skull_thp_exclude == ["none"] else tuple(a.skull_thp_exclude)
+        r = thp_skull(a.skull_thp, excluded=thp_excluded)
+        excl_txt = (f"; {len(r['excluded'])} fits excluded after visual QC (failed registration)" if r["excluded"]
+                    else "; no fits excluded")
         how = ("exploratory, post hoc (after the RQ5 test): SD of site means of 100 ln(scale^3), person-centred "
                "(ON-Harmony scanner formula), reference CCF1 run-01 = 0, unstable fits kept")
-        add("THP", "skull", "scanner", r["sd"], how + f"; {len(r['excluded'])} fits excluded after visual QC "
-            "(failed registration)", a.skull_thp, n=r["n_sites"],
+        add("THP", "skull", "scanner", r["sd"], how + excl_txt, a.skull_thp, n=r["n_sites"],
             extra=f"{r['n_scans']} scans; excluded {r['excluded']}; {r['n_unstable']} unstable kept; without unstable "
                   f"{r['sd_stable']:.4f}%; site means {r['site_means']}")
         add("THP", "skull", "scanner_all_scans", r["sd_all"], how + "; all scans", a.skull_thp, status="not_drawn",

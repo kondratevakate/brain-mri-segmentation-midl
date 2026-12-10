@@ -492,17 +492,33 @@ def test_thp_regex_matches_every_real_scan_and_excluded_keys_leave_the_fig1_valu
                       for f in sorted(THP_SKULL_RUN.glob("sub-*/bone_vs_brain.tsv"))]).drop_duplicates()
     assert len(keys) == 53 and keys.str.match(bs.THP_KEY_RE).all()
     assert bs.thp_site(keys).nunique() == 8
-    r = bs.thp_skull(THP_SKULL_RUN)
+    r = bs.thp_skull(THP_SKULL_RUN, excluded=bs.THP_SKULL_EXCLUDED_V1)
     assert r["sd_all"] == pytest.approx(2.7791, abs=1e-3) and r["n_scans_all"] == 53
     assert r["n_scans"] == 51 and r["sd"] == pytest.approx(1.0794, abs=1e-3) and r["n_unstable"] == 4
-    assert set(bs.THP_SKULL_EXCLUDED) == {"sub-THP0004_ses-THP0004JHU1_run-01", "sub-THP0004_ses-THP0004JHU1_run-02"}
-    assert sorted(r["excluded"]) == sorted(bs.THP_SKULL_EXCLUDED)
+    assert set(bs.THP_SKULL_EXCLUDED_V1) == {"sub-THP0004_ses-THP0004JHU1_run-01", "sub-THP0004_ses-THP0004JHU1_run-02"}
+    assert sorted(r["excluded"]) == sorted(bs.THP_SKULL_EXCLUDED_V1)
     # if the excluded keys came back, the drawn value would be the all-scans value
     assert abs(bs.thp_skull(THP_SKULL_RUN, excluded=())["sd"] - r["sd"]) > 1.0
     fig1 = THP_SKULL_RUN.parent / "budget_main_figure_v2_paper_v18_20261209" / "figure_values_paper.tsv"
     if fig1.is_file():  # the drawn Fig 1 THP skull cell is the value without the excluded keys
         t = pd.read_csv(fig1, sep="	").set_index(["dataset", "structure", "source"])["sd_pct"]
         assert t[("thp", "skull", "scanner")] == pytest.approx(r["sd"], abs=1e-3)
+
+
+THP_SKULL_RUN_V2 = THP_SKULL_RUN.parent / "skull_thp_v2_20261210"
+
+
+@pytest.mark.skipif(not THP_SKULL_RUN_V2.is_dir(), reason="THP skull v2 run not on this machine")
+def test_thp_skull_v2_nothing_excluded_matches_its_summary():
+    """v0.20: the repaired THP skull run (v2), nothing excluded, gives the run's own summary_stats.tsv value
+    (ON-Harmony table formula, all 53 scans, 8 sites); the old v1 exclusion list is not a default any more."""
+    s = pd.read_csv(THP_SKULL_RUN_V2 / "summary_stats.tsv", sep="	")
+    want = s[s["statistic"].str.startswith("scanner (site) SD, ON-Harmony") & (s["scans"] == "all")]["sd_pct"]
+    r = bs.thp_skull(THP_SKULL_RUN_V2, excluded=())
+    assert len(want) == 1 and r["sd"] == pytest.approx(float(want.iloc[0]), abs=1e-3)
+    assert r["n_scans"] == r["n_scans_all"] == 53 and r["n_sites"] == 8 and r["excluded"] == []
+    with pytest.raises(TypeError):
+        bs.thp_skull(THP_SKULL_RUN_V2)  # no silent default exclusion list
 
 
 def test_main_figure_draws_new_skull_cells_only_when_their_rows_exist():

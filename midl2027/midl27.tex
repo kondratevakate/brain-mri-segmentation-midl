@@ -44,10 +44,10 @@
 \maketitle
 
 \begin{abstract}
-Segmentation software labels each point of a brain \ac{MRI} scan with the structure it belongs to, and so turns the scan into volumes of brain structures.
-Clinicians and researchers want to follow these volumes over time to detect disease early.
-But a volume also changes when the brain has not changed: on another scanner, with other acquisition settings (protocol), when the person moves, or with another segmentation tool.
-We measure each of these errors separately, as an error budget, and test, on a held-out dataset, whether repeat and scanner errors add up to the total.
+Brain volumes from structural \ac{MRI} underpin longitudinal, multi-site and federated studies, clinical endpoints and digital biomarkers.
+Yet \ac{MRI} intensities are not calibrated across scanners, and a volume can change when the brain has not: on another scanner or protocol, with head motion, or with another segmentation tool.
+We split this measurement error into its sources and call the result an error budget.
+We test, on a held-out dataset, whether repeat and scanner errors add up to the total.
 The hippocampus is the primary outcome. All results before the held-out test are exploratory, on data we had already seen.
 Repeated scans on one scanner gave a \ac{SD} of about 1\% in hippocampal volume.
 A change of scanner gave an \ac{SD} of 1.8\% to 2.9\% in three datasets in which the same people were scanned on several scanners. In one of them, most of it came from a single scanner that also used a different protocol.
@@ -71,7 +71,7 @@ In parallel, FastSurfer \citep{Henschel2020FastSurfer} emerged as a deep learnin
 Brainchop runs pretrained segmentation models in the web browser, without any local setup \citep{Masoud2023brainchop}.
 Despite these advances, challenges persist in ensuring the reproducibility of volumetric estimates under real-world conditions, particularly when the data come from multiple scanners and protocols.
 
-Our earlier benchmark compared two segmentation pipelines, FastSurfer and SynthSeg, on a 17-year single-subject dataset and a nine-site test-retest dataset \citep{Kondrateva2026MIDL}.
+Our earlier benchmark compared two segmentation pipelines, FastSurfer and SynthSeg, on a 17-year single-subject dataset and a multi-site traveling-subject test-retest dataset \citep{Kondrateva2026MIDL}.
 It left three gaps: it did not separate the sources of variation, it did not test its results on held-out data, and it used one tool as the reference for the others.
 
 This study continues that benchmark and closes these gaps.
