@@ -691,10 +691,14 @@ def test_tex_keeps_only_rq_content_and_rq5_per_structure_wording():
     assert "held without" not in low
     abstract = tex[tex.index(r"\begin{abstract}"):tex.index(r"\end{abstract}")]
     c9 = tex[tex.index(r"\subsection{Additivity of the Budget (RQ5)}"):tex.index(r"\section{Discussion}")]
+    # Kate 2026-12-10 (decision 1, W1): abstract and RQ5 results lead with the pre-specified refutation
+    # for the hippocampus and name the 3 of 6 structures outside the interval; this supersedes v0.14.
     for part in (abstract, c9):
-        assert "refuted" not in part.lower() and "over-predicted" in part and "3.23" in part
-        assert "cortex and" in part and "white matter" in part
+        assert "refuted the budget for the hippocampus" in part and "3.23" in part and "1.89" in part
+        assert "Three of six structures" in part
+        assert "cortex" in part and "white matter" in part and "uninformative interval" in part
         assert "MR750" not in part and "1.34" not in part and "0 of 12" not in part
+    assert "over-predicted" in c9
     disc = tex[tex.index(r"\section{Discussion}"):tex.index(r"\section{Limitations}")]
     assert "1.34" in disc and "hypothesis" in disc and "not tested separately" in disc
     bib = (Path(__file__).resolve().parents[1] / "midl2027" / "extension.bib").read_text(encoding="utf-8")
