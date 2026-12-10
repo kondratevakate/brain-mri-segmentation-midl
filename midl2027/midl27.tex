@@ -47,15 +47,15 @@
 Segmentation software labels each point of a brain \ac{MRI} scan with the structure it belongs to, and so turns the scan into volumes of brain structures.
 Clinicians and researchers want to follow these volumes over time to detect disease early.
 But a volume also changes when the brain has not changed: on another scanner, with other acquisition settings (protocol), when the person moves, or with another segmentation tool.
-We measure each of these errors separately and test, on a held-out dataset, whether repeat and scanner errors add up to the total.
-The hippocampus is the primary outcome, and all results before the held-out test are exploratory, on data we had already seen.
-Repeated scans on one scanner varied by about 1\% in hippocampal volume (\ac{SD}).
-A change of scanner gave an \ac{SD} of 1.8\% to 2.9\% in three datasets in which the same people were scanned on several scanners; in one of them, a single scanner, which also used a different protocol, carried most of it.
+We measure each of these errors separately, as an error budget, and test, on a held-out dataset, whether repeat and scanner errors add up to the total.
+The hippocampus is the primary outcome. All results before the held-out test are exploratory, on data we had already seen.
+Repeated scans on one scanner gave a \ac{SD} of about 1\% in hippocampal volume.
+A change of scanner gave an \ac{SD} of 1.8\% to 2.9\% in three datasets in which the same people were scanned on several scanners. In one of them, most of it came from a single scanner that also used a different protocol.
 Strong head motion changed hippocampal volume by a median of 1.2\%, and amygdala volume by 5.0\%.
-In one person scanned nine times between 2001 and 2018 on several scanners, nine segmentation tools shared only 31\% of the variance between sessions of the hippocampus; the rest differed between them.
+In one person scanned nine times between 2001 and 2018 on several scanners, nine segmentation tools shared only 31\% of the session-to-session variance of the hippocampus; the rest differed between tools.
 On a held-out dataset of 5 people at 8 sites, the pre-specified test was read per structure.
-For the hippocampus, the budget, built with the scanner variance of another dataset with 8 scanners, over-predicted the \ac{SD} across sites (predicted 3.23\%, observed 1.89\%, 95\% interval 1.05 to 2.34); for the cortex and white matter, the prediction lay inside the 95\% interval of the observed value.
-Single-person follow-up over one year needs an \ac{SD} of at most 1.2\%, which a change of scanner exceeds, so follow-up of one person across scanners cannot yet detect the yearly excess atrophy of Alzheimer's disease within one year.
+For the hippocampus, the budget, built with the scanner variance of another dataset with 8 scanners, over-predicted the \ac{SD} across sites (predicted 3.23\%, observed 1.89\%, 95\% interval 1.05 to 2.34). For the cortex and white matter, the prediction lay inside the 95\% interval of the observed value.
+To detect the yearly excess atrophy of Alzheimer's disease in one person within one year, the \ac{SD} must be at most 1.2\%. A change of scanner exceeds this, so single-person follow-up across scanners cannot yet detect it.
 \end{abstract}
 \acresetall
 
@@ -63,7 +63,7 @@ Single-person follow-up over one year needs an \ac{SD} of at most 1.2\%, which a
 Advances in AI-driven medical imaging have transformed pathology detection, yet reproducible morphometric analysis of the brain across scanners and over time remains a challenge.
 This gap limits our ability to monitor individual brain health trajectories and to detect early pathological changes.
 To use a regional volume as a marker of disease in one person, we need to know how much it moves for reasons that are not biological.
-The yardstick in this paper is the hippocampus in Alzheimer's disease: a meta-analysis reports that it shrinks 3.33\% per year faster than in controls \citep{Barnes2009}, so an error source matters clinically when it is comparable to this difference.
+The yardstick in this paper is the hippocampus in Alzheimer's disease: a meta-analysis reports that it shrinks 3.33\% per year faster than in controls \citep{Barnes2009}. An error source matters clinically when it is comparable to this difference.
 
 Traditional tools like FreeSurfer \citep{Fischl2012FS} have been instrumental in providing detailed morphometric analyses of the volume, cortical surface area and thickness of brain structures.
 SynthSeg \citep{Billot2023SynthSeg} offers contrast-agnostic segmentation trained on synthetic data, so that real scans from a wide range of protocols can be segmented without retraining.
@@ -75,7 +75,7 @@ Our earlier benchmark compared two segmentation pipelines, FastSurfer and SynthS
 It left three gaps: it did not separate the sources of variation, it processed every session on its own, and it used one tool as the reference for the others.
 
 This study continues that benchmark and closes these gaps.
-It measures the error of regional brain volumes from each source separately (repeat scans, a change of scanner, protocol or software version, head motion, and the choice of segmenter) on several open datasets, and it tests on a held-out dataset whether these parts add up.
+It measures the error of regional brain volumes from each source separately (repeat scans, a change of scanner, protocol or software version, head motion, and the choice of segmenter) on several open datasets. It then tests on a held-out dataset whether these parts add up.
 We call the set of these error sizes an error budget; if the sources are independent, their variances add up to the total.
 We ask five \acp{RQ}: RQ1 to RQ4 can each be answered on their own, and RQ5 tests whether the budget adds up.
 \begin{description}
@@ -90,10 +90,10 @@ We ask five \acp{RQ}: RQ1 to RQ4 can each be answered on their own, and RQ5 test
 \label{sec:related}
 \subsection{Reliability of Segmentation Tools}
 The reliability of automated volumes has been measured many times, but mostly one source at a time.
-On one scanner, \citet{Maclaren2014} acquired 120 T1-weighted scans of 3 people in 20 sessions over 31 days to assess the repeatability of segmentation methods, and \citet{Hedges2022} examined the effect of repetition, repositioning, head tilt, time between scans, sequence and scanner, with head tilt having the greatest adverse effect.
-Across scanners, \citet{Jovicich2009} found volumes reliable within one scanner platform, even after upgrades, whereas a change of vendor or field strength introduced a bias; gradient nonlinearity correction improves the reproducibility of multi-site images \citep{Jovicich2006}.
+On one scanner, \citet{Maclaren2014} acquired 120 T1-weighted scans of 3 people in 20 sessions over 31 days to assess the repeatability of segmentation methods. \citet{Hedges2022} examined the effect of repetition, repositioning, head tilt, time between scans, sequence and scanner; head tilt had the greatest adverse effect.
+Across scanners, \citet{Jovicich2009} found volumes reliable within one scanner platform, even after upgrades, whereas a change of vendor or field strength introduced a bias. Gradient nonlinearity correction improves the reproducibility of multi-site images \citep{Jovicich2006}.
 Even under a harmonized protocol, site-related biases were found in a person with multiple sclerosis scanned at 7 sites \citep{Shinohara2017}, and site explained more than half of the variation of most volumes in 11 people scanned at 4 sites \citep{Clark2023}.
-Across software, \citet{vanNederpelt2023} compared six segmentation methods, among them FastSurfer and SynthSeg, on three scanners, and \citet{Burkle2025} found that software had a stronger effect than scanner for seven volumetry tools on six scanners.
+Across software, \citet{vanNederpelt2023} compared six segmentation methods, among them FastSurfer and SynthSeg, on three scanners. \citet{Burkle2025} found that software had a stronger effect than scanner for seven volumetry tools on six scanners.
 Head motion biases cortical gray matter volume and thickness estimates \citep{Reuter2015}, and subtle in-scanner motion biases morphometry even among scans of good quality \citep{AlexanderBloch2016}.
 These studies report error sizes for the factors each one varies; they do not test whether separate components add up on held-out data.
 
@@ -101,19 +101,18 @@ These studies report error sizes for the factors each one varies; they do not te
 Harmonization methods aim to remove scanner effects from multi-site data.
 ComBat, adopted from genomics, was applied to cortical thickness across 11 scanners \citep{Fortin2018} and extended to longitudinal data \citep{Beer2020}.
 Traveling-subject designs, in which the same people are scanned at every site, were used to separate measurement bias from sampling bias in resting-state connectivity \citep{Yamashita2019}, to compare traveling-subject and ComBat harmonization of structural measures \citep{Maikusa2021}, and to train deep learning harmonization \citep{Tian2022}.
-Image-based and statistical harmonization of brain volumes were compared by \citet{Lu2025}, and \citet{Hays2026} harmonized images across more than 100 scanners.
-Harmonization is not always beneficial: in 73 traveling subjects, structural data showed no significant scanner effect, and attempting harmonization obscured the true biological effect in some regions \citep{Richter2022}.
+\citet{Lu2025} compared image-based and statistical harmonization of brain volumes, and \citet{Hays2026} harmonized images across more than 100 scanners.
+Harmonization is not always beneficial: in 73 traveling subjects, structural data showed no significant scanner effect. Attempting harmonization obscured the true biological effect in some regions \citep{Richter2022}.
 These methods correct scanner effects, but they do not report how large each source of error is.
 
 \subsection{Longitudinal Precision and Biomarkers}
 The reproducibility of brain segmentation directly affects downstream applications that rely on longitudinal morphometric stability, including disease progression modeling, normative deviation detection and biological age estimation.
 Without consistent volumetric measurements across scans, even sophisticated longitudinal models risk misinterpreting noise as biological change.
 Normative modeling allows predictions at the level of an individual subject \citep{Marquand2016}, and brain age models estimate the age of a person from a T1-weighted scan \citep{Franke2010}.
-Atrophy rates give the scale of change these models must detect: \citet{Fraser2015} pooled hippocampal atrophy rates in healthy ageing as benchmarks for abnormal change, the MIRIAD challenge compared atrophy measurement techniques on the same cohort \citep{Cash2015}, and \citet{Narayanan2020} weighed the brain volume loss of individuals against physiological and technical sources of variability.
+Atrophy rates give the scale of change these models must detect: \citet{Fraser2015} pooled hippocampal atrophy rates in healthy aging as benchmarks for abnormal change, the MIRIAD challenge compared atrophy measurement techniques on the same cohort \citep{Cash2015}, and \citet{Narayanan2020} weighed the brain volume loss of individuals against physiological and technical sources of variability.
 
 \paragraph{Position of this study.}
-This paper does not vary one factor at a time.
-It estimates the components of the error (repeatability, scanner, protocol, software version, motion and segmenter) per structure on several open datasets in one framework, and it tests on a held-out dataset whether they add up (RQ5).
+Instead of varying one factor at a time, it estimates the components of the error (repeatability, scanner, protocol, software version, motion and segmenter) per structure on several open datasets in one framework, and it tests on a held-out dataset whether they add up (RQ5).
 Earlier studies compare tools; we ask which part of a change between sessions all tools share (RQ4).
 A budget comes before correction: it says which source to correct and how large it is.
 
@@ -128,7 +127,7 @@ The held-out \ac{THP} dataset was segmented and checked visually; its volumes we
 
 Table~\ref{tab:datasets} lists the data.
 Appendix~\ref{app:datasets} gives which subsets enter which estimate.
-SRPBS: in the release we received, 44 of 143 T1-weighted files repeat an image of the same person under another session name, and 4 are one image assigned to two people; these files are removed. Site, scanner model and protocol are confounded, and there are no true repeats on one scanner. Figure~\ref{fig:correlation}c uses the 86 sessions at 10 sites where both FastSurfer and FreeSurfer 8 have a volume.
+In the SRPBS release we received, 44 of 143 T1-weighted files repeat an image of the same person under another session name, and 4 are one image assigned to two people; we removed these files. Site, scanner model and protocol are confounded, and there are no true repeats on one scanner. Figure~\ref{fig:correlation}c uses the 86 sessions at 10 sites where both FastSurfer and FreeSurfer 8 have a volume.
 
 \begin{table}[!htbp]
 \centering\footnotesize
@@ -146,19 +145,19 @@ Maclaren \citep{Maclaren2014} & 3 people, 40 scans each on one GE Discovery MR75
 \acs{THP} \citep{Magnotta2012} & 5 people, 8 sites, 3\,T, Siemens and Philips & \textbf{5 only}\\
 \bottomrule
 \end{tabular}
-\caption{Datasets, the design of each, and the research questions (\acsp{RQ}) it serves. Read each row as one experiment; the last column says which question it answers. Motion (RQ3) rests on a single dataset (MR-ART, 148 people), and the \acs{THP} is used only for the held-out test.}
+\caption{Datasets, the design of each, and the research questions (\acsp{RQ}) it serves. Read each row as one experiment. Motion (RQ3) rests on a single dataset (MR-ART, 148 people), and the \acs{THP} is used only for the held-out test.}
 \label{tab:datasets}
 \end{table}
 
 \subsection{Segmentation and Measures}
 \label{sec:segmentation}
 The budget (RQ1 to RQ3) uses FastSurfer 2.5.3 \citep{Henschel2020FastSurfer,Henschel2022VINN} in segmentation-only mode (Maclaren: the same version, run on another GPU), with two exceptions: M4Raw uses SynthSeg, and the SIMON labels of RQ1 and RQ2 come from an earlier FastSurfer run whose version was not recorded.
-For RQ4, nine reference segmenters were run on the same SIMON scans: FastSurfer, FreeSurfer 7.4 (cross-sectional and longitudinal \citep{Reuter2012}), FreeSurfer 8, SAMSEG \citep{Puonti2016}, SynthSeg, TigerBX 0.5.1 \citep{Weng2023TigerBx,Wang2024TigerBx}, and two brainchop 1.1.7 models (mindmap, mindsnap) \citep{Masoud2023brainchop,Plis2024brainchop}.
+For RQ4, nine segmenters were run on the same SIMON scans: FastSurfer, FreeSurfer 7.4 (cross-sectional and longitudinal \citep{Reuter2012}), FreeSurfer 8, SAMSEG \citep{Puonti2016}, SynthSeg, TigerBX 0.5.1 \citep{Weng2023TigerBx,Wang2024TigerBx}, and two brainchop 1.1.7 models (mindmap, mindsnap) \citep{Masoud2023brainchop,Plis2024brainchop}.
 Two models of ANTsPyNet 0.3.2 \citep{Tustison2021ANTsX} were also run.
 Its \ac{DKT} labeling adds a tenth tool for the cortex and thalamus.
 Its deep Atropos tissue classes enter only the intracranial volume, which five tools produce.
 Figure~\ref{fig:segmenters}b gives the number of tools per structure.
-Labels with the same name do not always cover the same region, so a label is compared across tools only after its definition is checked (Appendix~\ref{app:details}).
+A label is compared across tools only after its definition is checked, because labels with the same name can cover different regions (Appendix~\ref{app:details}).
 
 \label{sec:measures}
 A volume difference is $100\,\ln(V/V_{\mathrm{ref}})$, where $V$ is the structure volume and $V_{\mathrm{ref}}$ is the reference: the mean of the same person, or the still scan for motion.
@@ -190,9 +189,9 @@ The scanner \ac{SD} of this model (3.10\%) is larger than the \ac{SD} of scanner
 The observed value is the within-person \ac{SD} across the 8 \ac{THP} sites (a site is one scanner), $\sqrt{\sigma^2_{\mathrm{S}}+\sigma^2_{\mathrm{PS}}+\sigma^2_{\mathrm{E}}}$ of the same model fitted on the \ac{THP}, from the 53 scans at about 1.1\,mm (12 scans at 0.6\,mm are excluded; 9 of the 40 person-site pairs have repeat scans).
 For each structure, the budget is confirmed if the predicted value lies inside the 95\% bootstrap interval of the observed one, over the 5 people, and refuted otherwise.
 An observed value above the interval means that sources interact or one is missing; below it means components are overestimated.
-Between the already-seen datasets (exploratory), the comparison is the other way round: the observed \ac{SD} is compared with the 95\% bootstrap interval of the prediction.
+Between the already-seen datasets (exploratory), the comparison is reversed: the observed \ac{SD} is compared with the 95\% bootstrap interval of the prediction.
 With 5 people at 3\,T and two vendors, the test covers RQ1 and RQ2a only.
-The limits of this test with 5 people are given in Appendix~\ref{app:details}.
+Appendix~\ref{app:details} gives the limits of this test.
 
 \section{Results}
 Table~\ref{tab:budget} lists the measured error sizes; Figure~\ref{fig:budget} shows them as a budget per dataset, and Appendix Figure~\ref{fig:budget3d} shows where in the brain the largest errors sit.
@@ -290,11 +289,11 @@ The skull measure thus barely moves under motion.
 \begin{figure}[!tb]
 \centering
 \maybefig{fig2_segmenters.png}
-\caption{Session-to-session change in one person (SIMON), 9 scans from 2001 to 2018 on several scanners (Appendix~\ref{app:figures}), as seen by 9 reference segmenters (Section~\ref{sec:segmentation}).
+\caption{Session-to-session change in one person (SIMON), 9 scans from 2001 to 2018 on several scanners (Appendix~\ref{app:figures}), as seen by 9 segmenters (Section~\ref{sec:segmentation}).
 (a) Hippocampus, left plus right, each segmenter relative to its own mean over the scans. Dots are the 9 segmenters (FastSurfer, FreeSurfer 7.4 cross-sectional and longitudinal, FreeSurfer 8, SAMSEG, SynthSeg, TigerBX, brainchop mindmap and mindsnap); the gray box spans their 25th to 75th percentile and its line their range; the orange line is their average; the blue box is the range over 4 copies of each image rotated by 0, 1, 3 and 5 degrees, on the 7 segmenters other than FreeSurfer 7.4.
 Read a tall gray box as disagreement between segmenters, the orange line as the change they share, and the short blue box as a segmenter's own sensitivity to rotation.
 (b) For each structure, the share of the session-to-session variance shared by all $k$ segmenters (orange) and the share that differs between them (violet), with 95\% bootstrap intervals over sessions; in one person, the shared part combines the scanner and 17 years of aging.
-For the hippocampus, segmenters disagree more than the scan moves them together (shared fraction 31\%), and rotation changes a segmenter's volume much less than switching segmenter (0.34\% to 0.90\% against 1.0\% to 3.4\%).}
+For the hippocampus, the change that segmenters share is smaller than their disagreement (shared fraction 31\%), and rotation changes a segmenter's volume much less than switching segmenter (0.34\% to 0.90\% against 1.0\% to 3.4\%).}
 \label{fig:segmenters}
 \end{figure}
 We ran nine segmenters on the same 9 SIMON scans, with ANTsPyNet as a tenth for the cortex and thalamus (Figure~\ref{fig:segmenters}).
@@ -329,7 +328,7 @@ For the cortex (predicted 1.97\%, observed 2.15\%, 95\% interval 1.47 to 2.91) a
 On the \ac{THP}, the hippocampal site variance was estimated at the zero boundary (\ac{SD} 0.0001\%, 95\% interval 0 to 1.07\%); the observed \ac{SD} was mainly residual (1.73\%) and a site effect that differs between people (person-by-site, 0.76\%).
 
 \section{Discussion}
-Repeatability is close to the clinical limit. Hippocampal repeatability on one scanner (0.9\% to 1.5\%) is close to the 1.2\% that single-person follow-up over one year needs (3.33\%/2.77, from \citealt{Barnes2009}), whereas a change of scanner (1.8\% to 2.9\%) exceeds it. Follow-up of one person across scanners therefore cannot yet detect the yearly excess atrophy of Alzheimer's disease within one year.
+Repeatability is close to the clinical limit. Hippocampal repeatability on one scanner (0.9\% to 1.5\%) is near the 1.2\% that single-person follow-up over one year needs (3.33\%/2.77, from \citealt{Barnes2009}), whereas a change of scanner (1.8\% to 2.9\%) exceeds it. Follow-up of one person across scanners therefore cannot yet detect the yearly excess atrophy of Alzheimer's disease within one year.
 
 Whether the budget transfers depends on the structure. Between the already-seen datasets, the observed \ac{SD} lay inside the 95\% prediction interval in 2 of 12 cases. On the held-out \ac{THP}, the prediction lay inside the observed interval for the cortex and white matter, while the budget over-predicted the hippocampal spread (3.23\% against 1.89\%, 95\% interval 1.05 to 2.34). We put forward a hypothesis that was not tested separately: the GE MR750 inflates the ON-Harmony scanner variance for the hippocampus. It is the one ON-Harmony scanner with a different protocol (a shorter \ac{TI}), and its hippocampal volumes were 7.5\% below each person's mean (Section~\ref{sec:rq2}). With the scanner variance estimated without it (a sensitivity analysis fixed with the rule), the hippocampal prediction is 1.34\%, inside the observed interval; this agrees with the hypothesis but does not test it.
 
@@ -351,14 +350,14 @@ Head geometry is not the main source. Correcting volumes by the skull scale did 
 \item Excluded data and deviations. Files were removed or kept, and some fits were rerun or excluded; Appendix~\ref{app:deviations} lists each case.
 \item Small samples. The RQ5 test uses 5 people at 3\,T with two vendors and covers only repeatability and scanner change; a larger traveling-subject set would narrow its interval. Several estimates come from one person (SIMON, MyConnectome). SRPBS mixes site, scanner model and protocol.
 \item Causes not established. Under motion, the amygdala and cortex shrink and the thalamus grows; the cause of this direction is not established. On the \ac{THP}, the cause of the hippocampal site variance at the zero boundary is not established.
-\item There is no manual reference segmentation: we measure consistency, not accuracy. Participants are mostly healthy adults; errors may differ with atrophy, lesions or in children. Exploratory comparisons were not corrected for multiple testing unless stated.
+\item No manual reference. There is no manual reference segmentation: we measure consistency, not accuracy. Participants are mostly healthy adults; errors may differ with atrophy, lesions or in children. Exploratory comparisons were not corrected for multiple testing unless stated.
 \end{enumerate}
 
 \section{Future Work}
 Three new questions follow from the budget.
 Field strength: the budget has no same-person comparison of 1.5\,T and 3\,T; a cohort with the same people at both field strengths would measure it.
-Paired imaging: \ac{CT} would be an independent reference for the skull and the \ac{TIV}. We have no dataset with \ac{CT} and \ac{MRI} of the same people, so bone measures rest on \ac{MRI} alone. The hippocampus is not visible on \ac{CT}.
-Other methods: whether harmonization or other segmenters remove the parts of the budget measured here; methods that correct these errors are the subject of a separate study.
+Paired imaging: \ac{CT} would be an independent reference for the skull and the \acl{TIV}. We have no dataset with \ac{CT} and \ac{MRI} of the same people, so bone measures rest on \ac{MRI} alone. The hippocampus is not visible on \ac{CT}.
+Other methods: do harmonization or other segmenters remove the parts of the budget measured here? methods that correct these errors are the subject of a separate study.
 
 \section*{Ethics Statement}
 This is a secondary analysis of existing data; no participant was recruited or scanned for it.
