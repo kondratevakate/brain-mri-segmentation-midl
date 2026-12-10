@@ -66,6 +66,18 @@ def _fake_brain(fig, ax, paper=False):
     ax.text(0.5, 0.5, "brain", fontsize=7, transform=ax.transAxes)
 
 
+def _ds4332_tsv(tmp_path, cells=None):
+    """Synthetic motion_by_cell.tsv (columns used by budget_main_figure_v2.ds004332_parts); the nod / PMC off / wore
+    cell carries 9.9, 20.4, 2.5 and 4.7 for hippocampus, amygdala, thalamus and cortex."""
+    sd = {"hippocampus": 9.9, "amygdala": 20.4, "thalamus": 2.5, "cortex": 4.7}
+    cells = cells or [("a_all", "nod", "off", "wore"), ("a_all", "nod", "on", "wre"), ("c_without_flagged", "nod", "off", "wore")]
+    rows = [dict(variant=v, condition=c, pmc=pm, rec=r, short=st, sd_pct=val if (v, c, pm, r) == ("a_all", "nod", "off", "wore") else 1.0)
+            for v, c, pm, r in cells for st, val in sd.items()]
+    path = tmp_path / "motion_by_cell.tsv"
+    pd.DataFrame(rows).to_csv(path, sep="	", index=False)
+    return path
+
+
 def _fig1_paper_fig(monkeypatch, tmp_path, thp="verdict"):
     import budget_main_figure_v2 as mf
     from test_budget_sources_v2 import _figure_sources
@@ -74,7 +86,7 @@ def _fig1_paper_fig(monkeypatch, tmp_path, thp="verdict"):
     _figure_sources(1.4548).to_csv(src, sep="\t", index=False)
     figs = _capture(monkeypatch, mf)
     png = mf.figure_paper(tmp_path / "out", src, "protocol_split", _thp_verdict() if thp == "verdict" else None,
-                          _fake_brain)
+                          _fake_brain, _ds4332_tsv(tmp_path))
     assert png.exists() and png.with_suffix(".pdf").exists()
     fig = figs[-1]
     return mf, fig, [t.get_text() for t in _shown_texts(fig)], mf.values(_figure_sources(1.4548), "protocol_split")
@@ -89,7 +101,7 @@ def test_fig1_paper_layout_size_fonts_and_no_clipping(monkeypatch, tmp_path):
     bb = fig.legends[0].get_window_extent(rend)
     assert bb.x0 >= -1 and bb.y1 <= fig.bbox.height + 1 and bb.x1 <= fig.bbox.width + 1
     t = pd.read_csv(tmp_path / "out" / "figure_values_paper.tsv", sep="\t")
-    assert len(t) == sum(len(p) for p in parts.values()) + len(rot) + len(rnd)
+    assert len(t) == sum(len(p) for p in parts.values()) + len(rot) + len(rnd) + 4  # v0.21: + 4 ds004332 cells
 
 
 def test_fig1_paper_has_old_layout_elements(monkeypatch, tmp_path):
@@ -151,14 +163,15 @@ def test_fig1_paper_draws_maclaren_and_thp_bars_from_the_sources_table(monkeypat
     thp = _thp_verdict()
     thp.loc[thp.structure == "hippocampus", "observed_sd_pct"] = float(np.hypot(1.7256, 0.7601))
     figs = _capture(monkeypatch, mf)
-    mf.figure_paper(tmp_path / "out", src, "protocol_split", thp, _fake_brain)
+    mf.figure_paper(tmp_path / "out", src, "protocol_split", thp, _fake_brain, _ds4332_tsv(tmp_path))
     texts = [t.get_text() for t in _shown_texts(figs[-1])]
-    # v0.18: only the ds004332 row is pending (its bar text and one grid label); Maclaren and THP have numbers
-    assert texts.count("pending") == 1 and mf.DS004332_PAPER_TEXT in texts and "ds004332" in texts
+    # v0.21: no row is pending; ds004332 draws the nod / PMC off / wore cell (Kate 2026-12-10, decision 1a)
+    assert "pending" not in texts and mf.DS004332_PAPER_TEXT not in texts and "ds004332" in texts
+    assert "22 people, nodding, no correction" in texts and "20.4%" in texts and "9.9%" in texts
     assert "Maclaren" in texts and "Held-out test (RQ5)" in texts
     t = pd.read_csv(tmp_path / "out" / "figure_values_paper.tsv", sep="	")
     parts, rot, rnd = mf.values(df, "protocol_split")
-    assert len(t) == sum(len(p) for p in parts.values()) + len(rot) + len(rnd)
+    assert len(t) == sum(len(p) for p in parts.values()) + len(rot) + len(rnd) + 4  # v0.21: + 4 ds004332 cells
     assert {"maclaren", "thp"} <= set(t["dataset"])
 
 
@@ -170,7 +183,7 @@ def test_fig1_paper_thp_anchor_fails_on_mismatch(monkeypatch, tmp_path):
     _with_maclaren_thp(_figure_sources(1.4548)).to_csv(src, sep="	", index=False)
     _capture(monkeypatch, mf)
     with pytest.raises(SystemExit, match="anchor"):
-        mf.figure_paper(tmp_path / "out", src, "protocol_split", _thp_verdict(), _fake_brain)
+        mf.figure_paper(tmp_path / "out", src, "protocol_split", _thp_verdict(), _fake_brain, _ds4332_tsv(tmp_path))
 
 
 def test_thp_parts_add_up_to_residual_and_site_with_person_by_site(tmp_path):
@@ -200,6 +213,29 @@ def test_fig1_thp_verdict_argument_has_no_default(monkeypatch, tmp_path):
     assert not out.exists()
 
 
+def test_fig1_ds004332_argument_has_no_default(monkeypatch, tmp_path):
+    """v0.21: the paper layout never falls back to a default motion_by_cell.tsv; the path must be passed."""
+    import budget_main_figure_v2 as mf
+
+    out = tmp_path / "o"
+    monkeypatch.setattr(sys, "argv", ["x", "--mode", "full", "--layout", "paper", "--out", str(out),
+                                      "--sources", "s.tsv", "--myc-skull", "protocol_split", "--thp-verdict", "pending"])
+    with pytest.raises(SystemExit):
+        mf.main()
+    assert not out.exists()
+
+
+def test_fig1_ds004332_parts_read_the_nod_pmc_off_wore_cell(tmp_path):
+    import budget_main_figure_v2 as mf
+
+    parts = mf.ds004332_parts(_ds4332_tsv(tmp_path))
+    assert parts[("ds004332", "hippocampus")] == {"motion": pytest.approx(9.9)}
+    assert parts[("ds004332", "amygdala")] == {"motion": pytest.approx(20.4)}
+    assert ("ds004332", "skull") not in parts  # not measured, drawn as n.m.
+    with pytest.raises(SystemExit, match="rows"):
+        mf.ds004332_parts(_ds4332_tsv(tmp_path, cells=[("a_all", "nod", "on", "wre")]))
+
+
 def test_fig1_paper_part_labels_do_not_touch_totals(monkeypatch, tmp_path):
     """Regression (2026-12-09): ON-Harmony "2.9" sat flush against "3.0%" at 7 pt."""
     mf, fig, _, _ = _fig1_paper_fig(monkeypatch, tmp_path)
@@ -218,6 +254,7 @@ def test_fig1_paper_columns_fit_labels():
 
     parts = {("simon", c): {"repeat": 1.4, "scanner": 3.0} for c in mf.COLS}
     parts[("mrart", "amygdala")] = {"motion": 10.3}
+    parts[("ds004332", "amygdala")] = {"motion": 20.4}  # v0.21: the widest bar of the paper figure
     sub = {("simon", c): ("rotation", 0.3) for c in mf.COLS}
     with plt.rc_context(mf.PAPER_RC):
         xlim = mf.fit_xlim(parts, sub, layout="paper")
@@ -232,7 +269,7 @@ def test_fig1_paper_columns_fit_labels():
             assert right <= xlim[c] - mf.PAPER_COL_GAP + 0.05, c
             assert max(axes[c].get_xticks()) <= xlim[c] - 1.0 + 1e-9, c
         plt.close(fig)
-    assert xlim["amygdala"] > 10.3
+    assert xlim["amygdala"] > 20.4
 
 
 def _fig2_inputs():
@@ -723,7 +760,9 @@ def test_tex_coauthor_top15_v013():
     variance, Fig 6a cited in the text, RQ5 in the Discussion, Maclaren kept as pending with its reason."""
     tex = _paper_tex()
     low = tex.lower()
-    assert "% >>> KATE REVIEW (model)" in tex
+    # v0.21: Kate's review comment blocks and TODO comments are removed (content kept)
+    comments = [ln for ln in tex.splitlines() if ln.lstrip().startswith("%")]
+    assert not any("KATE REVIEW" in ln or "TODO" in ln for ln in comments)
     assert r"y_{pst}=\mu+a_p+b_s+c_{ps}+e_{pst}" in tex  # the model of budget_covariance.fit_vc
     import re
 

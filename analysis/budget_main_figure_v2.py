@@ -79,7 +79,7 @@ GROUPS = [
     ]),
     ("Head motion", [
         ("mrart", "MR-ART", "125 people, worst motion score"),
-        # v0.18 (GOALS G2): drawn as a pending row until its quality check is finished; never read here
+        # v0.21: paper layout draws the nod / PMC off / wore cell from motion_by_cell.tsv (--ds004332-motion)
         ("ds004332", "ds004332", "head nodding and shaking"),
     ]),
     ("Not yet in the budget", [
@@ -88,7 +88,7 @@ GROUPS = [
     ]),
 ]
 HEADER_H = 0.6
-PENDING_KEYS = ("maclaren", "thp", "ds004332")  # rows kept as "pending" while they have no numbers (GOALS G2)
+PENDING_KEYS = ("maclaren", "thp")  # rows kept as "pending" while they have no numbers (GOALS G2); v0.21: ds004332 drawn
 
 
 def _layout(groups=GROUPS):
@@ -210,7 +210,7 @@ COVER = {
     "m4raw": dict(rounding="none", repeat="bar", scanner="none", protocol="none", motion="none", rotation="none"),
     "maclaren": {k: "noseg" for k in GRID_SRC},
     "thp": {k: "held" for k in GRID_SRC},
-    "ds004332": {k: "none" for k in GRID_SRC},
+    "ds004332": {k: "none" for k in GRID_SRC},  # paper layout: motion "bar" once its row has numbers (v0.21)
 }
 for _c in COVER.values():
     _c.setdefault("geometry", "none")  # set to "bar" for MyConnectome by figure() in the position_adjusted mode
@@ -364,7 +364,7 @@ def _top_axes(fig, xlim):
     return outer, top, {c: fig.add_subplot(cols[0, i]) for i, c in enumerate(COLS)}
 
 
-def fit_xlim(parts, sub, iters=12, layout="full"):
+def fit_xlim(parts, sub, iters=40, layout="full"):  # v0.21: 12 -> 40, the title-limited paper columns converge slowly
     """Column ranges in % units: each column is as wide as its bars and labels need, and every column keeps the
     same length per percent (width ratios = ranges). Text has a fixed size in pixels, so the ranges are found by
     drawing, measuring the right edge of every label in data units, and repeating until they stop changing.
@@ -405,9 +405,9 @@ def fit_xlim(parts, sub, iters=12, layout="full"):
 # verdict from thp_rq5_verdict.tsv (passed explicitly, no default). THP volumes are never read here.
 PAPER_W, PAPER_H = 6.3, 5.60  # v0.18: +0.24 in for the ds004332 row (same row height as v0.17)
 PAPER_SUBTITLE = {"srpbs": "9 people, 11 sites", "mrart": "125 people, worst score", "thp": "5 people, 8 sites, held out",
-                  "maclaren": "3 people, 40 scans each"}
+                  "maclaren": "3 people, 40 scans each", "ds004332": "22 people, nodding, no correction"}
 MACLAREN_PAPER_TEXT = "pending"  # only when the sources table has no Maclaren rows
-DS004332_PAPER_TEXT = "pending: segmented, quality check not finished"  # matches Future work in midl27.tex
+DS004332_PAPER_TEXT = "pending: segmented, quality check not finished"  # only used if ds004332 had no numbers (v0.18)
 PAPER_NAME = {"thp": "THP"}  # acronym defined in the paper text
 # v0.14: Maclaren joins the repeated-scan rows; the THP row is the held-out test of RQ5
 _PAPER_ORDER = [("Same people on different scanners", ["simon", "srpbs", "onh"]),
@@ -420,8 +420,8 @@ PAPER_GROUPS = [(title, [(k, PAPER_NAME.get(k, _ALL[k][0]), PAPER_SUBTITLE.get(k
 PAPER_LAY = _layout(PAPER_GROUPS)[0], _layout(PAPER_GROUPS)[1], _layout(PAPER_GROUPS)[3]
 PAPER_HEADS = _layout(PAPER_GROUPS)[2]
 PAPER_COL_GAP = 0.7  # % units of air after a column's widest label
-PAPER_NAME_W = 1.44  # in, dataset names and subtitles left of the first column
-PAPER_GRID_W = 1.0  # in, coverage grid right of the bars
+PAPER_NAME_W = 1.72  # in, dataset names and subtitles left of the first column (v0.21: ds004332 subtitle)
+PAPER_GRID_W = 0.9  # in, coverage grid right of the bars (v0.21: 1.0 -> 0.9 for the wider name area)
 PAPER_GRID_GAP = 0.10  # in, between the last bar column and the grid
 PAPER_RIGHT = 0.04  # in, right margin
 # v0.7 (2026-12-09, Kate: render first): the brain strip is panel A at the top; the legend, bar panels B-D and the
@@ -435,7 +435,7 @@ PAPER_RC = {"font.family": "DejaVu Sans", "font.size": 7, "axes.edgecolor": GRID
             "axes.linewidth": 0.5}
 PAPER_LEGEND = {"repeat": "Same-scanner repeat", "geometry": "Head position (MyConnectome skull, post hoc)",
                 "scanner": "Scanner offset", "protocol": "Protocol change by voxel size (MyConnectome)",
-                "motion": "Head motion (MR-ART, worst score)"}
+                "motion": "Head motion (MR-ART worst score; ds004332 nodding)"}
 PAPER_GRID_HEAD = {"geometry": "Position", "rotation": "Rotation"}  # short, so the vertical heads fit
 PAPER_ROT_LABEL = "Image rotation, 4 copies (not in total)"
 PAPER_ROUND_LABEL = "Rounding (part of the repeat, not added)"
@@ -445,10 +445,11 @@ def paper_title(col):
     return "Skull measure\nscale, no ml" if col == "skull" else f"{COL_TITLE[col]}\nmean {ML[col]:.3g} ml"
 
 
-# part_min 2.6: a part carries its own SD when it is at least 2.6 % units long (fits "2.9" at 7 pt);
-# inside_min 7.5: the two longest single-part bars (MR-ART cortex and amygdala) carry their total inside, as in 35d25e2
-PAPER_STYLE = dict(fs=7, bar_h=0.46, sub_h=0.28, part_min=2.6, inside_min=7.5, ml=False, notes=False,
-                   pad=0.45, part_pad=0.1, gap=0.06, tick_step=2, tick_margin=1.6, grid_lw=0.5, title_fn=paper_title)
+# part_min 3.0: a part carries its own SD when it is at least 3.0 % units long (v0.21: the ds004332 amygdala bar
+# (20.4%) shrinks the shared scale, and "2.9" no longer fits a 2.8-unit part); tick_step 5 for the same reason; inside_min 10.5: only bars of at
+# least 10.5 % units (ds004332 amygdala) carry their total inside;
+PAPER_STYLE = dict(fs=7, bar_h=0.46, sub_h=0.28, part_min=3.0, inside_min=10.5, ml=False, notes=False,
+                   pad=0.45, part_pad=0.1, gap=0.06, tick_step=5, tick_margin=3.0, grid_lw=0.5, title_fn=paper_title)
 
 
 def paper_axes(fig, xlim):
@@ -510,13 +511,34 @@ def draw_grid_paper(ax, cover, thp_grid, pending=PENDING_KEYS):
                 ax.add_patch(Rectangle(box, 0.68, 0.6, facecolor=BLANK, edgecolor=GRID, lw=0.5))
 
 
-def figure_paper(out, sources, myc_skull, thp, brain_fn):
+DS004332_CELL = dict(variant="a_all", condition="nod", pmc="off", rec="wore")  # Kate 2026-12-10, decision 1a
+
+
+def ds004332_parts(tsv) -> dict:
+    """parts[("ds004332", col)] = {"motion": SD %} of the nod / PMC off / wore cell of ds004332_motion.py's
+    motion_by_cell.tsv (SD, ddof=1, of the simple % change from the same person's still scan). The path is passed
+    explicitly; there is no default file. The skull is not measured on ds004332 (n.m.)."""
+    d = pd.read_csv(tsv, sep=chr(9))
+    cell = d
+    for k, v in DS004332_CELL.items():
+        cell = cell[cell[k] == v]
+    parts = {}
+    for st in STRUCT_I:
+        r = cell[cell["short"] == st]
+        if len(r) != 1:
+            raise SystemExit(f"motion_by_cell.tsv: {len(r)} rows for {DS004332_CELL} / {st}")
+        parts[("ds004332", st)] = {"motion": float(r.sd_pct.iloc[0])}
+    return parts
+
+
+def figure_paper(out, sources, myc_skull, thp, brain_fn, ds004332):
     """Print-size main figure in the 35d25e2 layout (6.3 x PAPER_H in): panel A brain strip on top
     (brain_fn(fig, ax, paper=True)), legend, panels B-D with sub-bars and part values, coverage grid. thp: primary rows of
-    thp_rq5_verdict.tsv or None for an explicit 'pending'. Writes PNG (300 dpi), PDF and figure_values_paper.tsv
+    thp_rq5_verdict.tsv or None for an explicit 'pending'. ds004332: path of motion_by_cell.tsv (required). Writes PNG (300 dpi), PDF and figure_values_paper.tsv
     (same rows as figure_values_full.tsv)."""
     src = pd.read_csv(sources, sep="\t")
     parts, rot, rnd = values(src, myc_skull)
+    parts.update(ds004332_parts(ds004332))
     if thp is None:  # explicit 'pending': the THP row is drawn as pending even if the table has its rows
         parts = {k: v for k, v in parts.items() if k[0] != "thp"}
     elif has_data(parts, "thp"):  # anchor: the drawn THP hippocampus total is the observed RQ5 SD
@@ -529,6 +551,8 @@ def figure_paper(out, sources, myc_skull, thp, brain_fn):
         cover["myc"]["geometry"] = "bar"
     if has_data(parts, "maclaren"):
         cover["maclaren"] = dict(COVER["m4raw"])
+    if has_data(parts, "ds004332"):
+        cover["ds004332"] = dict(COVER["mrart"])
     if has_data(parts, "thp"):
         cover["thp"] = dict(COVER["srpbs"], repeat="bar")
     pending = tuple(k for k in PENDING_KEYS if not has_data(parts, k))
@@ -719,7 +743,11 @@ def main():
                         "print width, >= 7 pt")
     p.add_argument("--thp-verdict", default=None,
                    help="paper layout only, required there: thp_rq5_verdict.tsv for the THP row, or 'pending'")
+    p.add_argument("--ds004332-motion", type=Path, default=None,
+                   help="paper layout only, required there: motion_by_cell.tsv of analysis/v20/ds004332_motion.py")
     a = p.parse_args()
+    if a.layout == "paper" and a.ds004332_motion is None:
+        p.error("--layout paper needs --ds004332-motion <motion_by_cell.tsv>; no default file")
     if a.layout == "paper" and a.thp_verdict is None:
         p.error("--layout paper needs --thp-verdict <tsv|pending>; the THP row is never left empty")
     if a.myc_skull == "position_adjusted" and not a.position_regression:
@@ -736,7 +764,8 @@ def main():
         if a.mode != "full":
             p.error("--layout paper draws the full figure; use --mode full")
         from budget_fig3_v2 import load_thp_verdict  # noqa: PLC0415  (same folder, on sys.path above)
-        png = figure_paper(a.out, a.sources, a.myc_skull, load_thp_verdict(a.thp_verdict), brain_fn)
+        png = figure_paper(a.out, a.sources, a.myc_skull, load_thp_verdict(a.thp_verdict), brain_fn,
+                           a.ds004332_motion)
     else:
         png = figure(a.mode, a.out, a.sources, a.myc_skull, brain_fn, a.position_regression)
     (a.out / f"run_config_{a.mode}{'_paper' if a.layout == 'paper' else ''}.json").write_text(json.dumps({k: str(v) for k, v in vars(a).items()}, indent=2))
