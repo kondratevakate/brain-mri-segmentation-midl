@@ -472,7 +472,7 @@ def test_tex_figure_panels_match_restored_layouts():
     appendix copies of the brain strip, heatmaps and Fig 5b are gone; Fig 5 has the v0.6 layout (all nine
     structures with k in b, v0.8)."""
     tex = _paper_tex()
-    cap1 = tex[tex.index(r"\caption{Error budget of brain"):tex.index(r"\label{fig:budget}")]
+    cap1 = tex[tex.index(r"\caption{Sources of discrepancy in brain"):tex.index(r"\label{fig:budget}")]
     assert "Panel A: within-person" in cap1 and "Panels B to D" in cap1 and "Panel D" not in cap1
     # v0.14: Maclaren has numbers; v0.18: only ds004332 is pending
     cap1 = _fig1_caption_and_details(tex)  # v0.22: row notes in Appendix app:fig1
@@ -739,13 +739,16 @@ def test_tex_keeps_only_rq_content_and_rq5_per_structure_wording():
     assert "not confirmed" not in low
     assert "held without" not in low
     abstract = tex[tex.index(r"\begin{abstract}"):tex.index(r"\end{abstract}")]
-    c9 = tex[tex.index(r"\subsection{Additivity of the Budget (RQ5)}"):tex.index(r"\section{Discussion}")]
-    # Kate 2026-12-10 (decision 1, W1): abstract and RQ5 results lead with the pre-specified refutation
-    # for the hippocampus and name the 3 of 6 structures outside the interval; this supersedes v0.14.
+    c9 = tex[tex.index(r"\subsection{Additivity of the Components (RQ5)}"):tex.index(r"\section{Discussion}")]
+    # Kate 2026-12-10 (decision 1, W1): RQ5 results lead with the pre-specified refutation for the hippocampus
+    # and name the 3 of 6 structures outside the interval; this supersedes v0.14.
+    # v0.24 P0 (Kate, 2026-12-10): no "error budget"; the abstract keeps only one sentence on the held-out test.
+    assert "refuted additivity for the hippocampus" in c9 and "3.23" in c9 and "1.89" in c9
+    assert "Three of six structures" in c9
+    assert "cortex" in c9 and "white matter" in c9 and "uninformative interval" in c9
+    assert "did not add up for the hippocampus" in abstract and "3.23" not in abstract
+    assert "budget" not in abstract.lower() and "primary outcome" not in abstract
     for part in (abstract, c9):
-        assert "refuted the budget for the hippocampus" in part and "3.23" in part and "1.89" in part
-        assert "Three of six structures" in part
-        assert "cortex" in part and "white matter" in part and "uninformative interval" in part
         assert "MR750" not in part and "1.34" not in part and "0 of 12" not in part
     assert "over-predicted" in c9
     disc = tex[tex.index(r"\section{Discussion}"):tex.index(r"\section{Limitations}")]
@@ -797,8 +800,10 @@ def test_tex_v014_layout_and_wording_fixes():
     """v0.14: no sentence duplicated from the Fig 3 caption in the RQ4 text, no sentence-initial CT acronym,
     appendix floats held in their sections, Maclaren in the dataset table."""
     tex = _paper_tex().replace("\r\n", "\n")
-    rq4 = tex[tex.index(r"\subsection{Image or Segmenter (RQ4)}"):tex.index(r"\subsection{Additivity of the Budget")]
-    assert "17 years of aging" not in rq4[rq4.index(r"\label{fig:segmenters}"):]
+    rq4 = tex[tex.index(r"\subsection{Image or Segmenter (RQ4)}"):tex.index(r"\subsection{Additivity of the Components")]
+    # v0.24 P0 (Kate, 2026-12-10): the segmenter figure moved to the appendix; RQ4 states the aging confound
+    assert r"\label{fig:segmenters}" not in rq4 and r"Appendix Figure~\ref{fig:segmenters}" in rq4
+    assert tex.index(r"\label{fig:segmenters}") > tex.index(r"\appendix")
     assert "\n" + r"\ac{CT}" not in tex
     assert tex[tex.index(r"\appendix"):].count(r"\FloatBarrier") >= 4
     t1 = tex[:tex.index(r"\label{tab:datasets}")]
@@ -852,8 +857,12 @@ def test_tex_v016_style_pass_headings_captions_acronyms():
     import re
 
     tex = _paper_tex()
-    assert "take-home" not in tex.lower()
-    heads = re.findall(r"\\(?:sub)?section\*?\{([^}]*)\}", tex)
+    # v0.24 P0 (Kate, 2026-12-10): one take-home line per Results subsection, never in a caption
+    caps = re.findall(r"\\caption\{.*?\\label", tex, flags=re.S)
+    assert caps and not any("take-home" in c.lower() for c in caps)
+    results = tex[tex.index(r"\section{Results}"):tex.index(r"\section{Discussion}")]
+    assert results.count(r"\emph{Take-home:}") == 5
+    heads =re.findall(r"\\(?:sub)?section\*?\{([^}]*)\}", tex)
     assert len(heads) > 15
     for h in heads:
         assert "?" not in h, h  # noun phrases, not questions
