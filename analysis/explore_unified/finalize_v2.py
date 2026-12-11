@@ -94,7 +94,8 @@ def main() -> None:
         df.loc[sim, c] = df.loc[sim, c].where(df.loc[sim, c].notna() & (df.loc[sim, c].astype(str) != ""),
                                               df.loc[sim, "session"].map(sc[src]))
     df.loc[sim, "vendor_norm"] = df.loc[sim, "vendor_norm"].where(
-        df.loc[sim, "vendor_norm"].notna(), df.loc[sim, "scanner_model"].astype(str).str.split().str[0])
+        df.loc[sim, "vendor_norm"].notna(), df.loc[sim, "scanner_model"].astype(str).str.split().str[0].str.lower())
+    df["vendor_norm"] = df.vendor_norm.astype(str).str.lower().replace({"nan": np.nan, "none": np.nan, "": np.nan})
     print("SIMON rows with scanner_model:", round(float(df.loc[sim, "scanner_model"].notna().mean()), 3),
           "field_T:", round(float(df.loc[sim, "field_T"].notna().mean()), 3), flush=True)
 
@@ -114,8 +115,9 @@ def main() -> None:
                   on=["dataset", "scan_key", "segmenter"], how="left")
     assert len(df) == n0 - int(dup.sum()), "row count changed in the flag join"
 
-    # 7. zero-volume core structure = failed segmentation (e.g. one ds004332 scan, which the paper's csv has as NaN)
-    core = df[(df.level == "composite") & df.structure.isin(["hippocampus", "thalamus", "white_matter"])]
+    # 7. zero-volume subcortical/cortical/WM composite = failed segmentation (e.g. one ds004332 scan, which the paper's csv has as NaN)
+    core = df[(df.level == "composite") & df.structure.isin(
+        ["hippocampus", "amygdala", "thalamus", "caudate", "putamen", "pallidum", "white_matter", "cortex"])]
     bad = core[core.volume_ml.fillna(1) <= 0].groupby(["dataset", "scan_key", "segmenter"]).size().index
     key3 = pd.MultiIndex.from_frame(df[["dataset", "scan_key", "segmenter"]])
     df["flag_zero_core_structure"] = key3.isin(bad)
