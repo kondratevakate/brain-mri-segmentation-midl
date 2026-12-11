@@ -822,7 +822,7 @@ def test_tex_v014_layout_and_wording_fixes():
     """v0.14: no sentence duplicated from the Fig 3 caption in the RQ4 text, no sentence-initial CT acronym,
     appendix floats held in their sections, Maclaren in the dataset table."""
     tex = _paper_tex().replace("\r\n", "\n")
-    rq4 = tex[tex.index(r"\subsection{Image or Segmenter (RQ4)}"):tex.index(r"\subsection{Additivity of the Components")]
+    rq4 = tex[tex.index(r"\subsection{Image or Segmentation Tool (RQ4)}"):tex.index(r"\subsection{Additivity of the Components")]
     # v0.24 P0 (Kate, 2026-12-10): the segmenter figure moved to the appendix; RQ4 states the aging confound
     assert r"\label{fig:segmenters}" not in rq4 and r"Appendix Figure~\ref{fig:segmenters}" in rq4
     assert tex.index(r"\label{fig:segmenters}") > tex.index(r"\appendix")
@@ -843,7 +843,7 @@ def test_tex_v015_skull_cells_motion_figure_in_main_and_one_appendix_figure_sect
     low = tex.lower()
     assert "not measured on srpbs" not in low and "not computed on srpbs" not in low
     assert "P28" not in tex and "if the M4Raw skull column enters" not in tex
-    rq3 = tex[tex.index(r"\subsection{Head Motion (RQ3)}"):tex.index(r"\subsection{Image or Segmenter (RQ4)}")]
+    rq3 = tex[tex.index(r"\subsection{Head Motion (RQ3)}"):tex.index(r"\subsection{Image or Segmentation Tool (RQ4)}")]
     assert r"\label{fig:bone}" in rq3 and r"Appendix Figure~\ref{fig:bone}" not in tex
     app = tex[tex.index(r"\appendix"):]
     sections = app.split(r"\section{")[1:]
