@@ -76,10 +76,17 @@ SIDECAR_KEYS = {"Manufacturer": "vendor", "ManufacturersModelName": "scanner_mod
 
 # ----------------------------------------------------------------------------- parsers
 
+class StatsFileError(ValueError):
+    """A .stats file that cannot be parsed. The message never carries the path (SRPBS paths hold IDs)."""
+
+
 def read_stats(p: Path) -> tuple[pd.DataFrame, dict]:
     """FreeSurfer-style .stats -> (rows: name, nvox, vol_mm3, norm_mean, norm_sd; measures dict in mm3)."""
     rows, meas, cols = [], {}, None
-    for line in p.read_text().splitlines():
+    text = p.read_text()
+    if not text.strip():
+        raise StatsFileError("empty stats file (0 bytes or whitespace only)")
+    for line in text.splitlines():
         if line.startswith("# Measure"):
             parts = [x.strip() for x in line[len("# Measure"):].split(",")]
             try:
@@ -94,7 +101,7 @@ def read_stats(p: Path) -> tuple[pd.DataFrame, dict]:
             rows.append({"label": r["StructName"], "nvox": float(r["NVoxels"]), "vol_mm3": float(r["Volume_mm3"]),
                          "norm_mean": float(r.get("normMean", "nan")), "norm_sd": float(r.get("normStdDev", "nan"))})
     if cols is None:
-        raise ValueError(f"{p}: no ColHeaders line")
+        raise StatsFileError("no ColHeaders line")
     return pd.DataFrame(rows), meas
 
 
@@ -181,24 +188,51 @@ def ident(ds: str, scan: str) -> dict:
 
 # ----------------------------------------------------------------------------- collectors
 
+# Stats file names, in order of preference. FastSurfer 2.5.3 seg-only writes aseg+DKT.VINN.stats; some runs also
+# have aseg+DKT.stats (identical rows, checked on MR-ART). The MR-ART paper script reads aseg+DKT.VINN.stats.
+STATS_NAMES = ("aseg+DKT.stats", "aseg+DKT.VINN.stats")
+# Extra output folders that belong to the same run (MR-ART: one scan re-run without the CC module).
+FS_EXTRA = {"MR-ART": [NI / "mr-art-ds004173/1.0.2/derived/fastsurfer-2.5.3-segonly-gpu-t4-v1/out_nocc"]}
+
+
+def native_image(ds: str, scan: str, sd: Path) -> tuple[Path | None, str]:
+    """Native (pre-conform) image for geometry: orig/001.mgz if kept, else the raw NIfTI next to the sidecar."""
+    o = sd / "mri/orig/001.mgz"
+    if o.exists():
+        return o, "orig/001.mgz"
+    sc = find_sidecar(ds, scan)
+    if sc is not None and ds not in ("Maclaren", "SIMON"):
+        for ext in (".nii.gz", ".nii"):
+            nii = sc.with_name(sc.name.replace(".json", ext))
+            if nii.exists():
+                return nii, "raw NIfTI"
+    return None, "none"
+
+
 def collect_fastsurfer() -> list[dict]:
     recs = []
     for ds, root in FS_OUT.items():
         n_ok = n_missing = 0
-        for sd in sorted(p for p in root.iterdir() if p.is_dir() and not p.name.startswith("_")):
-            st = sd / "stats/aseg+DKT.stats"
-            if not st.exists():
+        kinds: dict[str, int] = {}
+        dirs = [p for r in [root, *FS_EXTRA.get(ds, [])] for p in r.iterdir()
+                if p.is_dir() and not p.name.startswith("_")]
+        for sd in sorted(dirs, key=lambda p: p.name):
+            st = next((sd / "stats" / n for n in STATS_NAMES if (sd / "stats" / n).exists()), None)
+            if st is None:
                 n_missing += 1
                 continue
+            kinds[st.name] = kinds.get(st.name, 0) + 1
             rows, meas = read_stats(st)
             base = ident(ds, sd.name)
-            orig = sd / "mri/orig/001.mgz"
-            g = geometry(orig) if orig.exists() else {"geom_error": "no orig/001.mgz"}
+            nat, nat_src = native_image(ds, sd.name, sd)
+            g = geometry(nat) if nat is not None else {"geom_error": "no native image found"}
             conf = geometry(sd / "mri/orig.mgz")
             base.update(g)
+            base["geometry_source"] = nat_src
             base["conformed_vox_mm"] = conf.get("vox_x_mm")
             base.update(sidecar(find_sidecar(ds, sd.name)))
-            base.update(segmenter="fastsurfer", segmenter_version="2.5.3 seg-only", label_file=str(st))
+            base.update(segmenter="fastsurfer", segmenter_version="2.5.3 seg-only", label_file=str(st),
+                        stats_file=st.name, fs_out_folder=sd.parent.name)
             vc = composites(rows, "nvox")
             vp = composites(rows, "vol_mm3")
             nm = composites(rows.assign(w=rows.norm_mean * rows.nvox), "w")
@@ -215,7 +249,7 @@ def collect_fastsurfer() -> list[dict]:
                 if k in meas:
                     recs.append({**base, "structure": k, "level": "global", "volume_ml": meas[k] / 1000.0})
             n_ok += 1
-        print(f"FastSurfer {ds}: {n_ok} scans, {n_missing} without stats", flush=True)
+        print(f"FastSurfer {ds}: {n_ok} scans, {n_missing} without stats; files {kinds}", flush=True)
     return recs
 
 
@@ -246,8 +280,9 @@ def collect_srpbs() -> list[dict]:
         img = nib.load(str(seg))
         lab = np.asarray(img.dataobj).astype(np.int32)
         vox = float(np.prod(img.header.get_zooms()[:3]))
-        ids, cnt = np.unique(lab, return_counts=True)
-        rows = pd.DataFrame({"label": [names.get(int(i), f"label_{int(i)}") for i in ids], "nvox": cnt})
+        bc = np.bincount(lab.ravel())  # faster than np.unique on 256^3 label maps
+        ids = np.nonzero(bc)[0]
+        rows = pd.DataFrame({"label": [names.get(int(i), f"label_{int(i)}") for i in ids], "nvox": bc[ids]})
         rows = rows[rows.label != "label_0"]
         base = {"dataset": "SRPBS", "scan_key": key, "subject": sub, "session": ses.replace("ses-", ""),
                 "site": re.sub(r"^ses-(site)?", "", ses), "condition": "", "augmentation": "none",
@@ -261,11 +296,15 @@ def collect_srpbs() -> list[dict]:
         for s, v in vc.items():
             recs.append({**base, "structure": s, "level": "composite", "volume_ml": v * vox / 1000.0})
         n_fs += 1
-    n_fs8 = 0
+    n_fs8, bad = 0, []
     for st in sorted(SRPBS_FS8.glob("*/stats/aseg.stats")):
         key = st.parent.parent.name
         sub, ses = key.split("_")[:2]
-        rows, meas = read_stats(st)
+        try:
+            rows, meas = read_stats(st)
+        except StatsFileError as e:  # flagged and skipped; key goes to a restricted file, never to stdout
+            bad.append({"scan_key": key, "segmenter": "fs8", "problem": str(e), "bytes": st.stat().st_size})
+            continue
         base = {"dataset": "SRPBS", "scan_key": key, "subject": sub, "session": ses.replace("ses-", ""),
                 "site": re.sub(r"^ses-(site)?", "", ses), "condition": "", "augmentation": "none",
                 "segmenter": "fs8", "segmenter_version": "FreeSurfer 8.0.0 (bucket)", "label_file": str(st)}
@@ -275,8 +314,21 @@ def collect_srpbs() -> list[dict]:
             recs.append({**base, "structure": s, "level": "composite", "volume_ml": v / 1000.0,
                          "volume_pv_ml": v / 1000.0})
         n_fs8 += 1
-    print(f"SRPBS: FastSurfer {n_fs} label maps, FreeSurfer 8 {n_fs8} stats files", flush=True)
+    print(f"SRPBS: FastSurfer {n_fs} label maps, FreeSurfer 8 {n_fs8} stats files, "
+          f"{len(bad)} FS8 stats files skipped ({sorted({b['problem'] for b in bad})})", flush=True)
+    SRPBS_SKIPPED.extend(bad)
     return recs
+
+
+SRPBS_SKIPPED: list[dict] = []
+
+
+def safe_srpbs() -> list[dict]:
+    """Run the SRPBS collector so that no traceback (paths carry IDs) can reach stdout or a log."""
+    try:
+        return collect_srpbs()
+    except Exception as e:  # noqa: BLE001 - re-raised without the message, which may hold a path
+        raise RuntimeError(f"SRPBS collector failed: {type(e).__name__} (message suppressed: restricted IDs)") from None
 
 
 SYNTHSEG_COLS = {
@@ -475,7 +527,7 @@ def main() -> None:
         sys.exit(f"{a.out} already holds a unified table; write to a new folder")
     a.out.mkdir(parents=True, exist_ok=True)
 
-    recs = collect_fastsurfer() + collect_srpbs() + collect_m4raw() + collect_simon_segmenters() \
+    recs = collect_fastsurfer() + safe_srpbs() + collect_m4raw() + collect_simon_segmenters() \
         + collect_simon_paper() + collect_rq4_reruns()
     df = pd.DataFrame.from_records(recs)
     df = attach_mrart(df)
@@ -494,6 +546,8 @@ def main() -> None:
     for c in df.columns:
         if df[c].dtype == object:
             df[c] = df[c].map(lambda x: x if x is None or isinstance(x, (str, float, int, bool)) else str(x))
+    if SRPBS_SKIPPED:  # restricted: holds SRPBS keys; file only
+        pd.DataFrame(SRPBS_SKIPPED).to_csv(a.out / "srpbs_skipped_RESTRICTED.tsv", sep="	", index=False)
     df.to_parquet(a.out / "unified_volumes_long.parquet", index=False)
     df.to_csv(a.out / "unified_volumes_long.csv", index=False)
     summ = (df[df.level == "composite"].groupby(["dataset", "segmenter"])
