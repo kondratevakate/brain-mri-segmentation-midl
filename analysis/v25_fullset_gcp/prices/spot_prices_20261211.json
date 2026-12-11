@@ -1,0 +1,828 @@
+[
+ {
+  "region": "europe-west9",
+  "family": "N2D AMD Instance",
+  "kind": "core",
+  "usd_per_h": 0.01666,
+  "description": "Spot Preemptible N2D AMD Instance Core running in Paris"
+ },
+ {
+  "region": "europe-southwest1",
+  "family": "E2 Instance",
+  "kind": "ram",
+  "usd_per_h": 0.00207,
+  "description": "Spot Preemptible E2 Instance Ram running in Madrid"
+ },
+ {
+  "region": "europe-north1",
+  "family": "N2D AMD Instance",
+  "kind": "ram",
+  "usd_per_h": 0.002329,
+  "description": "Spot Preemptible N2D AMD Instance Ram running in Finland"
+ },
+ {
+  "region": "europe-north2",
+  "family": "C3D Instance",
+  "kind": "core",
+  "usd_per_h": 0.01249,
+  "description": "Spot Preemptible C3D Instance Core running in Stockholm"
+ },
+ {
+  "region": "europe-north1",
+  "family": "C2D AMD Instance",
+  "kind": "ram",
+  "usd_per_h": 0.000392,
+  "description": "Spot Preemptible C2D AMD Instance Ram running in Finland"
+ },
+ {
+  "region": "europe-west1",
+  "family": "C3D Instance",
+  "kind": "core",
+  "usd_per_h": 0.00956,
+  "description": "Spot Preemptible C3D Instance Core running in Belgium"
+ },
+ {
+  "region": "europe-west9",
+  "family": "T2D AMD Instance",
+  "kind": "core",
+  "usd_per_h": 0.01914,
+  "description": "Spot Preemptible T2D AMD Instance Core running in Paris"
+ },
+ {
+  "region": "europe-west3",
+  "family": "N2D AMD Instance",
+  "kind": "ram",
+  "usd_per_h": 0.002707,
+  "description": "Spot Preemptible N2D AMD Instance Ram running in Frankfurt"
+ },
+ {
+  "region": "europe-west9",
+  "family": "E2 Instance",
+  "kind": "core",
+  "usd_per_h": 0.01422,
+  "description": "Spot Preemptible E2 Instance Core running in Paris"
+ },
+ {
+  "region": "europe-west1",
+  "family": "N2D AMD Instance",
+  "kind": "core",
+  "usd_per_h": 0.01815,
+  "description": "Spot Preemptible N2D AMD Instance Core running in EMEA"
+ },
+ {
+  "region": "europe-north1",
+  "family": "N2 Instance",
+  "kind": "ram",
+  "usd_per_h": 0.002366,
+  "description": "Spot Preemptible N2 Instance Ram running in Finland"
+ },
+ {
+  "region": "europe-west8",
+  "family": "C4D Instance",
+  "kind": "core",
+  "usd_per_h": 0.01436,
+  "description": "Spot Preemptible C4D Instance Core running in Milan"
+ },
+ {
+  "region": "europe-north1",
+  "family": "C4D Instance",
+  "kind": "core",
+  "usd_per_h": 0.01363,
+  "description": "Spot Preemptible C4D Instance Core running in Finland"
+ },
+ {
+  "region": "europe-southwest1",
+  "family": "N2D AMD Instance",
+  "kind": "ram",
+  "usd_per_h": 0.00261,
+  "description": "Spot Preemptible N2D AMD Instance Ram running in Madrid"
+ },
+ {
+  "region": "europe-southwest1",
+  "family": "C4D Instance",
+  "kind": "core",
+  "usd_per_h": 0.01461,
+  "description": "Spot Preemptible C4D Instance Core running in Madrid"
+ },
+ {
+  "region": "europe-west8",
+  "family": "N2D AMD Instance",
+  "kind": "ram",
+  "usd_per_h": 0.001034,
+  "description": "Spot Preemptible N2D AMD Instance Ram running in Milan"
+ },
+ {
+  "region": "europe-west1",
+  "family": "C4D Instance",
+  "kind": "ram",
+  "usd_per_h": 0.002309,
+  "description": "Spot Preemptible C4D Instance Ram running in Belgium"
+ },
+ {
+  "region": "europe-west8",
+  "family": "E2 Instance",
+  "kind": "ram",
+  "usd_per_h": 0.001752,
+  "description": "Spot Preemptible E2 Instance Ram running in Milan"
+ },
+ {
+  "region": "europe-west8",
+  "family": "N2 Instance",
+  "kind": "ram",
+  "usd_per_h": 0.000671,
+  "description": "Spot Preemptible N2 Instance Ram running in Milan"
+ },
+ {
+  "region": "europe-central2",
+  "family": "T2D AMD Instance",
+  "kind": "core",
+  "usd_per_h": 0.01991,
+  "description": "Spot Preemptible T2D AMD Instance Core running in Warsaw"
+ },
+ {
+  "region": "europe-west1",
+  "family": "E2 Instance",
+  "kind": "ram",
+  "usd_per_h": 0.001724,
+  "description": "Spot Preemptible E2 Instance Ram running in EMEA"
+ },
+ {
+  "region": "europe-central2",
+  "family": "C2D AMD Instance",
+  "kind": "ram",
+  "usd_per_h": 0.001227,
+  "description": "Spot Preemptible C2D AMD Instance Ram running in Warsaw"
+ },
+ {
+  "region": "europe-central2",
+  "family": "T2D AMD Instance",
+  "kind": "ram",
+  "usd_per_h": 0.00267,
+  "description": "Spot Preemptible T2D AMD Instance Ram running in Warsaw"
+ },
+ {
+  "region": "europe-west1",
+  "family": "C3D Instance",
+  "kind": "ram",
+  "usd_per_h": 0.001279,
+  "description": "Spot Preemptible C3D Instance Ram running in Belgium"
+ },
+ {
+  "region": "europe-west3",
+  "family": "C2D AMD Instance",
+  "kind": "core",
+  "usd_per_h": 0.01087,
+  "description": "Spot Preemptible C2D AMD Instance Core running in Frankfurt"
+ },
+ {
+  "region": "europe-west3",
+  "family": "T2D AMD Instance",
+  "kind": "ram",
+  "usd_per_h": 0.002122,
+  "description": "Spot Preemptible T2D AMD Instance Ram running in Frankfurt"
+ },
+ {
+  "region": "europe-west4",
+  "family": "C2D AMD Instance",
+  "kind": "core",
+  "usd_per_h": 0.01294,
+  "description": "Spot Preemptible C2D AMD Instance Core running in Netherlands"
+ },
+ {
+  "region": "europe-west3",
+  "family": "E2 Instance",
+  "kind": "ram",
+  "usd_per_h": 0.00226,
+  "description": "Spot Preemptible E2 Instance Ram running in Frankfurt"
+ },
+ {
+  "region": "europe-central2",
+  "family": "N2D AMD Instance",
+  "kind": "ram",
+  "usd_per_h": 0.002669,
+  "description": "Spot Preemptible N2D AMD Instance Ram running in Warsaw"
+ },
+ {
+  "region": "europe-north2",
+  "family": "E2 Instance",
+  "kind": "core",
+  "usd_per_h": 0.00642,
+  "description": "Spot Preemptible E2 Instance Core running in Stockholm"
+ },
+ {
+  "region": "europe-west4",
+  "family": "C2D AMD Instance",
+  "kind": "ram",
+  "usd_per_h": 0.001732,
+  "description": "Spot Preemptible C2D AMD Instance Ram running in Netherlands"
+ },
+ {
+  "region": "europe-north1",
+  "family": "C3D Instance",
+  "kind": "ram",
+  "usd_per_h": 0.002314,
+  "description": "Spot Preemptible C3D Instance Ram running in Finland"
+ },
+ {
+  "region": "europe-southwest1",
+  "family": "N2D AMD Instance",
+  "kind": "core",
+  "usd_per_h": 0.01947,
+  "description": "Spot Preemptible N2D AMD Instance Core running in Madrid"
+ },
+ {
+  "region": "europe-southwest1",
+  "family": "C4D Instance",
+  "kind": "ram",
+  "usd_per_h": 0.00156,
+  "description": "Spot Preemptible C4D Instance Ram running in Madrid"
+ },
+ {
+  "region": "europe-west1",
+  "family": "E2 Instance",
+  "kind": "core",
+  "usd_per_h": 0.01284,
+  "description": "Spot Preemptible E2 Instance Core running in EMEA"
+ },
+ {
+  "region": "europe-southwest1",
+  "family": "C2D AMD Instance",
+  "kind": "core",
+  "usd_per_h": 0.00857,
+  "description": "Spot Preemptible C2D AMD Instance Core running in Madrid"
+ },
+ {
+  "region": "europe-central2",
+  "family": "C4D Instance",
+  "kind": "ram",
+  "usd_per_h": 0.001704,
+  "description": "Spot Preemptible C4D Instance Ram running in Warsaw"
+ },
+ {
+  "region": "europe-west1",
+  "family": "N2 Instance",
+  "kind": "core",
+  "usd_per_h": 0.00781,
+  "description": "Spot Preemptible N2 Instance Core running in EMEA"
+ },
+ {
+  "region": "europe-west3",
+  "family": "C3D Instance",
+  "kind": "core",
+  "usd_per_h": 0.02082,
+  "description": "Spot Preemptible C3D Instance Core running in Frankfurt"
+ },
+ {
+  "region": "europe-southwest1",
+  "family": "E2 Instance",
+  "kind": "core",
+  "usd_per_h": 0.01542,
+  "description": "Spot Preemptible E2 Instance Core running in Madrid"
+ },
+ {
+  "region": "europe-west9",
+  "family": "C4D Instance",
+  "kind": "ram",
+  "usd_per_h": 0.001603,
+  "description": "Spot Preemptible C4D Instance Ram running in Paris"
+ },
+ {
+  "region": "europe-west3",
+  "family": "C2D AMD Instance",
+  "kind": "ram",
+  "usd_per_h": 0.001454,
+  "description": "Spot Preemptible C2D AMD Instance Ram running in Frankfurt"
+ },
+ {
+  "region": "europe-southwest1",
+  "family": "C3D Instance",
+  "kind": "core",
+  "usd_per_h": 0.00315,
+  "description": "Spot Preemptible C3D Instance Core running in Madrid"
+ },
+ {
+  "region": "europe-west4",
+  "family": "N2 Instance",
+  "kind": "core",
+  "usd_per_h": 0.01226,
+  "description": "Spot Preemptible N2 Instance Core running in Netherlands"
+ },
+ {
+  "region": "europe-west3",
+  "family": "C3D Instance",
+  "kind": "ram",
+  "usd_per_h": 0.002789,
+  "description": "Spot Preemptible C3D Instance Ram running in Frankfurt"
+ },
+ {
+  "region": "europe-west4",
+  "family": "E2 Instance",
+  "kind": "ram",
+  "usd_per_h": 0.001931,
+  "description": "Spot Preemptible E2 Instance Ram running in Netherlands"
+ },
+ {
+  "region": "europe-west8",
+  "family": "C3D Instance",
+  "kind": "ram",
+  "usd_per_h": 0.000413,
+  "description": "Spot Preemptible C3D Instance Ram running in Milan"
+ },
+ {
+  "region": "europe-north1",
+  "family": "E2 Instance",
+  "kind": "core",
+  "usd_per_h": 0.00762,
+  "description": "Spot Preemptible E2 Instance Core running in Finland"
+ },
+ {
+  "region": "europe-west8",
+  "family": "E2 Instance",
+  "kind": "core",
+  "usd_per_h": 0.01308,
+  "description": "Spot Preemptible E2 Instance Core running in Milan"
+ },
+ {
+  "region": "europe-central2",
+  "family": "C4D Instance",
+  "kind": "core",
+  "usd_per_h": 0.01595,
+  "description": "Spot Preemptible C4D Instance Core running in Warsaw"
+ },
+ {
+  "region": "europe-west9",
+  "family": "E2 Instance",
+  "kind": "ram",
+  "usd_per_h": 0.001905,
+  "description": "Spot Preemptible E2 Instance Ram running in Paris"
+ },
+ {
+  "region": "europe-west4",
+  "family": "C4D Instance",
+  "kind": "core",
+  "usd_per_h": 0.01628,
+  "description": "Spot Preemptible C4D Instance Core running in Netherlands"
+ },
+ {
+  "region": "europe-north1",
+  "family": "T2D AMD Instance",
+  "kind": "ram",
+  "usd_per_h": 0.002435,
+  "description": "Spot Preemptible T2D AMD Instance Ram running in Finland"
+ },
+ {
+  "region": "europe-southwest1",
+  "family": "C2D AMD Instance",
+  "kind": "ram",
+  "usd_per_h": 0.001149,
+  "description": "Spot Preemptible C2D AMD Instance Ram running in Madrid"
+ },
+ {
+  "region": "europe-north2",
+  "family": "C4D Instance",
+  "kind": "ram",
+  "usd_per_h": 0.001388,
+  "description": "Spot Preemptible C4D Instance Ram running in Stockholm"
+ },
+ {
+  "region": "europe-west8",
+  "family": "N2 Instance",
+  "kind": "core",
+  "usd_per_h": 0.00502,
+  "description": "Spot Preemptible N2 Instance Core running in Milan"
+ },
+ {
+  "region": "europe-central2",
+  "family": "N2 Instance",
+  "kind": "ram",
+  "usd_per_h": 0.001927,
+  "description": "Spot Preemptible N2 Instance Ram running in Warsaw"
+ },
+ {
+  "region": "europe-west4",
+  "family": "C4D Instance",
+  "kind": "ram",
+  "usd_per_h": 0.001743,
+  "description": "Spot Preemptible C4D Instance Ram running in Netherlands"
+ },
+ {
+  "region": "europe-southwest1",
+  "family": "T2D AMD Instance",
+  "kind": "ram",
+  "usd_per_h": 0.000637,
+  "description": "Spot Preemptible T2D AMD Instance Ram running in Madrid"
+ },
+ {
+  "region": "europe-west8",
+  "family": "N2D AMD Instance",
+  "kind": "core",
+  "usd_per_h": 0.00768,
+  "description": "Spot Preemptible N2D AMD Instance Core running in Milan"
+ },
+ {
+  "region": "europe-west8",
+  "family": "T2D AMD Instance",
+  "kind": "ram",
+  "usd_per_h": 0.00079,
+  "description": "Spot Preemptible T2D AMD Instance Ram running in Milan"
+ },
+ {
+  "region": "europe-west1",
+  "family": "N2D AMD Instance",
+  "kind": "ram",
+  "usd_per_h": 0.002433,
+  "description": "Spot Preemptible N2D AMD Instance Ram running in EMEA"
+ },
+ {
+  "region": "europe-central2",
+  "family": "E2 Instance",
+  "kind": "core",
+  "usd_per_h": 0.01338,
+  "description": "Spot Preemptible E2 Instance Core running in Warsaw"
+ },
+ {
+  "region": "europe-west1",
+  "family": "C2D AMD Instance",
+  "kind": "core",
+  "usd_per_h": 0.00476,
+  "description": "Spot Preemptible C2D AMD Instance Core running in EMEA"
+ },
+ {
+  "region": "europe-west8",
+  "family": "C2D AMD Instance",
+  "kind": "ram",
+  "usd_per_h": 0.0022,
+  "description": "Spot Preemptible C2D AMD Instance Ram running in Milan"
+ },
+ {
+  "region": "europe-west8",
+  "family": "C2D AMD Instance",
+  "kind": "core",
+  "usd_per_h": 0.0164,
+  "description": "Spot Preemptible C2D AMD Instance Core running in Milan"
+ },
+ {
+  "region": "europe-west9",
+  "family": "C2D AMD Instance",
+  "kind": "ram",
+  "usd_per_h": 0.000413,
+  "description": "Spot Preemptible C2D AMD Instance Ram running in Paris"
+ },
+ {
+  "region": "europe-central2",
+  "family": "E2 Instance",
+  "kind": "ram",
+  "usd_per_h": 0.001796,
+  "description": "Spot Preemptible E2 Instance Ram running in Warsaw"
+ },
+ {
+  "region": "europe-west1",
+  "family": "T2D AMD Instance",
+  "kind": "core",
+  "usd_per_h": 0.01815,
+  "description": "Spot Preemptible T2D AMD Instance Core running in EMEA"
+ },
+ {
+  "region": "europe-west4",
+  "family": "N2D AMD Instance",
+  "kind": "core",
+  "usd_per_h": 0.01396,
+  "description": "Spot Preemptible N2D AMD Instance Core running in Netherlands"
+ },
+ {
+  "region": "europe-west3",
+  "family": "C4D Instance",
+  "kind": "core",
+  "usd_per_h": 0.02303,
+  "description": "Spot Preemptible C4D Instance Core running in Frankfurt"
+ },
+ {
+  "region": "europe-west1",
+  "family": "T2D AMD Instance",
+  "kind": "ram",
+  "usd_per_h": 0.002433,
+  "description": "Spot Preemptible T2D AMD Instance Ram running in EMEA"
+ },
+ {
+  "region": "europe-west9",
+  "family": "C4D Instance",
+  "kind": "core",
+  "usd_per_h": 0.01501,
+  "description": "Spot Preemptible C4D Instance Core running in Paris"
+ },
+ {
+  "region": "europe-central2",
+  "family": "N2D AMD Instance",
+  "kind": "core",
+  "usd_per_h": 0.01991,
+  "description": "Spot Preemptible N2D AMD Instance Core running in Warsaw"
+ },
+ {
+  "region": "europe-west4",
+  "family": "N2D AMD Instance",
+  "kind": "ram",
+  "usd_per_h": 0.00187,
+  "description": "Spot Preemptible N2D AMD Instance Ram running in Netherlands"
+ },
+ {
+  "region": "europe-north1",
+  "family": "E2 Instance",
+  "kind": "ram",
+  "usd_per_h": 0.00102,
+  "description": "Spot Preemptible E2 Instance Ram running in Finland"
+ },
+ {
+  "region": "europe-west9",
+  "family": "C3D Instance",
+  "kind": "ram",
+  "usd_per_h": 0.000413,
+  "description": "Spot Preemptible C3D Instance Ram running in Paris"
+ },
+ {
+  "region": "europe-north1",
+  "family": "N2D AMD Instance",
+  "kind": "core",
+  "usd_per_h": 0.01739,
+  "description": "Spot Preemptible N2D AMD Instance Core running in Finland"
+ },
+ {
+  "region": "europe-north2",
+  "family": "C4D Instance",
+  "kind": "core",
+  "usd_per_h": 0.013,
+  "description": "Spot Preemptible C4D Instance Core running in Stockholm"
+ },
+ {
+  "region": "europe-southwest1",
+  "family": "N2 Instance",
+  "kind": "core",
+  "usd_per_h": 0.01005,
+  "description": "Spot Preemptible N2 Instance Core running in Madrid"
+ },
+ {
+  "region": "europe-west9",
+  "family": "N2D AMD Instance",
+  "kind": "ram",
+  "usd_per_h": 0.002235,
+  "description": "Spot Preemptible N2D AMD Instance Ram running in Paris"
+ },
+ {
+  "region": "europe-southwest1",
+  "family": "C3D Instance",
+  "kind": "ram",
+  "usd_per_h": 0.00042,
+  "description": "Spot Preemptible C3D Instance Ram running in Madrid"
+ },
+ {
+  "region": "europe-west1",
+  "family": "N2 Instance",
+  "kind": "ram",
+  "usd_per_h": 0.001043,
+  "description": "Spot Preemptible N2 Instance Ram running in EMEA"
+ },
+ {
+  "region": "europe-north1",
+  "family": "C3D Instance",
+  "kind": "core",
+  "usd_per_h": 0.01726,
+  "description": "Spot Preemptible C3D Instance Core running in Finland"
+ },
+ {
+  "region": "europe-west8",
+  "family": "C3D Instance",
+  "kind": "core",
+  "usd_per_h": 0.00309,
+  "description": "Spot Preemptible C3D Instance Core running in Milan"
+ },
+ {
+  "region": "europe-west3",
+  "family": "T2D AMD Instance",
+  "kind": "core",
+  "usd_per_h": 0.01585,
+  "description": "Spot Preemptible T2D AMD Instance Core running in Frankfurt"
+ },
+ {
+  "region": "europe-southwest1",
+  "family": "T2D AMD Instance",
+  "kind": "core",
+  "usd_per_h": 0.00475,
+  "description": "Spot Preemptible T2D AMD Instance Core running in Madrid"
+ },
+ {
+  "region": "europe-north1",
+  "family": "C4D Instance",
+  "kind": "ram",
+  "usd_per_h": 0.001456,
+  "description": "Spot Preemptible C4D Instance Ram running in Finland"
+ },
+ {
+  "region": "europe-southwest1",
+  "family": "N2 Instance",
+  "kind": "ram",
+  "usd_per_h": 0.001346,
+  "description": "Spot Preemptible N2 Instance Ram running in Madrid"
+ },
+ {
+  "region": "europe-west4",
+  "family": "T2D AMD Instance",
+  "kind": "core",
+  "usd_per_h": 0.01817,
+  "description": "Spot Preemptible T2D AMD Instance Core running in Netherlands"
+ },
+ {
+  "region": "europe-north1",
+  "family": "C2D AMD Instance",
+  "kind": "core",
+  "usd_per_h": 0.00293,
+  "description": "Spot Preemptible C2D AMD Instance Core running in Finland"
+ },
+ {
+  "region": "europe-central2",
+  "family": "N2 Instance",
+  "kind": "core",
+  "usd_per_h": 0.01436,
+  "description": "Spot Preemptible N2 Instance Core running in Warsaw"
+ },
+ {
+  "region": "europe-west4",
+  "family": "C3D Instance",
+  "kind": "core",
+  "usd_per_h": 0.01862,
+  "description": "Spot Preemptible C3D Instance Core running in Netherlands"
+ },
+ {
+  "region": "europe-west3",
+  "family": "C4D Instance",
+  "kind": "ram",
+  "usd_per_h": 0.002463,
+  "description": "Spot Preemptible C4D Instance Ram running in Frankfurt"
+ },
+ {
+  "region": "europe-west1",
+  "family": "C2D AMD Instance",
+  "kind": "ram",
+  "usd_per_h": 0.000636,
+  "description": "Spot Preemptible C2D AMD Instance Ram running in EMEA"
+ },
+ {
+  "region": "europe-north1",
+  "family": "N2 Instance",
+  "kind": "core",
+  "usd_per_h": 0.01765,
+  "description": "Spot Preemptible N2 Instance Core running in Finland"
+ },
+ {
+  "region": "europe-west3",
+  "family": "N2 Instance",
+  "kind": "ram",
+  "usd_per_h": 0.002571,
+  "description": "Spot Preemptible N2 Instance Ram running in Frankfurt"
+ },
+ {
+  "region": "europe-west3",
+  "family": "E2 Instance",
+  "kind": "core",
+  "usd_per_h": 0.01686,
+  "description": "Spot Preemptible E2 Instance Core running in Frankfurt"
+ },
+ {
+  "region": "europe-west4",
+  "family": "E2 Instance",
+  "kind": "core",
+  "usd_per_h": 0.01441,
+  "description": "Spot Preemptible E2 Instance Core running in Netherlands"
+ },
+ {
+  "region": "europe-central2",
+  "family": "C2D AMD Instance",
+  "kind": "core",
+  "usd_per_h": 0.00915,
+  "description": "Spot Preemptible C2D AMD Instance Core running in Warsaw"
+ },
+ {
+  "region": "europe-west9",
+  "family": "C3D Instance",
+  "kind": "core",
+  "usd_per_h": 0.00309,
+  "description": "Spot Preemptible C3D Instance Core running in Paris"
+ },
+ {
+  "region": "europe-north2",
+  "family": "E2 Instance",
+  "kind": "ram",
+  "usd_per_h": 0.000858,
+  "description": "Spot Preemptible E2 Instance Ram running in Stockholm"
+ },
+ {
+  "region": "europe-west9",
+  "family": "T2D AMD Instance",
+  "kind": "ram",
+  "usd_per_h": 0.002565,
+  "description": "Spot Preemptible T2D AMD Instance Ram running in Paris"
+ },
+ {
+  "region": "europe-west8",
+  "family": "C4D Instance",
+  "kind": "ram",
+  "usd_per_h": 0.001534,
+  "description": "Spot Preemptible C4D Instance Ram running in Milan"
+ },
+ {
+  "region": "europe-west8",
+  "family": "T2D AMD Instance",
+  "kind": "core",
+  "usd_per_h": 0.00588,
+  "description": "Spot Preemptible T2D AMD Instance Core running in Milan"
+ },
+ {
+  "region": "europe-west9",
+  "family": "N2 Instance",
+  "kind": "core",
+  "usd_per_h": 0.00968,
+  "description": "Spot Preemptible N2 Instance Core running in Paris"
+ },
+ {
+  "region": "europe-west3",
+  "family": "N2D AMD Instance",
+  "kind": "core",
+  "usd_per_h": 0.02019,
+  "description": "Spot Preemptible N2D AMD Instance Core running in Frankfurt"
+ },
+ {
+  "region": "europe-west9",
+  "family": "N2 Instance",
+  "kind": "ram",
+  "usd_per_h": 0.001302,
+  "description": "Spot Preemptible N2 Instance Ram running in Paris"
+ },
+ {
+  "region": "europe-west3",
+  "family": "N2 Instance",
+  "kind": "core",
+  "usd_per_h": 0.01919,
+  "description": "Spot Preemptible N2 Instance Core running in Frankfurt"
+ },
+ {
+  "region": "europe-north1",
+  "family": "T2D AMD Instance",
+  "kind": "core",
+  "usd_per_h": 0.01812,
+  "description": "Spot Preemptible T2D AMD Instance Core running in Finland"
+ },
+ {
+  "region": "europe-west1",
+  "family": "C4D Instance",
+  "kind": "core",
+  "usd_per_h": 0.02159,
+  "description": "Spot Preemptible C4D Instance Core running in Belgium"
+ },
+ {
+  "region": "europe-west9",
+  "family": "C2D AMD Instance",
+  "kind": "core",
+  "usd_per_h": 0.00309,
+  "description": "Spot Preemptible C2D AMD Instance Core running in Paris"
+ },
+ {
+  "region": "europe-west4",
+  "family": "N2 Instance",
+  "kind": "ram",
+  "usd_per_h": 0.001643,
+  "description": "Spot Preemptible N2 Instance Ram running in Netherlands"
+ },
+ {
+  "region": "europe-central2",
+  "family": "C3D Instance",
+  "kind": "core",
+  "usd_per_h": 0.00322,
+  "description": "Spot Preemptible C3D Instance Core running in Warsaw"
+ },
+ {
+  "region": "europe-north2",
+  "family": "C3D Instance",
+  "kind": "ram",
+  "usd_per_h": 0.001673,
+  "description": "Spot Preemptible C3D Instance Ram running in Stockholm"
+ },
+ {
+  "region": "europe-west4",
+  "family": "C3D Instance",
+  "kind": "ram",
+  "usd_per_h": 0.002494,
+  "description": "Spot Preemptible C3D Instance Ram running in Netherlands"
+ },
+ {
+  "region": "europe-central2",
+  "family": "C3D Instance",
+  "kind": "ram",
+  "usd_per_h": 0.000431,
+  "description": "Spot Preemptible C3D Instance Ram running in Warsaw"
+ },
+ {
+  "region": "europe-west4",
+  "family": "T2D AMD Instance",
+  "kind": "ram",
+  "usd_per_h": 0.002435,
+  "description": "Spot Preemptible T2D AMD Instance Ram running in Netherlands"
+ }
+]
