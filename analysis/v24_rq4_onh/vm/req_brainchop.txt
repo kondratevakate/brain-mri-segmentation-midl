@@ -1,0 +1,6 @@
+brainchop==1.1.7
+importlib-resources==7.1.0
+nibabel==5.5.0
+numpy==2.4.6
+packaging==26.4
+typing-extensions==4.16.0

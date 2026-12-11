@@ -1,0 +1,23 @@
+contourpy==1.3.3
+cycler==0.12.1
+filelock==4.3.3
+flatbuffers==25.12.19
+fonttools==4.69.1
+importlib-resources==7.1.0
+kiwisolver==1.5.1
+matplotlib==3.11.2
+nibabel==5.5.0
+numpy==2.4.6
+onnxruntime==1.32.0
+packaging==26.4
+pillow==13.0.0
+platformdirs==4.14.9
+protobuf==7.36.2
+pyparsing==3.3.3
+python-dateutil==4.0.0
+scipy==1.17.1
+threadpoolctl==3.8.0
+tigerbx @ https://github.com/htylab/tigerbx/archive/refs/tags/v0.5.1.tar.gz
+tqdm==4.70.1
+typing-extensions==4.16.0
+tzdata==2026.6
