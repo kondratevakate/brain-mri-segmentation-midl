@@ -232,7 +232,7 @@ Score 2, medium ($n=81$) & 0.73 & 1.91 & 0.94 & 1.44 & 0.38 & 0.61\\
 Score 3, bad ($n=197$) & \textbf{1.20} & \textbf{5.05} & \textbf{2.34} & \textbf{3.27} & \textbf{1.93} & \textbf{0.89}\\
 \bottomrule
 \end{tabular}
-\caption{Measured discrepancy by source (rows) and structure (columns: hippocampus, amygdala, thalamus, cerebral cortex, cerebral white matter, lateral ventricles). Compare rows within a column; the first two blocks are \acsp{SD}, and the motion block is a median absolute change that should not be added to them. $^{a}$54 scans in 8 models with at least two scans and a passed skull fit, the set of the skull correction (Section~\ref{sec:rq2}); all 85 scans in 12 models: 2.76\% (hippocampus). $^{b}$Pooled within-person \acs{SD}. $^{c}$The protocol varied in 4 settings, grouped by voxel size; repetition time, \acs{TI}, flip angle and water excitation also differ between some of them. Within one setting 0.95\%, between settings 0.56\%, and the 14 sessions at 0.8\,mm alone 1.15\%. Bootstrap intervals of the scanner rows: Table~\ref{tab:budgetci}. The skull measure is in Figure~\ref{fig:budget}. Bold: the largest value of each block in each column. In the hippocampus, a change of scanner (1.79\% to 2.91\%) exceeds a repeat (0.90\%), unless the one outlying ON-Harmony scanner, the GE MR750, is dropped (7 of 8 scanners kept: 0.82\%), and strong motion hits the amygdala hardest (5.05\%).}
+\caption{Measured discrepancy by source (rows) and structure (columns: hippocampus, amygdala, thalamus, cerebral cortex, cerebral white matter, lateral ventricles). Compare rows within a column; the first two blocks are \acsp{SD}, and the motion block is a median absolute change that should not be added to them. $^{a}$54 scans in 8 models with at least two scans and a passed skull fit, the set of the skull correction (Section~\ref{sec:rq2}); all 85 scans in 12 models: 2.76\% (hippocampus). $^{b}$Pooled within-person \acs{SD}. $^{c}$The protocol varied in 4 settings, grouped by voxel size; repetition time, \acs{TI}, flip angle and water excitation also differ between some of them. Within one setting 0.95\%, between settings 0.56\%, and the 14 sessions at 0.8\,mm alone 1.15\%. Bootstrap intervals of the scanner rows: Table~\ref{tab:budgetci}. Bold: the largest value of each block in each column.}
 \label{tab:budget}
 \end{table}
 
@@ -275,7 +275,7 @@ Fourteen scans with visibly broken segmentations, all with the worst score, are 
 On ds004332 (22 people scanned still, nodding and shaking, with and without prospective motion correction), nodding without correction gave an \ac{SD} of 9.9\% in hippocampal volume (amygdala 20.4\%), more than twice the MR-ART value (3.92\%, Figure~\ref{fig:budget}). Prospective correction with reacquisition reduced it to 1.4\%. Under shaking without reacquisition, segmentation failed in 5 of 22 scans without and 3 of 22 with correction; in 4 of these 8 scans FastSurfer labeled no thalamus at all, on images visibly corrupted by motion, and no shaking scan enters a reported \acs{SD} (Appendix~\ref{app:details}).
 Across 13 structures, the two motion datasets ranked the structures similarly by the \ac{SD} of their change (Spearman $\rho=0.72$, 95\% CI 0.21 to 0.92; Appendix~\ref{app:motionprofile}), but each was acquired on one scanner, so the independence of motion from scanner discrepancy is assumed, not tested.
 
-On the same 288 motion scans, the median absolute change of the skull measure was 0.17\%, against 2.66\% for the cortex (Figure~\ref{fig:bone}; Figure~\ref{fig:budget} gives the \acs{SD} of the signed change, 0.25\% at the worst score and 0.15\% under nodding in ds004332).
+On the same 288 motion scans, the skull measure barely moved (Figure~\ref{fig:bone}; Figure~\ref{fig:budget} gives the \acs{SD} of the signed change, 0.25\% at the worst score and 0.15\% under nodding in ds004332).
 A known scale change applied to 12 motion scans was recovered, so this stability is not an estimator that fails to move.
 \emph{Take-home:} motion moves soft structures, the amygdala most, while the skull measure barely moves.
 
@@ -287,10 +287,8 @@ In this one person, most of the session-to-session change of the hippocampus thu
 On ON-Harmony, where the scanner changes without aging (20 people, 8 scanners), six segmenters (FastSurfer, SAMSEG, SynthSeg, TigerBX, mindmap, mindsnap) shared 55\% of the hippocampal scanner variance (95\% interval 38 to 73\%, resampling scanners), against 33\% (4 to 50\%) for the same six segmenters in SIMON; without the GE MR750 it was 62\% (29 to 78\%), and for the other structures 27\% (lateral ventricles) to 52\% (amygdala), with wide intervals.
 The segmenter-specific part of the hippocampus (\ac{SD} 1.22\%) remained about as large as the shared part (1.34\%).
 Per scanner, the segmenter-specific part of the hippocampus (\ac{SD} 2.65\% in SIMON, 2.06\% in SRPBS) was as large as the shared part (1.99\%, 2.52\%; Figure~\ref{fig:matrixmain}, Appendix~\ref{app:matrix}).
-With scanners ordered by their measured cortex to white matter intensity ratio, 3 of 36 segmenter residuals in SIMON followed the ratio at $p<0.05$ (FastSurfer hippocampus Spearman $\rho=0.90$, FastSurfer and mindsnap cortex $0.83$; $n=9$ sessions, post hoc, uncorrected, about 2 expected by chance), and in SRPBS FastSurfer against FreeSurfer 8 went the same way without separating from zero (hippocampus $\rho=0.36$, $p=0.31$; cortex $0.60$, $p=0.07$; $n=10$ sites).
-In SIMON the change of scanner between sessions is confounded with 17 years of aging, so the shared part cannot be assigned to the scanner alone (Limitations).
-The rotation floor of single segmenters was 0.26\% to 0.78\% (pooled over the 9 scans), against an \ac{SD} of 1.0\% to 3.4\% between segmenters on the same scan: a segmenter's response to resampling the same image is small, but segmenters respond differently to the same scanner change.
-Under test-time augmentation (5 augmented copies of each of the 9 scans), the median hippocampal coefficient of variation over the copies was 0.51\% (TigerBX), 1.05\% (mindmap) and 1.32\% (mindsnap), against an \ac{SD} over sessions of 1.61\%, 2.24\% and 2.16\% for the same segmenters (Appendix~\ref{app:details}).
+Segmenter residuals followed the scanners' cortex to white matter intensity ratio no more often than chance (post hoc; Appendix~\ref{app:matrix}).
+The rotation floor of single segmenters was 0.26\% to 0.78\% (pooled over the 9 scans), against an \ac{SD} of 1.0\% to 3.4\% between segmenters on the same scan: a segmenter's response to resampling the same image is small, but segmenters respond differently to the same scanner change; test-time augmentation agrees (Appendix~\ref{app:details}).
 \emph{Take-home:} in one person, segmenters disagree on most of the session-to-session change of the hippocampus; across scanners without aging (ON-Harmony), about half of the change is shared and half is specific to the segmenter, so the segmenter is a source of discrepancy of its own.
 
 \begin{figure}[!tbp]
@@ -302,15 +300,14 @@ Under test-time augmentation (5 augmented copies of each of the 9 scans), the me
 
 \subsection{Additivity of the Components (RQ5)}
 
-\begin{figure}[!tbp]
+\begin{figure}[!tb]
 \centering
-\maybefig{fig3_correlation.png}
+\maybefig[0.80\linewidth]{fig3_correlation.png}
 \caption{Prediction across datasets (b), with correlations of volume differences (a) and the segmenters' part of the SRPBS site variance (c).
 Hip, hippocampus; Amy, amygdala; Tha, thalamus; Ctx, cortex; WM, white matter; Vent, lateral ventricles; ON-H, ON-Harmony.
 (a) Spearman correlation of the volume differences of two structures in ON-Harmony, for repeats on one scanner (left) and scanner means (right); bold: 95\% bootstrap interval excludes zero (uncorrected).
 (b) Observed against predicted within-person \acs{SD} across scanners; a point on the diagonal is a perfect prediction. Seen datasets: bars are 95\% prediction intervals; \acs{THP}, held out: bars are 95\% intervals of the observed \acs{SD} (ventricles up to 10.6\%).
-(c) \acsp{SD} in the bars (axis: variance of the discrepancy): gray, repeat on one scanner; blue and orange, SRPBS site variance (FastSurfer and FreeSurfer 8) in the average and in the difference of the two tools; ``Models' share'' is orange over blue plus orange, ``Fixed offset'' the constant difference between the tools, and the last columns repeat (b).
-On the seen datasets 2 of 12 observed values fall inside the prediction interval; on the \acs{THP} the cortex and white matter fall inside, and the hippocampal prediction (3.23\%) lies above the observed interval (1.05 to 2.34\%).}
+(c) \acsp{SD} in the bars (axis: variance of the discrepancy): gray, repeat on one scanner; blue and orange, SRPBS site variance (FastSurfer and FreeSurfer 8) in the average and in the difference of the two tools; ``Models' share'' is orange over blue plus orange, ``Fixed offset'' the constant difference between the tools, and the last columns repeat (b).}
 \label{fig:correlation}
 \end{figure}
 Between the already-seen datasets, we predicted the within-person \ac{SD} across scanners of one multi-scanner dataset from the scanner variance of the other plus repeat variance (Figure~\ref{fig:correlation}b).
@@ -326,14 +323,14 @@ On the \ac{THP}, the hippocampal site variance was estimated at the zero boundar
 \emph{Take-home:} on held-out data the components did not add up for the hippocampus: they over-predicted its spread across sites, while for the cortex and white matter the prediction held.
 
 \section{Discussion}
-This study extends our benchmark of two segmentation tools \citep{Kondrateva2026MIDL} from the size of the variation to its sources, measured on separate open datasets. In the hippocampus, repeat scans on one scanner varied by about 1\%, a change of scanner usually added more, mostly through one deviating scanner in ON-Harmony, and nine segmenters shared only 31\% of the session-to-session variance of one person. On the held-out dataset, these parts did not add up for the hippocampus, while for the cortex and white matter the prediction held.
+This study extends our benchmark of two segmentation tools \citep{Kondrateva2026MIDL} from the size of the variation to its sources, measured on separate open datasets.
 We focus on the hippocampus because its atrophy is a clinical marker in dementia \citep{Frisoni2010,Barnes2009}.
 
 \paragraph{Clinical: what a change of scanner means for follow-up.} The yearly excess hippocampal atrophy of Alzheimer's disease is 3.33\% \citep{Barnes2009}; to detect it in one person within one year, the \ac{SD} would have to be near 1.2\% (0.62\% to 1.78\% over the 95\% interval of the meta-analysis). Even with one segmenter and one protocol, the hippocampus varied by 1.8\% to 2.9\% across scanners (0.8\% in ON-Harmony without its one outlying scanner). This favors follow-up on one scanner and protocol, with every scanner change recorded. This holds for follow-up of about one to two years; over longer intervals the accumulated atrophy is larger.
 Appendix~\ref{app:guidelines} lists the discrepancy by study design; hippocampal asymmetry varied by only 0.30 percentage points across SRPBS sites (bilateral volume 2.23\%).
 Precision does not help where a lesion has no contrast: about 7\% of acute ischemic strokes show no lesion on diffusion-weighted \ac{MRI} \citep{Edlow2017}.
 
-\paragraph{Floor: about 1\% on one scanner.} The lowest discrepancy observed for the hippocampus is a repeat \ac{SD} of about 1\% on one scanner, in three independent datasets (ON-Harmony 0.90\%, MyConnectome within one protocol setting 0.95\%, Maclaren 1.05\%). For the hippocampus, rounding (the difference between the label count and the partial-volume estimate) has an \acs{SD} of 0.16\% (MyConnectome) to 0.31\% (ON-Harmony), already part of the repeat \acs{SD} (Appendix~\ref{app:fig1}). One-scanner follow-up is thus near the 1.2\% needed, and a change of scanner (1.8\% to 2.9\%) is above it.
+\paragraph{Floor: about 1\% on one scanner.} The repeat \ac{SD} of the hippocampus was about 1\% in three independent datasets (Table~\ref{tab:budget}); rounding (\acs{SD} 0.16\% to 0.31\%) is part of it (Appendix~\ref{app:fig1}). One-scanner follow-up is thus near the 1.2\% needed, and a change of scanner (1.8\% to 2.9\%) is above it.
 
 \paragraph{Protocol: report the discrepancy per change of acquisition.} In ON-Harmony, one scanner, which also uses a different protocol, produced most of the multi-scanner spread, so a single ``scanner effect'' can hide one deviating scanner or protocol. On one scanner, a change of protocol moved the amygdala: in MyConnectome, the 4 sessions at 0.9\,mm, which also differ in other settings and in date (Appendix~\ref{app:details}), lay about 5.5\% below the 14 sessions at 0.8\,mm (hippocampus about 0.9\%). The protocol, the period and the segmenter's response are not separated, so the cause is not established. We suggest reporting the discrepancy per change of acquisition and naming outlying scanners and protocols.
 
@@ -343,24 +340,17 @@ Precision does not help where a lesion has no contrast: about 7\% of acute ische
 
 \paragraph{Motion over a long session.} Each motion scan here was a single T1-weighted acquisition, so we did not measure how motion error builds up over a long session. Within one scan it was already large: a hippocampal \ac{SD} of 3.9\% at the worst score in MR-ART and 9.9\% under nodding in ds004332, against 1.4\% with prospective correction and reacquisition. A person's motion during functional \ac{MRI} in the same session predicts lower cortical volume in the structural scan \citep{AlexanderBloch2016}, and the apparent cortical loss grows with the amount of motion, about 0.7\% per mm per minute \citep{Reuter2015}. For multi-sequence and functional \ac{MRI} sessions, we suggest prospective correction of the T1-weighted scan and a motion record for every sequence.
 
-\paragraph{Additivity depends on the structure.} On the \ac{THP} the hippocampal prediction was 3.23\% against an observed 1.89\%. The GE MR750 is the one ON-Harmony scanner that stands apart for the hippocampus (post hoc, Section~\ref{sec:rq2}). With the scanner variance estimated without it (a sensitivity analysis fixed with the rule), the hippocampal prediction is 1.34\%, inside the observed interval. Without the MR750, the ON-Harmony scanner \ac{SD} falls to 0.82\% (hippocampus) and 0.97\% (amygdala), but the cortex only from 1.58\% to 1.46\% (Table~\ref{tab:budget}); why some structures react more is untested.
+\paragraph{Additivity depends on the structure.} The GE MR750 is the one ON-Harmony scanner that stands apart for the hippocampus (post hoc, Section~\ref{sec:rq2}). With the scanner variance estimated without it (a sensitivity analysis fixed with the rule), the hippocampal prediction is 1.34\%, inside the observed interval. Without the MR750 the scanner \ac{SD} falls for the hippocampus and amygdala but hardly for the cortex (Table~\ref{tab:budget}); why is untested.
 
 \section{Limitations}
 \begin{enumerate}
 \item Small samples. The RQ5 test uses 5 people at 3\,T with two vendors and covers only repeatability and scanner change; a larger traveling-subject set would narrow its interval. Several estimates come from one person (SIMON, MyConnectome). SRPBS mixes site, scanner model and protocol.
 \item Aging in RQ4. SIMON is one person scanned from 2001 to 2018, so the change of scanner between its sessions is confounded with 17 years of aging, and the shared variance fraction of RQ4 combines both. On ON-Harmony, without aging, the hippocampal shared fraction was higher (55\% against 33\% for the same six segmenters in SIMON), with overlapping intervals.
-\item Causes not established. Under motion, the amygdala and cortex shrink and the thalamus grows; the cause of this direction is not established.
 \item No manual reference. There is no manual reference segmentation: we measure consistency, not accuracy. Participants are mostly healthy adults; discrepancies may differ with atrophy, lesions or in children. Exploratory comparisons were not corrected for multiple testing unless stated.
 \end{enumerate}
 
 \section{Future Work}
-Seven questions follow. Field strength: this study has no same-person comparison of 1.5\,T and 3\,T.
-Paired imaging: \ac{CT} and \ac{MRI} of the same people, which we do not have, would give an independent reference for the skull and the \acl{TIV}.
-Skull as a reference: can the skull measure, which changed least under motion and on one scanner, serve for registration or scale correction across scanners?
-Registration and exclusions: on new data, how often does the skull reference fail, and how much do failures add to its \ac{SD}? Can the removal and rerun rules used here (Appendix~\ref{app:deviations}) be fixed before the data are seen?
-Motion inside other datasets: can motion-corrupted scans be found from their discrepancy pattern across structures?
-Other methods: do harmonization or other segmenters remove the discrepancy components measured here?
-One segmenter: do the components hold with one segmenter, its version recorded, on all datasets (Section~\ref{sec:segmentation})?
+Seven open questions are listed in Appendix~\ref{app:future}: same-person 1.5 versus 3\,T, paired \ac{CT} and \ac{MRI}, the skull as a scale reference, its failure rate on new data, motion found from discrepancy patterns, harmonization, and one segmenter on all datasets.
 \label{MainTextEnd}%
 \section*{Acknowledgments}
 This material is based upon work supported by the Google Cloud Research Credits program with the award GCP19980904.
@@ -469,6 +459,8 @@ For the hippocampus, the change that segmenters share is smaller than their disa
 
 
 \FloatBarrier
+With scanners ordered by their measured cortex to white matter intensity ratio, 3 of 36 segmenter residuals in SIMON followed the ratio at $p<0.05$ (FastSurfer hippocampus Spearman $\rho=0.90$, FastSurfer and mindsnap cortex $0.83$; $n=9$ sessions, post hoc, uncorrected, about 2 expected by chance), and in SRPBS FastSurfer against FreeSurfer 8 went the same way without separating from zero (hippocampus $\rho=0.36$, $p=0.31$; cortex $0.60$, $p=0.07$; $n=10$ sites).
+
 \section{Construction of Figure~\ref{fig:budget}}
 \label{app:fig1}
 \emph{Caption details.} Rows follow Table~\ref{tab:datasets}. The bar length is the root sum of squares of the measured sources, assumed independent; the thin bars (rotation floor, rounding) are not added, and unmeasured sources (``n.m.'') are not drawn and are not zero. All columns share one percent scale; the mean volume in each column header is taken over 165 ON-Harmony scans. Panel A shows the within-person \acs{SD} of each \acs{DKT} cortical region over all scans, median over SIMON, SRPBS, ON-Harmony and MyConnectome, painted on one ON-Harmony brain; values above 8\% take the darkest color, and gray marks regions without a value.
@@ -543,6 +535,8 @@ ON-H, no MR750 & \textbf{0.82} [0.74, 1.08] & \textbf{0.97} [0.76, 1.43] & \text
 \emph{Head geometry simulation.} In a simulation on 5 people, a radial distortion of 2\,mm at 100\,mm from the head center changed the hippocampus by 0.75\% (SynthSeg) and 1.06\% (FastSurfer), close to the 0.85\% expected from geometry.
 
 \emph{Test-time augmentation (RQ4).} Each of the 9 SIMON scans of Figure~\ref{fig:segmenters} was copied 6 times with an augmentation set fixed before the run: a control copy shifted by 0.3\,mm, and 5 copies with rotation up to 5 degrees about each axis, translation up to 2\,mm, a left-right mirror with probability 0.5, a multiplicative bias field up to 10\% and Rician noise. TigerBX, mindmap and mindsnap segmented all 162 copies; none failed. The coefficient of variation is taken over the 5 augmented copies, and its median over the 9 scans (TigerBX, mindmap, mindsnap) was 0.82\%, 1.34\% and 1.23\% for the amygdala, 0.45\%, 0.70\% and 0.84\% for the thalamus and 0.11\%, 0.15\% and 0.38\% for the cortex. The median Dice of the hippocampus of each copy, mapped back to the original grid, against the control copy was 0.94, 0.91 and 0.90. The \acsp{SD} over sessions come from the earlier run of the unaugmented images used in Figure~\ref{fig:segmenters}. The control copy of every scan was inspected on QC sheets by the AI assistant that ran the analysis (no inspection by an author is recorded); the augmented copies were checked by the numbers only.
+
+Under test-time augmentation (5 augmented copies of each of the 9 scans), the median hippocampal coefficient of variation over the copies was 0.51\% (TigerBX), 1.05\% (mindmap) and 1.32\% (mindsnap), against an \ac{SD} over sessions of 1.61\%, 2.24\% and 2.16\% for the same segmenters (Appendix~\ref{app:details}).
 
 \section{Skull Reference: Registration Failures (Post Hoc)}
 \label{app:skullreg}
@@ -728,6 +722,16 @@ All statements below are measured comparisons; the declared and observed quantit
 \section{Excluded Data and Deviations}
 \label{app:deviations}
 In SRPBS, 48 of 143 files were removed as copies (Section~\ref{sec:data}). On the \ac{THP}, the 12 scans at 0.6\,mm were left out of the test and reported as a protocol contrast (Appendix~\ref{app:details}). In MR-ART, the 14 failed segmentations were kept, not removed. SIMON same-session pairs enter only when their skull fit passed. For the skull measure on SRPBS, the reference scan was changed after a trial in which 13 of 20 fits in 2 people were unstable with the first reference (post hoc); 3 of 86 fits are still flagged unstable and are kept, as in ON-Harmony. On M4Raw only the side walls of the upper skull are imaged, and 2 of 60 fits failed at the rigid alignment step and were rerun without it. The skull measure on the \ac{THP} is exploratory and post hoc: it was computed after the pre-specified RQ5 test on the \ac{THP}, and all 48 fits were refitted with an extra start from the brain mask after 7 were flagged (2.78\% before, 0.97\% after; no fit excluded). Two flagged ON-Harmony fits were refitted the same way (Appendix~\ref{app:skullreg}).
+
+\section{Future Work in Detail}
+\label{app:future}
+Seven questions follow. Field strength: this study has no same-person comparison of 1.5\,T and 3\,T.
+Paired imaging: \ac{CT} and \ac{MRI} of the same people, which we do not have, would give an independent reference for the skull and the \acl{TIV}.
+Skull as a reference: can the skull measure, which changed least under motion and on one scanner, serve for registration or scale correction across scanners?
+Registration and exclusions: on new data, how often does the skull reference fail, and how much do failures add to its \ac{SD}? Can the removal and rerun rules used here (Appendix~\ref{app:deviations}) be fixed before the data are seen?
+Motion inside other datasets: can motion-corrupted scans be found from their discrepancy pattern across structures?
+Other methods: do harmonization or other segmenters remove the discrepancy components measured here?
+One segmenter: do the components hold with one segmenter, its version recorded, on all datasets (Section~\ref{sec:segmentation})?
 
 \FloatBarrier
 \end{document}
