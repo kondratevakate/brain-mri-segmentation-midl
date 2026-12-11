@@ -490,14 +490,15 @@ def test_tex_figure_panels_match_restored_layouts():
     appendix copies of the brain strip, heatmaps and Fig 5b are gone; Fig 5 has the v0.6 layout (all nine
     structures with k in b, v0.8)."""
     tex = _paper_tex()
-    cap1 = tex[tex.index(r"\caption{Sources of discrepancy in brain"):tex.index(r"\label{fig:budget}")]
+    # Overleaf v1249 caption start (d48f7bd)
+    cap1 = tex[tex.index(r"\caption{Sources of discrepancy in volumetric"):tex.index(r"\label{fig:budget}")]
     assert "Panel A: within-person" in cap1 and "Panels B to D" in cap1 and "Panel D" not in cap1
     # v0.14: Maclaren has numbers; v0.18: only ds004332 is pending
     cap1 = _fig1_caption_and_details(tex)  # v0.22: row notes in Appendix app:fig1
     assert "Maclaren" in cap1 and "pending" not in cap1.replace("ds004332 is pending", "") and "held-out" in cap1
     cap5 = tex[tex.index(r"\maybefig{fig2_segmenters.png}"):tex.index(r"\label{fig:segmenters}")]
     assert "For each structure" in cap5 and "segmenters_all" not in cap5  # v0.8: all nine structures in Fig 5b
-    cap3 = tex[tex.index(r"\maybefig{fig3_correlation.png}"):tex.index(r"\label{fig:correlation}")]
+    cap3 = tex[tex.index(r"{fig3_correlation.png}"):tex.index(r"\label{fig:correlation}")]
     for panel in ("(a) Spearman", "(b) Observed", r"(c) \acsp{SD} in the bars"):  # v0.9: shorter (c)
         assert panel in cap3, panel
     assert "Models' share" in cap3
@@ -765,7 +766,8 @@ def test_tex_keeps_only_rq_content_and_rq5_per_structure_wording():
     assert "refuted additivity for the hippocampus" in c9 and "3.23" in c9 and "1.89" in c9
     assert "Three of six structures" in c9
     assert "cortex" in c9 and "white matter" in c9 and "uninformative interval" in c9
-    assert "did not add up for the hippocampus" in abstract and "3.23" not in abstract
+    # Petros row (2026-12-11): "did not add up" -> "were not additive"
+    assert "not additive for the hippocampus" in abstract and "3.23" not in abstract
     assert "budget" not in abstract.lower() and "primary outcome" not in abstract
     for part in (abstract, c9):
         assert "MR750" not in part and "1.34" not in part and "0 of 12" not in part
@@ -809,7 +811,8 @@ def test_tex_coauthor_top15_v013():
     cap1 = _fig1_caption_and_details(tex)
     assert "Maclaren" in cap1 and "pending" not in cap1.replace("ds004332 is pending", "")  # v0.14; v0.18 ds004332
     disc = tex[tex.index(r"\section{Discussion}"):tex.index(r"\section{Limitations}")]
-    assert "depends on the structure" in disc and "3.23" in disc and "refuted" not in disc
+    # 3.23 left the Discussion with the approved cut set of 7f1810c; it stays in RQ5 (checked in c9)
+    assert "depends on the structure" in disc and "refuted" not in disc
     assert "held without" not in low and "KATE REVIEW (discussion RQ5)" not in tex
     abstract = tex[tex.index(r"\begin{abstract}"):tex.index(r"\end{abstract}")]
     assert "1.2\\%" in abstract and "traveling-subject" not in abstract and "ON-Harmony" not in abstract
