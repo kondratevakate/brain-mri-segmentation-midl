@@ -284,12 +284,14 @@ We ran nine segmenters on the same 9 SIMON scans, with ANTsPyNet as a tenth for 
 The shared variance fraction was 31\% for the hippocampus (95\% interval 7 to 46\%).
 Across structures with nine or ten segmenters it ranged from 19\% (thalamus) to 57\% (brain without \ac{CSF}); with fewer segmenters the interval is wide (\ac{CSF} outside the brain, 4 segmenters: 61\%, 95\% interval 0 to 80\%).
 In this one person, most of the session-to-session change of the hippocampus thus differs between segmenters.
+On ON-Harmony, where the scanner changes without aging (20 people, 8 scanners), six segmenters (FastSurfer, SAMSEG, SynthSeg, TigerBX, mindmap, mindsnap) shared 55\% of the hippocampal scanner variance (95\% interval 38 to 73\%, resampling scanners), against 33\% (4 to 50\%) for the same six segmenters in SIMON; without the GE MR750 it was 62\% (29 to 78\%), and for the other structures 27\% (lateral ventricles) to 52\% (amygdala), with wide intervals.
+The segmenter-specific part of the hippocampus (c{SD} 1.22\%) remained about as large as the shared part (1.34\%).
 Per scanner, the segmenter-specific part of the hippocampus (\ac{SD} 2.65\% in SIMON, 2.06\% in SRPBS) was as large as the shared part (1.99\%, 2.52\%; Figure~\ref{fig:matrixmain}, Appendix~\ref{app:matrix}).
 With scanners ordered by their measured cortex to white matter intensity ratio, 3 of 36 segmenter residuals in SIMON followed the ratio at $p<0.05$ (FastSurfer hippocampus Spearman $\rho=0.90$, FastSurfer and mindsnap cortex $0.83$; $n=9$ sessions, post hoc, uncorrected, about 2 expected by chance), and in SRPBS FastSurfer against FreeSurfer 8 went the same way without separating from zero (hippocampus $\rho=0.36$, $p=0.31$; cortex $0.60$, $p=0.07$; $n=10$ sites).
 In SIMON the change of scanner between sessions is confounded with 17 years of aging, so the shared part cannot be assigned to the scanner alone (Limitations).
 The rotation floor of single segmenters was 0.26\% to 0.78\% (pooled over the 9 scans), against an \ac{SD} of 1.0\% to 3.4\% between segmenters on the same scan: a segmenter's response to resampling the same image is small, but segmenters respond differently to the same scanner change.
 Under test-time augmentation (5 augmented copies of each of the 9 scans), the median hippocampal coefficient of variation over the copies was 0.51\% (TigerBX), 1.05\% (mindmap) and 1.32\% (mindsnap), against an \ac{SD} over sessions of 1.61\%, 2.24\% and 2.16\% for the same segmenters (Appendix~\ref{app:details}).
-\emph{Take-home:} in one person, segmenters disagree on most of the session-to-session change of the hippocampus, so the segmenter is a source of discrepancy of its own.
+\emph{Take-home:} in one person, segmenters disagree on most of the session-to-session change of the hippocampus; across scanners without aging (ON-Harmony), about half of the change is shared and half is specific to the segmenter, so the segmenter is a source of discrepancy of its own.
 
 \begin{figure}[!tbp]
 \centering
@@ -346,7 +348,7 @@ Precision does not help where a lesion has no contrast: about 7\% of acute ische
 \section{Limitations}
 \begin{enumerate}
 \item Small samples. The RQ5 test uses 5 people at 3\,T with two vendors and covers only repeatability and scanner change; a larger traveling-subject set would narrow its interval. Several estimates come from one person (SIMON, MyConnectome). SRPBS mixes site, scanner model and protocol.
-\item Aging in RQ4. SIMON is one person scanned from 2001 to 2018, so the change of scanner between its sessions is confounded with 17 years of aging, and the shared variance fraction of RQ4 combines both. \pending{A rerun of RQ4 on a multi-scanner dataset without aging is in progress.}
+\item Aging in RQ4. SIMON is one person scanned from 2001 to 2018, so the change of scanner between its sessions is confounded with 17 years of aging, and the shared variance fraction of RQ4 combines both. On ON-Harmony, without aging, the hippocampal shared fraction was higher (55\% against 33\% for the same six segmenters in SIMON), with overlapping intervals.
 \item Causes not established. Under motion, the amygdala and cortex shrink and the thalamus grows; the cause of this direction is not established.
 \item No manual reference. There is no manual reference segmentation: we measure consistency, not accuracy. Participants are mostly healthy adults; discrepancies may differ with atrophy, lesions or in children. Exploratory comparisons were not corrected for multiple testing unless stated.
 \end{enumerate}
@@ -545,8 +547,9 @@ ON-H, no MR750 & \textbf{0.82} [0.74, 1.08] & \textbf{0.97} [0.76, 1.43] & \text
 \label{app:skullreg}
 This analysis is post hoc and exploratory. A skull fit was flagged as unstable when its scale varied by more than 0.002 over three random seeds, and as a mismatch when the skull change differed from the change in brain volume by more than 5 percentage points (M4Raw has no brain volume, so only stability is checked; MR-ART is left out, as its fits saved no seed flag).
 Flagged fits were refitted with an extra start from the brain mask, and the start with the best shell metric was kept; the two failed M4Raw fits were rerun without the rigid alignment step.
-Table~\ref{tab:skullreg} gives the counts and the skull \ac{SD} before and after repair. The flagged SRPBS fits were not repaired, and no visual check of them is recorded.
-QC sheets of the flagged and most changed fits were inspected by the AI assistant that ran the analysis; no inspection by an author is recorded. Among the inspected fits, clear misalignment was seen in the first \ac{THP} fits and in two ON-Harmony fits; the one \ac{THP} fit still flagged (IOWA, second session) looked aligned, and its mismatch comes from the change in brain volume. On ds004332 (Appendix~\ref{app:fig1}), the sheets of all 22 fits showed the skull aligned; the 18 mismatch flags come from the brain volume, which nodding lowered.
+Table~\ref{tab:skullreg} gives the counts and the skull \ac{SD} before and after repair. The 11 flagged SRPBS fits were refitted with an extra start from the brain mask: 3 were repaired, and the 8 still flagged (skull-brain mismatch) sit at two sites, COI (5) and KUS (3), and stayed stable over four starts and with YC1 as the reference; the site \ac{SD} over the 86 fits was essentially unchanged (2.647\% before, 2.649\% after).
+The first author inspected the QC sheets of all nine SRPBS traveling subjects: the deviations repeat by site, with rings at the skull and scalp at COI and KUS. The COI and KUS deviations are thus site-systematic rather than failures of single fits; whether they reflect head or gradient scaling or a site-specific registration bias is not established.
+In the other datasets, QC sheets of the flagged and most changed fits were inspected by the AI assistant that ran the analysis; no inspection by an author is recorded for them. Among the inspected fits, clear misalignment was seen in the first \ac{THP} fits and in two ON-Harmony fits; the one \ac{THP} fit still flagged (IOWA, second session) looked aligned, and its mismatch comes from the change in brain volume. On ds004332 (Appendix~\ref{app:fig1}), the sheets of all 22 fits showed the skull aligned; the 18 mismatch flags come from the brain volume, which nodding lowered.
 Rare failures can thus nearly triple a site \ac{SD} (\ac{THP}: 0.97\% to 2.78\%), so a skull reference needs seed stability, agreement with the brain change and a visual check.
 
 \begin{table}[!htbp]
@@ -558,14 +561,14 @@ Dataset & Fits & Flagged & Repaired & Still flagged & \acs{SD} before (\%) & \ac
 \acs{THP} & 48 & 7 & 6 & 1 & 2.78 & 0.97\\
 M4Raw & 60 & 2 & 2 & 0 & 1.87 & 0.13\\
 ON-Harmony & 145 & 8 & 2 & 6 & 0.76 & 0.76\\
-SRPBS & 86 & 11 & \multicolumn{4}{l}{flagged, not repaired; no recorded visual check (2.64)}\\
+SRPBS & 86 & 11 & 3 & 8 & 2.64 & 2.65\\
 Maclaren & 117 & 0 & 0 & 0 & 0.31 & 0.31\\
 SIMON & 54 & 0 & 0 & 0 & 0.94 & 0.94\\
 \midrule
 All & 510 & 28 & & & & \\
 \bottomrule
 \end{tabular}
-\caption{Skull-reference registration failures per dataset (post hoc). \acs{SD}: the skull \acs{SD} of Figure~\ref{fig:budget} with the fits as first saved (before) and after repair. ON-Harmony: only the two misaligned fits were refitted. Flags: unstable over three seeds or a skull-brain mismatch above 5 points.}
+\caption{Skull-reference registration failures per dataset (post hoc). \acs{SD}: the skull \acs{SD} of Figure~\ref{fig:budget} with the fits as first saved (before) and after repair. ON-Harmony: only the two misaligned fits were refitted; SRPBS: only the 11 flagged fits. Flags: unstable over three seeds or a skull-brain mismatch above 5 points.}
 \label{tab:skullreg}
 \end{table}
 
