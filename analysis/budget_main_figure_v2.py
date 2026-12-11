@@ -525,7 +525,7 @@ DS004332_CELL = dict(variant="a_all", condition="nod", pmc="off", rec="wore")  #
 def ds004332_parts(tsv) -> dict:
     """parts[("ds004332", col)] = {"motion": SD %} of the nod / PMC off / wore cell of ds004332_motion.py's
     motion_by_cell.tsv (SD, ddof=1, of the simple % change from the same person's still scan). The path is passed
-    explicitly; there is no default file. The skull is not measured on ds004332 (n.m.)."""
+    explicitly; there is no default file. The skull cell comes from ds004332_skull_parts (v0.25)."""
     d = pd.read_csv(tsv, sep=chr(9))
     cell = d
     for k, v in DS004332_CELL.items():
@@ -539,7 +539,19 @@ def ds004332_parts(tsv) -> dict:
     return parts
 
 
-def figure_paper(out, sources, myc_skull, thp, brain_fn, ds004332):
+def ds004332_skull_parts(tsv) -> dict:
+    """parts[("ds004332", "skull")] = {"motion": SD %} from skull_cell.tsv of
+    analysis/v22_limitations/skull_ds004332.py (one row, the nod / PMC off / wore cell; SD, ddof=1, of
+    100 (scale^3 - 1) against the same person's still scan, as the MR-ART skull cells). v0.25: replaces "n.m."."""
+    d = pd.read_csv(tsv, sep=chr(9))
+    if len(d) != 1 or "sd_pct" not in d.columns:
+        raise SystemExit(f"skull_cell.tsv: expected one row with sd_pct, got {len(d)} rows")
+    if "nod / PMC off / wore" not in str(d["cell"].iloc[0]):
+        raise SystemExit(f"skull_cell.tsv: cell {d['cell'].iloc[0]!r} is not the nod / PMC off / wore cell")
+    return {("ds004332", "skull"): {"motion": float(d["sd_pct"].iloc[0])}}
+
+
+def figure_paper(out, sources, myc_skull, thp, brain_fn, ds004332, ds004332_skull=None):
     """Print-size main figure in the 35d25e2 layout (6.3 x PAPER_H in): panel A brain strip on top
     (brain_fn(fig, ax, paper=True)), legend, panels B-D with sub-bars and part values, coverage grid. thp: primary rows of
     thp_rq5_verdict.tsv or None for an explicit 'pending'. ds004332: path of motion_by_cell.tsv (required). Writes PNG (300 dpi), PDF and figure_values_paper.tsv
@@ -547,6 +559,8 @@ def figure_paper(out, sources, myc_skull, thp, brain_fn, ds004332):
     src = pd.read_csv(sources, sep="\t")
     parts, rot, rnd = values(src, myc_skull)
     parts.update(ds004332_parts(ds004332))
+    if ds004332_skull is not None:  # None: the CLI was given 'none' explicitly, the skull cell stays "n.m."
+        parts.update(ds004332_skull_parts(ds004332_skull))
     if thp is None:  # explicit 'pending': the THP row is drawn as pending even if the table has its rows
         parts = {k: v for k, v in parts.items() if k[0] != "thp"}
     elif has_data(parts, "thp"):  # anchor: the drawn THP hippocampus total is the observed RQ5 SD
@@ -754,7 +768,12 @@ def main():
                    help="paper layout only, required there: thp_rq5_verdict.tsv for the THP row, or 'pending'")
     p.add_argument("--ds004332-motion", type=Path, default=None,
                    help="paper layout only, required there: motion_by_cell.tsv of analysis/v20/ds004332_motion.py")
+    p.add_argument("--ds004332-skull", default=None,
+                   help="paper layout only, required there: skull_cell.tsv of analysis/v22_limitations/"
+                        "skull_ds004332.py, or 'none' to draw the cell as n.m.")
     a = p.parse_args()
+    if a.layout == "paper" and a.ds004332_skull is None:
+        p.error("--layout paper needs --ds004332-skull <skull_cell.tsv|none>; no default file")
     if a.layout == "paper" and a.ds004332_motion is None:
         p.error("--layout paper needs --ds004332-motion <motion_by_cell.tsv>; no default file")
     if a.layout == "paper" and a.thp_verdict is None:
@@ -774,7 +793,8 @@ def main():
             p.error("--layout paper draws the full figure; use --mode full")
         from budget_fig3_v2 import load_thp_verdict  # noqa: PLC0415  (same folder, on sys.path above)
         png = figure_paper(a.out, a.sources, a.myc_skull, load_thp_verdict(a.thp_verdict), brain_fn,
-                           a.ds004332_motion)
+                           a.ds004332_motion,
+                           None if a.ds004332_skull == "none" else Path(a.ds004332_skull))
     else:
         png = figure(a.mode, a.out, a.sources, a.myc_skull, brain_fn, a.position_regression)
     (a.out / f"run_config_{a.mode}{'_paper' if a.layout == 'paper' else ''}.json").write_text(json.dumps({k: str(v) for k, v in vars(a).items()}, indent=2))

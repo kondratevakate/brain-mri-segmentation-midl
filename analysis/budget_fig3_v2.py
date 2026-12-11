@@ -1,12 +1,12 @@
-"""Main figure 3, v2 (exploratory): which errors move together, which can be predicted, and data or segmenter.
+"""Main figure 3, v2 (exploratory): which discrepancies move together, which can be predicted, and data or segmenter.
 
 Draws from saved tables only (no refit):
-(a) Spearman correlation of per-scan errors between structures: same-scanner repeats and scanner change on
+(a) Spearman correlation of per-scan volume differences between structures: same-scanner repeats and scanner change on
     ON-Harmony (fig3a_correlations.tsv of budget_fig3_correlation.py; the SRPBS and MR-ART matrices go to the
     supplement).
 (b) predicted vs observed within-person SD across scanners (fig3b_closure.tsv); a third square for the held-out
     THP: in the paper layout the measured RQ5 result from thp_rq5_verdict.tsv (--thp-verdict), or 'pending'.
-(c) per structure, variance of the volume error: repeat floor (mean of the repeat variances of MyConnectome,
+(c) per structure, variance of the discrepancy: repeat floor (mean of the repeat variances of MyConnectome,
     SIMON and ON-Harmony, fig3b_repeat_sd.tsv) + SRPBS site variance split into the part both segmenters see
     and the part that depends on the segmenter (budget_fig3_segmenter_split.py); text columns: constant offset
     between the segmenters (a bias, not stacked) and whether the panel (b) prediction holds.
@@ -135,7 +135,7 @@ def panel_c(ax, lev: pd.DataFrame) -> None:
     ax.set_yticks(y, [NAME[s] for s in S])
     ax.invert_yaxis()
     ax.set_xlim(0, xmax)
-    ax.set_xlabel("Variance of the volume error, %$^2$ (numbers in bars: SD, %)")
+    ax.set_xlabel("Variance of the discrepancy, %$^2$ (numbers in bars: SD, %)")
     ax.spines[["top", "right"]].set_visible(False)
     ax.tick_params(axis="y", length=0)
     ax.xaxis.grid(True, color="#e6e5e0", lw=0.6)
@@ -178,9 +178,9 @@ def figure(mats: dict, clos: pd.DataFrame, lev: pd.DataFrame, path: Path) -> Non
              f"{n['n_sites']} sites", fontsize=8, color=MUTED)
     bot = fig.add_gridspec(1, 3, left=0.085, right=0.86, top=0.38, bottom=0.07, wspace=0.28)
     panel_b(fig, bot, clos)
-    fig.text(0.012, 0.965, "a  Which errors move together", fontsize=11, fontweight="bold")
+    fig.text(0.012, 0.965, "a  Which discrepancies move together", fontsize=11, fontweight="bold")
     fig.text(0.50, 0.965, "c  Where is the next lever: data or models?", fontsize=11, fontweight="bold")
-    fig.text(0.012, 0.465, "b  Can the error on one dataset be predicted from the others?",
+    fig.text(0.012, 0.465, "b  Can the discrepancy on one dataset be predicted from the others?",
              fontsize=11, fontweight="bold")
     fig.savefig(path, dpi=220)
     plt.close(fig)
@@ -327,7 +327,7 @@ def paper_panel_c(fig, lev: pd.DataFrame) -> None:
     ax.invert_yaxis()
     ax.set_xlim(0, xmax)
     ax.set_xticks(range(0, int(xmax) + 1, 10))
-    ax.set_xlabel("Variance of the volume error, %$^2$\n(numbers in bars: SD, %)", labelpad=2, linespacing=1.1)
+    ax.set_xlabel("Variance of the discrepancy, %$^2$\n(numbers in bars: SD, %)", labelpad=2, linespacing=1.1)
     ax.spines[["top", "right"]].set_visible(False)
     ax.tick_params(axis="y", length=0)
     ax.xaxis.grid(True, color="#e6e5e0", lw=0.5)
@@ -370,9 +370,9 @@ def figure_paper(mats: dict, clos: pd.DataFrame, lev: pd.DataFrame, path: Path, 
         paper_panel_a(fig, mats)
         paper_panel_c(fig, lev)
         paper_panel_b(fig, clos, thp)
-        for x, y, text in [(0.03, 5.17, "a  Which errors move together"),
+        for x, y, text in [(0.03, 5.17, "a  Which discrepancies move together"),
                            (3.30, 5.17, "c  Site effect: data or segmenter?"),
-                           (0.03, B_HEAD_Y, "b  Can the error on one dataset be predicted from the others?")]:
+                           (0.03, B_HEAD_Y, "b  Can the discrepancy on one dataset be predicted from the others?")]:
             fig.text(x / PAPER_W, y / PAPER_H, text, fontsize=8, fontweight="bold", va="baseline")
         fig.savefig(path, dpi=300)
         fig.savefig(path.with_suffix(".pdf"))

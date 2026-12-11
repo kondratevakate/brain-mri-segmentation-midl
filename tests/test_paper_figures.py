@@ -236,6 +236,24 @@ def test_fig1_ds004332_parts_read_the_nod_pmc_off_wore_cell(tmp_path):
         mf.ds004332_parts(_ds4332_tsv(tmp_path, cells=[("a_all", "nod", "on", "wre")]))
 
 
+def test_fig1_ds004332_skull_parts_read_one_nod_pmc_off_wore_row(tmp_path):
+    """v0.25: the ds004332 skull cell comes from skull_cell.tsv (one row, the nod / PMC off / wore cell);
+    any other cell or row count is refused, so the drawn 0.15% cannot come from the wrong condition."""
+    import budget_main_figure_v2 as mf
+
+    good = tmp_path / "skull_cell.tsv"
+    pd.DataFrame({"cell": ["nod / PMC off / wore"], "n": [22], "sd_pct": [0.15]}).to_csv(good, sep="\t", index=False)
+    assert mf.ds004332_skull_parts(good) == {("ds004332", "skull"): {"motion": pytest.approx(0.15)}}
+    wrong = tmp_path / "wrong.tsv"
+    pd.DataFrame({"cell": ["nod / PMC on / wore"], "n": [22], "sd_pct": [0.1]}).to_csv(wrong, sep="\t", index=False)
+    with pytest.raises(SystemExit, match="not the nod"):
+        mf.ds004332_skull_parts(wrong)
+    two = tmp_path / "two.tsv"
+    pd.DataFrame({"cell": ["nod / PMC off / wore"] * 2, "sd_pct": [0.15, 0.2]}).to_csv(two, sep="\t", index=False)
+    with pytest.raises(SystemExit, match="one row"):
+        mf.ds004332_skull_parts(two)
+
+
 def test_fig1_paper_part_labels_do_not_touch_totals(monkeypatch, tmp_path):
     """Regression (2026-12-09): ON-Harmony "2.9" sat flush against "3.0%" at 7 pt."""
     mf, fig, _, _ = _fig1_paper_fig(monkeypatch, tmp_path)
@@ -399,7 +417,7 @@ def test_fig3_paper_has_old_layout_elements(monkeypatch, tmp_path):
     fig = figs[-1]
     texts = [t.get_text() for t in _shown_texts(fig)]
     joined = " | ".join(texts)
-    for kept in ("a  Which errors move together", "b  Can the error on one dataset be predicted from the others?",
+    for kept in ("a  Which discrepancies move together", "b  Can the discrepancy on one dataset be predicted from the others?",
                  "Spearman correlation", "Models'\nshare", "Fixed\noffset", "(b) on\nON-H", "(b) on\nSRPBS",
                  "Repeat floor (same scanner, other datasets)", "Site effect both segmenters see",
                  "Site effect that depends on the segmenter", "White matter"):
@@ -826,7 +844,9 @@ def test_tex_v015_skull_cells_motion_figure_in_main_and_one_appendix_figure_sect
     app = tex[tex.index(r"\appendix"):]
     sections = app.split(r"\section{")[1:]
     with_figs = [s.split("}")[0] for s in sections if r"\begin{figure}" in s]
-    assert with_figs == ["Additional Figures"], with_figs
+    # v0.25: the motion profile and the scanner by segmenter matrix each sit in their own section with their text
+    assert with_figs == ["Additional Figures", "Motion Profile Across the Two Motion Datasets",
+                         "Scanner by Segmenter Matrix"], with_figs
     # jmlr.cls ends the document with \FloatBarrier + \null, which adds a blank page when the last item is a
     # float page; so a text section must follow the figure section.
     tail = app[app.rindex(r"\end{figure}"):]
@@ -891,7 +911,7 @@ def test_tex_v017_provider_citations_and_acknowledgments():
     ethics = body[body.index(r"\paragraph{Ethics and Consent per Dataset.}"):]
     assert "Maclaren: written informed consent" in ethics and "Stanford University" in ethics
     assert "Maclaren ethics and consent sentence" not in tex
-    cited = {k.strip() for g in re.findall(r"\\cite[pt]?\{([^}]*)\}", body) for k in g.split(",")}
+    cited = {k.strip() for g in re.findall(r"\\cite[pt]?(?:\[[^\]]*\])*\{([^}]*)\}", body) for k in g.split(",")}
     defined = set(re.findall(r"^@\w+\{([^,]+),", bib, re.M))
     assert cited == defined, (cited - defined, defined - cited)
 
