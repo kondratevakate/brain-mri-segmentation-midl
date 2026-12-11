@@ -93,7 +93,20 @@ def main() -> None:
 
     # 4. placebo scans.tsv vs unified FastSurfer 2.5.3
     sc = pd.read_csv(PRJ / "placebo_exposures_v1/scans.tsv", sep="\t")
-    for ds, keyf in (("SIMON", lambda k: k), ("MyConnectome", lambda k: f"sub-01_{k}")):
+    # SIMON: scans.tsv keys (ses-XXX_run-1) are not FastSurfer 2.5.3 keys (ses-XXX_orig); join by session instead.
+    # The paper rows are the earlier FastSurfer run (version unrecorded); compare with the 2.5.3 floor run.
+    pr = df[(df.dataset == "SIMON") & (df.segmenter == "fastsurfer_paper_rq1") & (df.level == "composite")]
+    pr = pr.pivot_table(index="session", columns="structure", values="volume_ml", aggfunc="first")
+    fl = df[(df.dataset == "SIMON") & (df.segmenter == "fastsurfer") & (df.level == "composite")
+            & (df.augmentation == "none") & df.label_file.astype(str).str.contains("floor-fastsurfer")]
+    for val in ("volume_ml", "volume_pv_ml"):
+        u = fl.pivot_table(index="session", columns="structure", values=val, aggfunc="first")
+        m = pr.join(u, how="inner", rsuffix="_u")
+        for s in SIX:
+            report(f"SIMON paper run vs FS2.5.3 {val}", s, m[f"{s}_u"], m[s])
+        report(f"SIMON paper run vs FS2.5.3 {val}", "lat_vent incl inf", m["lateral_ventricles_incl_inf"],
+               m["lateral_ventricles"])
+    for ds, keyf in (("MyConnectome", lambda k: f"sub-01_{k}"),):
         t = sc[sc.dataset == ds].copy()
         t["scan_key"] = t.key.map(keyf)
         for val in ("volume_ml", "volume_pv_ml"):
