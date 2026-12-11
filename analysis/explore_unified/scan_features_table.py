@@ -12,9 +12,12 @@ One row per scan_key, non-SRPBS by default (SRPBS only with --include-srpbs, nev
                days since the subject's first scan (SIMON, acq_date)
   metrology    skull-cap scale (gradient-calibration proxy) and its stability flags, registration metric
   segmentation FastSurfer PV-vs-voxel-count gap per structure; across-segmenter SD of log volume per structure
-               where a scan has >= 4 tools (SIMON)
+               where a scan has >= 4 tools (SIMON); icv_seg_sd = SD of log intracranial volume across tools that
+               report one (eTIV / tiv_seg; brain masks excluded), >= 3 tools (explore 6)
+  defacing     defaced_method per dataset, only from a sourced tsv passed with --defacing (dataset, defaced_method,
+               source); otherwise empty (explore 6)
 
-usage: python -I scan_features_table.py --table <table_v2 parquet> --out <tsv> [--intro-years tsv]
+usage: python -I scan_features_table.py --table <table_v2 parquet> --out <tsv> [--intro-years tsv] [--defacing tsv]
 """
 from __future__ import annotations
 
@@ -28,6 +31,7 @@ import pandas as pd
 
 CORE = ["hippocampus", "amygdala", "thalamus", "caudate", "putamen", "pallidum", "cortex", "white_matter",
         "lateral_ventricles_incl_inf"]
+ICV_STRUCTS = ["eTIV", "tiv_seg"]  # intracranial volume as reported by the tool; brain masks are not ICV
 
 
 def model_norm(m: str) -> str:
@@ -82,6 +86,7 @@ def main() -> None:
     p.add_argument("--table", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--intro-years", type=Path)
+    p.add_argument("--defacing", type=Path)
     p.add_argument("--include-srpbs", action="store_true")
     a = p.parse_args()
     if a.out.exists():
@@ -137,6 +142,15 @@ def main() -> None:
     nseg = c2.groupby("scan_key").segmenter.nunique().rename("n_segmenters")
     s = s.merge(sd, left_on="scan_key", right_index=True, how="left").merge(nseg, left_on="scan_key",
                                                                             right_index=True, how="left")
+    icv = d[d.structure.isin(ICV_STRUCTS) & d.augmentation.isin(["none", "r0"]) & (d.volume_ml > 0)]
+    icv = icv.assign(lv=np.log(icv.volume_ml)).groupby(["scan_key", "segmenter"]).lv.first().groupby("scan_key")
+    icv_sd = icv.std().where(icv.count() >= 3).rename("icv_seg_sd")
+    s = s.merge(icv_sd, left_on="scan_key", right_index=True, how="left")
+    if a.defacing and a.defacing.exists():
+        dm = pd.read_csv(a.defacing, sep="\t")[["dataset", "defaced_method"]]
+        s = s.merge(dm, on="dataset", how="left")
+    else:
+        s["defaced_method"] = ""
     s = s.drop(columns=["sidecar"])
     a.out.parent.mkdir(parents=True, exist_ok=True)
     s.to_csv(a.out, sep="\t", index=False)

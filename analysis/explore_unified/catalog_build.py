@@ -1,7 +1,7 @@
 """Render the feature catalog table from catalog_spec.py and the smoke review outputs (explore 4).
 
 Decision rules (applied in this order; the reason is written into the table):
-  1. manual override in the spec: drop_invalid, drop_coverage, redundant, keep_meta;
+  1. manual override in the spec: drop_invalid, drop_coverage, redundant, keep_meta, candidate;
   2. smoke coverage < 0.30 (non-M4Raw smoke scans)            -> drop (coverage);
   3. fewer than 2 distinct values                               -> drop (constant);
   4. |Spearman| >= 0.95 with an earlier kept feature            -> drop (duplicate of X);
@@ -18,7 +18,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from catalog_spec import S, STRUCTS, TABLE_STRUCTS
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I drops the script folder from sys.path
+from catalog_spec import S, STRUCTS, TABLE_STRUCTS  # noqa: E402
 
 
 def expand() -> list[dict]:
@@ -44,11 +47,20 @@ def main() -> None:
     p.add_argument("--review", type=Path, required=True)
     p.add_argument("--refs", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--extra", type=Path, nargs="*", default=[],
+                   help="per-scan tsv(s) with extra columns computed on the same smoke scans (joined on scan_key)")
     a = p.parse_args()
     summ = pd.read_csv(a.review / "smoke_feature_summary.tsv", sep="\t").set_index("feature")
     sc = pd.read_csv(a.review / "mrart_features_vs_score.tsv", sep="\t").set_index("feature")
     m = pd.read_csv(a.review / "smoke_features_merged.tsv", sep="\t", low_memory=False)
     m = m[m.dataset != "M4Raw"]
+    if "flag_not_volumetric_t1" in m.columns:  # e.g. 2D thick-slice T1: excluded from every analysis, so from the rules too
+        m = m[m.flag_not_volumetric_t1.astype(str).str.lower() != "true"]
+    for x in a.extra:
+        e = pd.read_csv(x, sep="\t")
+        e = e[[c for c in e.columns if c not in m.columns or c == "scan_key"]]
+        m = m.merge(e, on="scan_key", how="left")
+    print(f"rules applied on {len(m)} smoke scans")
     refs = pd.read_csv(a.refs, sep="\t").set_index("key")
     entries = expand()
     kept: list[str] = []
@@ -66,6 +78,8 @@ def main() -> None:
             dec = f"drop (coverage {cov:.2f})"
         elif ov == "redundant":
             dec = "drop (redundant by construction)"
+        elif ov == "candidate":
+            dec = "candidate (not computed; add to the extractor before the full run only with Kate's OK)"
         elif ov == "keep_meta":
             dec = "keep (stratifier / metadata)"
         elif cov < 0.30:

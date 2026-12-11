@@ -521,8 +521,176 @@ def features_v2(native: Path, labels: Path, sidecar: str | float) -> tuple[dict,
 
     # ---------------- sidecar
     f.update(parse_sidecar(sidecar))
+    f.update(features_lit(img, lab, head, air, f, native, sidecar))
     qc.update({"aff": aff})
     return f, qc
+
+
+# ----------------------------------------------------------------------------------------------- literature additions
+# Added in explore 6 (2026-12-11) after Kate's OK on the 12 literature candidates (K239). Parameters fixed here are
+# frozen for the preregistration: AES p1-p99 normalisation in the brain mask; local SNR box 3x3x3 and threshold 2;
+# Haar HHH wavelet MAD on the head mask; dipy unringing on 9 axial slices through the brain centre; N4 on a 4x shrunk
+# image with a 100 mm B-spline distance (Boyes2008: 50-100 mm best at 3T), 4 x 50 iterations.
+N4_SPLINE_MM = 100.0
+N4_SHRINK = 4
+LOCAL_SNR_THR = 2.0
+UNRING_SLICES = 9
+MP2RAGE_RE = r"MP2RAGE|(?<![A-Z])UNI(?![A-Z])|UNI[-_]DEN|UNI_IMAGES"
+
+
+def aes_brain(img: np.ndarray, brain: np.ndarray) -> float:
+    """Average edge strength: mean gradient magnitude at Canny edges inside the brain mask (dilated by 2 voxels),
+    after p1-p99 normalisation within the brain mask, averaged over axial (array axis 2) slices."""
+    from skimage.feature import canny
+    m = ndi.binary_dilation(brain, iterations=2)
+    lo, hi = np.percentile(img[brain], [1, 99])
+    if hi <= lo:
+        return np.nan
+    x = np.clip((img.astype(np.float32) - lo) / (hi - lo), 0, 1)
+    vals = []
+    for z in range(x.shape[2]):
+        mz = m[:, :, z]
+        if mz.sum() < 500:
+            continue
+        sl = x[:, :, z]
+        e = canny(sl, sigma=1.0, mask=mz)
+        if e.sum() < 20:
+            continue
+        g = np.hypot(ndi.sobel(sl, 0), ndi.sobel(sl, 1))
+        vals.append(float(g[e].mean()))
+    return float(np.mean(vals)) if vals else np.nan
+
+
+def haar_hhh_sigma(img: np.ndarray, obj: np.ndarray) -> float:
+    """Object-based noise sigma: median |HHH| of a one-level 3D Haar transform over 2x2x2 blocks fully inside the
+    object, / 0.6745 (wavelet MAD, Coupe2010-style without the Rician correction)."""
+    s = [d - d % 2 for d in img.shape]
+    x = img[: s[0], : s[1], : s[2]].astype(np.float64)
+    o = obj[: s[0], : s[1], : s[2]]
+    d = np.zeros([n // 2 for n in s])
+    ob = np.ones_like(d, bool)
+    for i in (0, 1):
+        for j in (0, 1):
+            for k in (0, 1):
+                d += (-1) ** (i + j + k) * x[i::2, j::2, k::2]
+                ob &= o[i::2, j::2, k::2]
+    d /= 2 * math.sqrt(2)
+    return float(np.median(np.abs(d[ob])) / 0.6745) if ob.sum() > 1000 else np.nan
+
+
+def unring_energy(img: np.ndarray, brain: np.ndarray) -> float:
+    """Kellner2016 subvoxel-shift unringing (dipy) on UNRING_SLICES axial slices through the brain centre:
+    sum of squared change inside the brain / sum of squared demeaned brain intensity."""
+    from dipy.denoise.gibbs import gibbs_removal
+    zz = np.nonzero(brain.any(axis=(0, 1)))[0]
+    if len(zz) < UNRING_SLICES:
+        return np.nan
+    c = int(zz[len(zz) // 2])
+    z0 = max(0, c - UNRING_SLICES // 2)
+    sub = img[:, :, z0:z0 + UNRING_SLICES].astype(np.float64)
+    b = brain[:, :, z0:z0 + UNRING_SLICES]
+    u = gibbs_removal(sub.copy(), slice_axis=2, num_processes=1)
+    den = float(np.sum((sub[b] - sub[b].mean()) ** 2))
+    return float(np.sum((sub[b] - u[b]) ** 2) / den) if den > 0 else np.nan
+
+
+def n4_log_bias_range(native: Path, img: np.ndarray, brain: np.ndarray) -> tuple[float, float]:
+    """N4 (SimpleITK) on a N4_SHRINK-times shrunk image, head-independent brain mask, fixed B-spline distance.
+    Returns (p99 - p1 of the log bias field inside the brain, SD of the log bias inside the brain)."""
+    import SimpleITK as sitk
+    zooms = nib.load(str(native)).header.get_zooms()[:3]
+    im = sitk.GetImageFromArray(np.transpose(img.astype(np.float32), (2, 1, 0)))
+    im.SetSpacing([float(z) for z in zooms])
+    mk = sitk.GetImageFromArray(np.transpose(brain.astype(np.uint8), (2, 1, 0)))
+    mk.CopyInformation(im)
+    ims, mks = sitk.Shrink(im, [N4_SHRINK] * 3), sitk.Shrink(mk, [N4_SHRINK] * 3)
+    n4 = sitk.N4BiasFieldCorrectionImageFilter()
+    n4.SetMaximumNumberOfIterations([50] * 4)
+    ext = [sz * sp for sz, sp in zip(ims.GetSize(), ims.GetSpacing())]
+    n4.SetNumberOfControlPoints([max(4, int(round(e / N4_SPLINE_MM)) + 3) for e in ext])  # order 3 -> +3
+    n4.Execute(ims + 1e-3, mks)
+    lb = sitk.GetArrayFromImage(n4.GetLogBiasFieldAsImage(im))
+    lb = np.transpose(lb, (2, 1, 0))[brain]
+    lo, hi = np.percentile(lb, [1, 99])
+    return float(hi - lo), float(lb.std())
+
+
+def t2w_partner(native: Path) -> Path | None:
+    """Same-subject T2w next to a raw BIDS T1w (only ds004332 has one in this study): prefer pmcoff, then run-01."""
+    if native.suffix not in (".nii", ".gz") or native.parent.name != "anat":
+        return None
+    c = sorted(native.parent.glob("*_T2w.nii*"))
+    if not c:
+        return None
+    c.sort(key=lambda p: ("pmcoff" not in p.name, "run-01" not in p.name, p.name))
+    return c[0]
+
+
+def t1w_t2w_ratio(native: Path, img: np.ndarray, lab: np.ndarray) -> tuple[float, float]:
+    """Median T1w/T2w in cortex and its ratio to cerebral WM (scale-free). T2w resampled to the T1w grid through the
+    scanner (world) coordinates, no registration: valid only when the head did not move between the two series."""
+    p = t2w_partner(native)
+    if p is None:
+        return np.nan, np.nan
+    t2 = nib.load(str(p))
+    t1 = nib.load(str(native))
+    r = np.asarray(resample_from_to(t2, (img.shape, t1.affine), order=1).dataobj).astype(np.float64)
+    ctx = (lab >= 1000) & (lab < 3000) & (r > 0)
+    wm = np.isin(lab, WM_IDS) & (r > 0)
+    if ctx.sum() < 1000 or wm.sum() < 1000:
+        return np.nan, np.nan
+    g = np.median(img[ctx] / r[ctx])
+    w = np.median(img[wm] / r[wm])
+    return float(g), float(g / w) if w > 0 else np.nan
+
+
+def sidecar_lit(sidecar: str | float) -> dict:
+    out = {"is_mp2rage": np.nan, "sc_device_id": ""}
+    if not isinstance(sidecar, str) or not sidecar or not Path(sidecar).exists():
+        return out
+    try:
+        j = json.loads(Path(sidecar).read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return out
+    txt = " ".join(str(j.get(k, "")) for k in ("SeriesDescription", "ProtocolName", "SequenceName",
+                                                 "PulseSequenceDetails", "ImageType")).upper()
+    import re
+    out["is_mp2rage"] = int(bool(re.search(MP2RAGE_RE, txt)))
+    sn = j.get("DeviceSerialNumber")
+    if sn:  # one-way token, never the raw serial: enough for a random effect, keeps serials out of outputs
+        import hashlib
+        out["sc_device_id"] = hashlib.sha256(f"{j.get('Manufacturer', '')}|{sn}".encode()).hexdigest()[:12]
+    return out
+
+
+def features_lit(img, lab, head, air, f: dict, native: Path, sidecar) -> dict:
+    out: dict = {}
+    brain = lab > 0
+
+    def safe(name, fn):
+        try:
+            return fn()
+        except Exception as e:  # noqa: BLE001  feature-level failure is recorded, not hidden
+            out[f"err_{name}"] = type(e).__name__
+            return np.nan
+
+    out["aes_brain"] = safe("aes", lambda: aes_brain(img, brain))
+    sig = f.get("sigma_mad", np.nan)
+    if sig and np.isfinite(sig) and sig > 0:
+        loc = ndi.uniform_filter(img.astype(np.float32), 3)
+        out["low_snr_frac"] = float(np.mean(loc[brain] / sig < LOCAL_SNR_THR))
+    else:
+        out["low_snr_frac"] = np.nan
+    so = safe("wavelet", lambda: haar_hhh_sigma(img, ndi.binary_erosion(head, iterations=2)))
+    out["sigma_wavelet_obj"] = so
+    out["snr_bg_vs_object"] = float(so / sig) if so and np.isfinite(so) and sig and sig > 0 else np.nan
+    out["gibbs_unring_energy"] = safe("unring", lambda: unring_energy(img, brain))
+    rng = safe("n4", lambda: n4_log_bias_range(native, img, brain))
+    out["n4_log_bias_range"], out["n4_log_bias_sd"] = rng if isinstance(rng, tuple) else (np.nan, np.nan)
+    tt = safe("t1t2", lambda: t1w_t2w_ratio(native, img, lab))
+    out["t1w_t2w_ratio_gm"], out["t1w_t2w_gm_over_wm"] = tt if isinstance(tt, tuple) else (np.nan, np.nan)
+    out.update(sidecar_lit(sidecar))
+    return out
 
 
 def thin_qc(qc: dict) -> dict:
@@ -554,6 +722,8 @@ def main() -> None:
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--qc", action="store_true")
     p.add_argument("--shard", default="0/1", help="i/n: process rows with index % n == i")
+    p.add_argument("--lit-only", action="store_true",
+                   help="compute only the explore-6 literature additions (v1 masks + features_lit), no QC sheets")
     a = p.parse_args()
     try:
         import psutil
@@ -573,10 +743,15 @@ def main() -> None:
     for i, r in enumerate(man.itertuples(), 1):
         t1 = time.time()
         try:
-            f, qc = features_v2(Path(r.native), Path(r.labels), getattr(r, "sidecar", ""))
+            if a.lit_only:
+                f, qc = v1.features(Path(r.native), Path(r.labels))
+                f = {k: f[k] for k in ("sigma_mad", "mu_wm")} | features_lit(
+                    qc["img"], qc["lab"], qc["head"], qc["air"], f, Path(r.native), getattr(r, "sidecar", ""))
+            else:
+                f, qc = features_v2(Path(r.native), Path(r.labels), getattr(r, "sidecar", ""))
             f["sec"] = round(time.time() - t1, 1)
             rows.append({"dataset": r.dataset, "scan_key": r.scan_key, **f, "error": ""})
-            if a.qc:
+            if a.qc and not a.lit_only:
                 qcs.append((f"{r.dataset} {r.scan_key}", thin_qc(qc), f))
         except Exception as e:  # noqa: BLE001
             n_err += 1

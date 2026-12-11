@@ -55,6 +55,9 @@ def main() -> None:
     m = ok.merge(t[tcols], on="scan_key", how="left")
     m.to_csv(a.out / "smoke_features_merged.tsv", sep="\t", index=False)
     num = [c for c in m.columns if pd.api.types.is_numeric_dtype(m[c]) and c not in ("sec",)]
+    for c in num:  # boolean flags from the table (quantile cannot subtract bools)
+        if pd.api.types.is_bool_dtype(m[c]):
+            m[c] = m[c].astype(float)
     rows = []
     for c in num:
         x = m[c]
