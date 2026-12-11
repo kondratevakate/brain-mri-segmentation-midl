@@ -668,3 +668,13 @@ Other directions raised in the same sessions, not started:
 - Subtle-contrast tasks (MRI-negative epilepsy, tumour pseudoprogression): the same error-budget template on intensity and contrast measures, needs FLAIR / contrast-enhanced data with repeats.
 - Vessels from angiography (TOF-MRA, CTA) instead of T1 labels.
 - ADNI phantom scans (`XXX_P_YYYY`) as an independent geometric truth: not visible at GUEST access (2026-12-04); question sent to ADNI by Kate.
+
+## Error budget for deep brain structures (preregistration draft, 2026-12-11)
+
+Which error source dominates the automated volume of thalamus, caudate, putamen, pallidum, hippocampus and amygdala,
+measured against the repeat-scan SD: discretisation floor (sub-voxel shift), segmenter limit, resolution (degradation
+ladder plus same-session 0.83 vs 1.0 mm SIMON pairs), scanner/field/contrast (including contrast sensitivity, T4c),
+image quality, geometry, and left-right symmetry with a mirror test. The answer points development at
+super-resolution, new models, acquisition and QC, or distortion and scaling correction. Plan:
+[docs/PREREGISTRATION_error_budget.md](docs/PREREGISTRATION_error_budget.md) (DRAFT v0.3, not frozen; smoke runs and
+the PI's approval come before any confirmatory run).
