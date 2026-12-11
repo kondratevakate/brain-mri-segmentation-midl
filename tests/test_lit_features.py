@@ -34,3 +34,22 @@ def test_sidecar_lit_never_stores_raw_serial(tmp_path):
 def test_sidecar_lit_plain_mprage_and_missing_sidecar():
     assert ifv2.sidecar_lit("")["is_mp2rage"] != 1
     assert ifv2.sidecar_lit(float("nan"))["sc_device_id"] == ""
+
+
+def test_unring_energy_float32_matches_float64_path():
+    """unring_energy feeds dipy float32; the result must match a float64 run on the same slab."""
+    from dipy.denoise.gibbs import gibbs_removal
+    rng = np.random.default_rng(1)
+    img = np.zeros((48, 48, 12))
+    img[12:36, 12:36, :] = 100.0  # sharp box edge rings after any band limit
+    img += rng.normal(0, 2.0, img.shape)
+    brain = np.zeros(img.shape, bool)
+    brain[14:34, 14:34, :] = True
+    e32 = ifv2.unring_energy(img, brain)
+    zz = np.nonzero(brain.any(axis=(0, 1)))[0]
+    z0 = max(0, int(zz[len(zz) // 2]) - ifv2.UNRING_SLICES // 2)
+    sub = img[:, :, z0:z0 + ifv2.UNRING_SLICES]
+    b = brain[:, :, z0:z0 + ifv2.UNRING_SLICES]
+    u = gibbs_removal(sub.copy(), slice_axis=2, num_processes=1)
+    e64 = np.sum((sub[b] - u[b]) ** 2) / np.sum((sub[b] - sub[b].mean()) ** 2)
+    assert e32 == pytest.approx(e64, rel=1e-3)

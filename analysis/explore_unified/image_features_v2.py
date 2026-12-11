@@ -587,9 +587,12 @@ def unring_energy(img: np.ndarray, brain: np.ndarray) -> float:
         return np.nan
     c = int(zz[len(zz) // 2])
     z0 = max(0, c - UNRING_SLICES // 2)
-    sub = img[:, :, z0:z0 + UNRING_SLICES].astype(np.float64)
+    # float32 in: dipy then runs its 180 FFTs per slice in complex64 (1.3-3x faster); explore 7 check on 5 smoke
+    # scans (one per dataset) gave the same energy as float64 to 5-6 significant digits. Sums stay in float64.
+    sub = img[:, :, z0:z0 + UNRING_SLICES].astype(np.float32)
     b = brain[:, :, z0:z0 + UNRING_SLICES]
-    u = gibbs_removal(sub.copy(), slice_axis=2, num_processes=1)
+    u = gibbs_removal(sub.copy(), slice_axis=2, num_processes=1).astype(np.float64)
+    sub = sub.astype(np.float64)
     den = float(np.sum((sub[b] - sub[b].mean()) ** 2))
     return float(np.sum((sub[b] - u[b]) ** 2) / den) if den > 0 else np.nan
 
