@@ -231,7 +231,7 @@ Score 2, medium ($n=81$) & 0.73 & 1.91 & 0.94 & 1.44 & 0.38 & 0.61\\
 Score 3, bad ($n=197$) & \textbf{1.20} & \textbf{5.05} & \textbf{2.34} & \textbf{3.27} & \textbf{1.93} & \textbf{0.89}\\
 \bottomrule
 \end{tabular}
-\caption{Measured discrepancy by source (rows) and structure (columns: hippocampus, amygdala, thalamus, cerebral cortex, cerebral white matter, lateral ventricles). Compare rows within a column; the first two blocks are \acsp{SD}, and the motion block is a median absolute change that should not be added to them. $^{a}$54 scans in 8 models with at least two scans and a passed skull fit, the set of the skull correction (Section~\ref{sec:rq2}); all 85 scans in 12 models: 2.76\% (hippocampus). $^{b}$Pooled within-person \acs{SD}. $^{c}$The protocol varied in 4 settings, grouped by voxel size; repetition time, \acs{TI}, flip angle and water excitation also differ between some of them. Within one setting 0.95\%, between settings 0.56\%, and the 14 sessions at 0.8\,mm alone 1.15\%. Bootstrap intervals of the scanner rows: Table~\ref{tab:budgetci}. The skull measure is in Figure~\ref{fig:budget}. Bold: the largest value of each block in each column. In the hippocampus, a change of scanner (1.79\% to 2.91\%) exceeds a repeat (0.90\%) unless the MR750 is left out (0.82\%), and strong motion hits the amygdala hardest (5.05\%).}
+\caption{Measured discrepancy by source (rows) and structure (columns: hippocampus, amygdala, thalamus, cerebral cortex, cerebral white matter, lateral ventricles). Compare rows within a column; the first two blocks are \acsp{SD}, and the motion block is a median absolute change that should not be added to them. $^{a}$54 scans in 8 models with at least two scans and a passed skull fit, the set of the skull correction (Section~\ref{sec:rq2}); all 85 scans in 12 models: 2.76\% (hippocampus). $^{b}$Pooled within-person \acs{SD}. $^{c}$The protocol varied in 4 settings, grouped by voxel size; repetition time, \acs{TI}, flip angle and water excitation also differ between some of them. Within one setting 0.95\%, between settings 0.56\%, and the 14 sessions at 0.8\,mm alone 1.15\%. Bootstrap intervals of the scanner rows: Table~\ref{tab:budgetci}. The skull measure is in Figure~\ref{fig:budget}. Bold: the largest value of each block in each column. In the hippocampus, a change of scanner (1.79\% to 2.91\%) exceeds a repeat (0.90\%), unless the one outlying ON-Harmony scanner, the GE MR750, is dropped (7 of 8 scanners kept: 0.82\%), and strong motion hits the amygdala hardest (5.05\%).}
 \label{tab:budget}
 \end{table}
 
@@ -582,27 +582,27 @@ The hippocampal asymmetry index is $\mathrm{AI}=100\,(L-R)/(L+R)$ in percentage 
 \begin{table}[!htbp]
 \centering\scriptsize
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}p{2.3cm}p{4.6cm}ccccc@{}}
+\begin{tabular}{@{}p{2.3cm}p{4.3cm}cccccc@{}}
 \toprule
-Design & Source of discrepancy, dataset & Hippoc. & Amygd. & Thal. & Cortex & Hippoc. AI (pp)\\
+Design & Source of discrepancy, dataset & Hippoc. & Hippoc. (mL) & Amygd. & Thal. & Cortex & Hippoc. AI (pp)\\
 \midrule
-One-scanner follow-up & Repeat, ON-Harmony (9 people) & 0.90 & 1.46 & 0.84 & 0.64 & 0.38\\
- & Repeat, MyConnectome (1 person, 20 sessions) & 1.11 & 2.47 & 1.51 & 1.10 & 0.40\\
- & Repeat, Maclaren (3 people, 40 scans each) & 1.05 & 1.60 & 1.47 & 0.63 & 0.64\\
+One-scanner follow-up & Repeat, ON-Harmony (9 people) & 0.90 & 0.08 & 1.46 & 0.84 & 0.64 & 0.38\\
+ & Repeat, MyConnectome (1 person, 20 sessions) & 1.11 & 0.10 & 2.47 & 1.51 & 1.10 & 0.40\\
+ & Repeat, Maclaren (3 people, 40 scans each) & 1.05 & 0.10 & 1.60 & 1.47 & 0.63 & 0.64\\
 \midrule
-Multi-scanner follow-up & Scanner change, ON-Harmony (20 people, 8 scanners) & 2.91 & 3.17 & 1.59 & 1.58 & 0.41\\
- & idem, without the MR750 & 0.82 & 0.97 & 1.01 & 1.46 & 0.25\\
- & Scanner change, SIMON (1 person, 8 models; with aging) & 1.79 & 3.31 & 3.89 & 2.15 & 0.35\\
+Multi-scanner follow-up & Scanner change, ON-Harmony (20 people, 8 scanners) & 2.91 & 0.27 & 3.17 & 1.59 & 1.58 & 0.41\\
+ & idem, without the MR750 & 0.82 & 0.08 & 0.97 & 1.01 & 1.46 & 0.25\\
+ & Scanner change, SIMON (1 person, 8 models; with aging) & 1.79 & 0.16 & 3.31 & 3.89 & 2.15 & 0.35\\
 \midrule
-Multi-site cross-sectional & Site, SRPBS (9 people, 11 sites) & 2.23 & 3.76 & 4.85 & 3.45 & 0.30\\
- & Scanner, ON-Harmony (20 people, 8 scanners) & 2.91 & 3.17 & 1.59 & 1.58 & 0.41\\
+Multi-site cross-sectional & Site, SRPBS (9 people, 11 sites) & 2.23 & 0.20 & 3.76 & 4.85 & 3.45 & 0.30\\
+ & Scanner, ON-Harmony (20 people, 8 scanners) & 2.91 & 0.27 & 3.17 & 1.59 & 1.58 & 0.41\\
 \midrule
-Motion-prone population & MR-ART, worst score ($n=197$) & 3.92 & 10.26 & 3.60 & 7.96 & \\
- & ds004332, nodding, no correction ($n=22$) & 9.92 & 20.41 & 2.48 & 4.73 & 5.90\\
- & ds004332, nodding, prospective correction and reacquisition ($n=22$) & 1.38 & 4.06 & 0.96 & 1.16 & 0.76\\
+Motion-prone population & MR-ART, worst score ($n=197$) & 3.92 & 0.36 & 10.26 & 3.60 & 7.96 & \\
+ & ds004332, nodding, no correction ($n=22$) & 9.92 & 0.91 & 20.41 & 2.48 & 4.73 & 5.90\\
+ & ds004332, nodding, prospective correction and reacquisition ($n=22$) & 1.38 & 0.13 & 4.06 & 0.96 & 1.16 & 0.76\\
 \bottomrule
 \end{tabular}
-\caption{Measured \acsp{SD} by study design (\%; asymmetry index in pp). Repeat rows: \acs{SD} between scans on one scanner. Scanner and site rows: \acs{SD} of person-centred scanner or site means, which comes on top of the repeat \acs{SD}. Motion rows: \acs{SD} of the change from a still scan of the same person, so they also hold the repeat noise of both scans; MR-ART includes 14 failed segmentations (without them 2.21, 5.66, 3.01, 3.03). The MyConnectome protocol varied (hippocampus 0.95, AI 0.35 within one voxel size). The SIMON row confounds scanner with 17 years of aging. The SRPBS and SIMON rows come from FastSurfer runs whose version was not recorded.}
+\caption{Measured \acsp{SD} by study design (\%; asymmetry index in pp). Hippoc. (mL): the hippocampal \acs{SD} times 9.18 mL, the median bilateral hippocampal volume of the 20 ON-Harmony people (FastSurfer). Clinical volumetry reports give the volume in mL and a percentile against a normative database; with the \acs{SD} between these 20 people (7.4\%), a shift of 2.91\% moves a person from the 50th to about the 65th percentile and a shift of 0.90\% to about the 55th (normative databases of clinical tools differ). Repeat rows: \acs{SD} between scans on one scanner. Scanner and site rows: \acs{SD} of person-centred scanner or site means, which comes on top of the repeat \acs{SD}. Motion rows: \acs{SD} of the change from a still scan of the same person, so they also hold the repeat noise of both scans; MR-ART includes 14 failed segmentations (without them 2.21, 5.66, 3.01, 3.03). The MyConnectome protocol varied (hippocampus 0.95, AI 0.35 within one voxel size). The SIMON row confounds scanner with 17 years of aging. The SRPBS and SIMON rows come from FastSurfer runs whose version was not recorded.}
 \label{tab:guidelines}
 \end{table}
 
@@ -674,25 +674,25 @@ Not stated.\\
 \begin{table}[!htbp]
 \centering\scriptsize
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lrrrrrrrrr@{}}
+\begin{tabular}{@{}lrrrrrrrrr>{\raggedright\arraybackslash}p{2.3cm}@{}}
 \toprule
 & \multicolumn{3}{c}{Hippocampus} & \multicolumn{3}{c}{Amygdala} & \multicolumn{3}{c}{Thalamus}\\
-\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(l){8-10}
-Segmenter & Offset & Session & Rot. & Offset & Session & Rot. & Offset & Session & Rot.\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+Segmenter & Offset & Session & Rot. & Offset & Session & Rot. & Offset & Session & Rot. & Against declared\\
 \midrule
-FastSurfer 2.5.3        & $+1.3$ & 3.27 & 0.29 & $+3.0$ & 4.51 & 0.71 & $+5.5$ & 4.68 & 0.35\\
-FreeSurfer 7.4 cross    & $-1.0$ & 4.77 & n.a. & $-1.5$ & 7.87 & n.a. & $+7.3$ & 4.63 & n.a.\\
-FreeSurfer 7.4 long     & $+0.2$ & 2.99 & n.a. & $+1.8$ & 4.31 & n.a. & $+8.2$ & 3.22 & n.a.\\
-FreeSurfer 8.0.0        & $+8.1$ & 2.18 & 0.51 & $+3.7$ & 2.76 & 0.71 & $-2.8$ & 3.42 & 0.50\\
-SAMSEG                  & $-3.3$ & 5.47 & 0.39 & $-2.8$ & 5.33 & 0.66 & $-19.0$ & 1.63 & 0.58\\
-SynthSeg 2.0            & $+12.1$ & 1.55 & 0.47 & $+5.4$ & 2.43 & 0.94 & $-1.0$ & 2.54 & 0.54\\
-TigerBX 0.5.1           & $-2.1$ & 1.61 & 0.26 & $-16.8$ & 2.77 & 0.52 & $+5.1$ & 1.84 & 0.28\\
-brainchop mindmap       & $-1.8$ & 2.24 & 0.78 & $-5.2$ & 3.32 & 0.62 & $-8.7$ & 2.76 & 0.22\\
-brainchop mindsnap      & $+0.4$ & 2.16 & 0.44 & $-5.7$ & 2.88 & 0.41 & $-7.6$ & 2.05 & 0.27\\
-ANTsPyNet DKT           & ($-24.4$) & 1.12 & 0.37 & ($-64.8$) & 1.53 & 0.68 & $+1.9$ & 1.87 & 0.22\\
+FastSurfer 2.5.3        & $+1.3$ & 3.27 & 0.29 & $+3.0$ & 4.51 & 0.71 & $+5.5$ & 4.68 & 0.35 & not comparable (ICC)\\
+FreeSurfer 7.4 cross    & $-1.0$ & 4.77 & n.a. & $-1.5$ & 7.87 & n.a. & $+7.3$ & 4.63 & n.a. & partly; same order\\
+FreeSurfer 7.4 long     & $+0.2$ & 2.99 & n.a. & $+1.8$ & 4.31 & n.a. & $+8.2$ & 3.22 & n.a. & partly; below cross, as declared\\
+FreeSurfer 8.0.0        & $+8.1$ & 2.18 & 0.51 & $+3.7$ & 2.76 & 0.71 & $-2.8$ & 3.42 & 0.50 & nothing declared\\
+SAMSEG                  & $-3.3$ & 5.47 & 0.39 & $-2.8$ & 5.33 & 0.66 & $-19.0$ & 1.63 & 0.58 & not comparable (median)\\
+SynthSeg 2.0            & $+12.1$ & 1.55 & 0.47 & $+5.4$ & 2.43 & 0.94 & $-1.0$ & 2.54 & 0.54 & nothing declared\\
+TigerBX 0.5.1           & $-2.1$ & 1.61 & 0.26 & $-16.8$ & 2.77 & 0.52 & $+5.1$ & 1.84 & 0.28 & no values in abstracts\\
+brainchop mindmap       & $-1.8$ & 2.24 & 0.78 & $-5.2$ & 3.32 & 0.62 & $-8.7$ & 2.76 & 0.22 & not comparable (mean of 11)\\
+brainchop mindsnap      & $+0.4$ & 2.16 & 0.44 & $-5.7$ & 2.88 & 0.41 & $-7.6$ & 2.05 & 0.27 & not comparable (mean of 11)\\
+ANTsPyNet DKT           & ($-24.4$) & 1.12 & 0.37 & ($-64.8$) & 1.53 & 0.68 & $+1.9$ & 1.87 & 0.22 & nothing declared\\
 \bottomrule
 \end{tabular}
-\caption{Observed on SIMON, one person, 9 sessions from 2001 to 2018 on several scanners (Appendix~\ref{app:figures}); scanner change and 17 years of aging are confounded, so ``Session'' is not a pure scanner effect. Offset: mean percent from the median of the segmenters on the same scan (relative bias). Session: \acs{SD} over sessions of $100\ln V$. Rot.: rotation floor (0, 1, 3, 5 degrees; not run for FreeSurfer 7.4). All values in percent. The ANTsPyNet hippocampus and amygdala labels have another definition and are not in the median (offsets in brackets).}
+\caption{Observed on SIMON, one person, 9 sessions from 2001 to 2018 on several scanners (Appendix~\ref{app:figures}); scanner change and 17 years of aging are confounded, so ``Session'' is not a pure scanner effect. Offset: mean percent from the median of the segmenters on the same scan (relative bias). Session: \acs{SD} over sessions of $100\ln V$. Rot.: rotation floor (0, 1, 3, 5 degrees; not run for FreeSurfer 7.4). All values in percent. The ANTsPyNet hippocampus and amygdala labels have another definition and are not in the median (offsets in brackets). Against declared: whether the declared repeatability of Table~\ref{tab:metro_declared} can be compared with the Session \acs{SD}. The declared values come from repeats on one scanner, ours from a change of scanner with aging, so no row tests a declaration. Partly comparable: FreeSurfer 7.4, whose declared \acs{SD} of the change per hemisphere (14 days, one scanner) is of the same order as our Session \acs{SD}; the longitudinal stream is below the cross-sectional one for all three structures, in the declaration and here. Not comparable: another statistic (ICC, median absolute change, a mean over 11 structures).}
 \label{tab:metro_observed}
 \end{table}
 
