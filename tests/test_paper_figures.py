@@ -632,7 +632,8 @@ def _fig1_caption_and_details(tex):
     import re
 
     start = tex.index(r"\emph{Caption details.}")
-    text = _caption(tex, "fig:budget") + tex[start:tex.index("All columns share", start)]
+    # v0.27: Appendix app:fig1 was condensed into one run of row notes; read it up to the next section.
+    text = _caption(tex, "fig:budget") + tex[start:tex.index("\\section{", start)]
     return re.sub(r"\\pending\{[^{}]*\}", "", text)
 
 
