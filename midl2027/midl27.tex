@@ -32,25 +32,22 @@
 \title[Sources of Discrepancy in MRI Morphometry]{Sources of Discrepancy in MRI Brain Morphometry Across Scanners, Protocols, Motion and Segmenters}
 
 \midlauthor{
-\Name{Ekaterina Kondrateva\nametag{$^{1,2}$}} \orcid{0000-0003-3623-6106} \Email{ekaterina.kondrateva@maastrichtuniversity.nl}\\
-\Name{Petros Koutsouvelis\nametag{$^{1}$}}\\
-\Name{Florian Kofler\nametag{$^{2,3,4,5}$}} \orcid{0000-0003-0642-7884}\\
-\addr $^{1}$ Maastricht University, Maastricht, The Netherlands\\
-\addr $^{2}$ Hertie Institute for AI in Brain Health, University of T{\"u}bingen, T{\"u}bingen, Germany\\
-\addr $^{3}$ AI for Image-Guided Diagnosis and Therapy, TUM School of Medicine and Health, Technical University of Munich, Munich, Germany\\
-\addr $^{4}$ Department of Quantitative Biomedicine, University of Zurich, Zurich, Switzerland\\
-\addr $^{5}$ Helmholtz AI, Helmholtz Munich, Neuherberg, Germany
+\Name{Ekaterina Kondrateva\nametag{$^{1,2,3}$}} \orcid{0000-0003-3623-6106} \Email{ekaterina.kondrateva@maastrichtuniversity.nl}\\
+\Name{Petros Koutsouvelis\nametag{$^{1,2}$}}\\
+\Name{Florian Kofler\nametag{$^{3,4,5,6}$}} \orcid{0000-0003-0642-7884}\\
+\addr $^{1}$ Maastro, Maastricht Radiation Oncology Institute, Maastricht, The Netherlands\\
+\addr $^{2}$ Department of Radiation Oncology, GROW Research Institute for Oncology and Reproduction, Maastricht University Medical Centre+, Maastricht, The Netherlands \\
+\addr $^{3}$ Hertie Institute for AI in Brain Health, University of T{\"u}bingen, T{\"u}bingen, Germany\\
+\addr $^{4}$ AI for Image-Guided Diagnosis and Therapy, TUM School of Medicine and Health, Technical University of Munich, Munich, Germany\\
+\addr $^{5}$ Department of Quantitative Biomedicine, University of Zurich, Zurich, Switzerland\\
+\addr $^{6}$ Helmholtz AI, Helmholtz Munich, Neuherberg, Germany
 }
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Brain volumes measured on \ac{MRI} are used to follow people over time, to pool data from many sites, and as endpoints in clinical studies.
-But \ac{MRI} scanners are not calibrated against each other, so a volume can change when the brain has not: on another scanner or protocol, when the head moves, or with another segmentation tool.
-To detect the yearly excess hippocampal atrophy of Alzheimer's disease in one person within one year, the \ac{SD} of the measurement must be at most 1.2\%.
-There is no ground-truth volume, so we measure discrepancy: how much measurements of the same brain differ between conditions.
-We split this discrepancy into its sources on several open datasets and test, on a held-out dataset, whether the components add up.
+Volumetric measurements on brain \ac{MRI} are used to monitor brain health over time or pool data across imaging sites, yet \ac{MRI} scanners are not calibrated against each other. Measured discrepancies hence do not necessarily reflect changes in the underlying brain anatomy, as they are often attributed to varying scanners or protocols, head motion, or the employed segmentation tool. This can be problematic in diseases like Alzheimer's, where the detection of excess hippocampal atrophy requires the \ac{SD} of the measurement to not exceed 1.2\%. In an attempt to quantify and understand the confounding influence of such factors in the observed volumetric measurements, we perform a comprehensive comparison of measurement discrepancies across scanners, protocols, and segmentation tools on 9 open datasets with traveling subjects. We split this discrepancy into its sources on several open datasets and test, on a held-out dataset, whether the components add up.
 From the smallest source to the largest, for the hippocampus: repeated scans on one scanner gave an \ac{SD} of about 1\%; strong head motion changed the volume by a median of 1.2\% (amygdala 5.0\%); and a change of scanner gave an \ac{SD} of 1.8\% to 2.9\% in three datasets in which the same people were scanned on several scanners, in one of them mostly from a single scanner that also used a different protocol.
 The segmenter is a source of its own: in nine scans of one person between 2001 and 2018 on several scanners, nine segmentation tools shared only 31\% of the session-to-session variance of the hippocampus.
 On the held-out dataset, the components did not add up for the hippocampus.
@@ -89,7 +86,7 @@ We ask five \acp{RQ}: RQ1 to RQ4 can each be answered on their own, and RQ5 test
 \item[RQ2, change of acquisition.] How large is the offset when one factor changes: (a) the scanner, (b) the protocol, (c) the software version?
 \item[RQ3, motion.] How large is the discrepancy under head motion, and does the measured size of the skull, which does not change in an adult, move with it?
 \item[RQ4, image or segmenter.] Is a change between sessions seen alike by all segmentation tools, or does it depend on the tool?
-\item[RQ5, do the components add up?] Do discrepancy components estimated on some datasets predict the total discrepancy on a dataset not used to estimate them?
+\item[RQ5, do the components add up?] Can discrepancy components estimated on some datasets predict the total discrepancy on a held-out dataset?
 \end{description}
 
 \section{Related Work}
@@ -201,7 +198,7 @@ Table~\ref{tab:budget} lists the measured discrepancy by source; Figure~\ref{fig
 \begin{figure}[!htbp]
 \centering
 \maybefig[0.80\linewidth]{fig1_budget.png}
-\caption{Sources of discrepancy in brain structure volumes per dataset.
+\caption{Sources of discrepancy in volumetric measurements of brain structures per dataset.
 Panel A: within-person \acs{SD} of each \acl{DKT} (\acs{DKT}) cortical region and of seven deep structures (Caud, caudate; Put, putamen; Pall, pallidum; LV, lateral ventricle; Thal, thalamus; Amyg, amygdala; Hipp, hippocampus), median over four datasets.
 Panels B to D: one row per dataset; the bar length is the total \acs{SD} in percent of the volume, and each colored part is one source's share of the variance; ``n.m.'', not measured.
 A change of scanner adds more discrepancy than a repeat scan, and strong motion the most. Details: Appendix~\ref{app:fig1}.}
