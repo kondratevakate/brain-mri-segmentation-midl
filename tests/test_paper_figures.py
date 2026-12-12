@@ -856,7 +856,10 @@ def test_tex_v015_skull_cells_motion_figure_in_main_and_one_appendix_figure_sect
     # 2026-12-12 (K280): App E heading says "Tools", not "Segmenters"
     assert with_figs == ["Additional Figures", "Tools Across Scanners"], with_figs
     seg = app[app.index(r"\section{Tools Across Scanners}"):]
-    assert seg.index(r"\label{fig:matrix}") < seg.index(r"\label{fig:segmenters}")
+    # 2026-12-12 (Kate): the scanner by tool matrix figure was removed; the tool-correlation heatmap and the
+    # SIMON session-to-session figure stay in this section
+    assert r"\label{fig:matrix}" not in tex
+    assert r"\label{fig:toolcorr}" in seg and r"\label{fig:segmenters}" in seg
     # v0.28 (K224): ON-Harmony segmentations and contrast are one figure
     k = tex.index(r"\label{fig:segmentations}")
     assert tex[k:k + 60].startswith(r"\label{fig:segmentations}\label{fig:contrast}")
