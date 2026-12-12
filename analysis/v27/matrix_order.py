@@ -255,7 +255,7 @@ def draw_side(datasets: list[dict], structure: str, path: Path, vmax: float, bar
             cax.text(0.0, 0.62, sd_note, fontsize=6.8, transform=cax.transAxes, ha="left", va="center")
             ins = cax.inset_axes([0.08, 0.05, 0.84, 0.10])
             cb = fig.colorbar(im, cax=ins, orientation="horizontal", extend="both")
-            cb.set_label("segmenter-specific residual (log %)",
+            cb.set_label("tool-specific residual (log %)",
                          fontsize=6.3)
             cb.ax.tick_params(labelsize=6)
     fig.savefig(path, dpi=300, bbox_inches="tight")

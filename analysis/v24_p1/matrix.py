@@ -248,7 +248,7 @@ def draw(datasets: list[dict], path: Path, vmax: float) -> None:
                 axh.text(len(scans) - 0.35, 0, f"SD {diff.std(ddof=1):.1f}", ha="left", va="center", fontsize=6.5)
                 axh.set_yticks([0])
                 axh.set_yticklabels([f"{TOOL_LABEL.get(tools[1], tools[1])} minus" + chr(10) +
-                                     f"{TOOL_LABEL.get(tools[0], tools[0])}, centred"] if sj == 0 else [])
+                                     f"{TOOL_LABEL.get(tools[0], tools[0])}, centered"] if sj == 0 else [])
                 axh.set_xticks(x)
                 axh.set_xticklabels(tick_labels(meta, scans), fontsize=6.4)
                 axh.set_xlim(-0.5, len(scans) - 0.5)
@@ -283,7 +283,7 @@ def draw(datasets: list[dict], path: Path, vmax: float) -> None:
         fig.axes[-8].annotate(meta["title"], xy=(0, 1.62 if len(tools) == 2 else 1.32), xycoords="axes fraction", fontsize=10.5,
                               fontweight="bold", ha="left")
     cb = fig.colorbar(im, ax=fig.axes, shrink=0.35, pad=0.04, extend="both")
-    cb.set_label("segmenter-specific residual; two-tool rows: difference between tools, centred (log %)")
+    cb.set_label("tool-specific residual; two-tool rows: difference between tools, centered (log %)")
     fig.savefig(path, dpi=170, bbox_inches="tight")
     plt.close(fig)
 

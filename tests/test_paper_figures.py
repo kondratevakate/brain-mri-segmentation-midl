@@ -333,9 +333,10 @@ def test_fig2_paper_has_old_layout_elements(monkeypatch, tmp_path):
     text = " | ".join(t.get_text() for t in _shown_texts(fig))
     # v0.19 (Kate): only a short legend inside panel a; the details are in the caption
     flat = text.replace("\n", " ")
-    for kept in ("b  Whose change is it?", "segmenters (9)", "average of 9", "rotation range",
-                 "the scan (shared", "segmenter"):
+    for kept in ("b  Whose change is it?", "segmentation tools (9)", "average of 9", "rotation range",
+                 "the scan (shared", "by all tools)", "the tool"):
         assert kept in flat, kept
+    assert "segmenter" not in flat.lower()  # Kate, 2026-12-12: "segmentation tool(s)" / "tool(s)" in figures
     assert ax_a.get_legend() is not None and not fig.legends  # legend inside the axes, no side block
     assert "Original scan" not in flat and "One person" not in flat
     assert "test-time" not in flat and "box 25-75" not in flat  # rotated copies only; TTA was not run
@@ -419,9 +420,10 @@ def test_fig3_paper_has_old_layout_elements(monkeypatch, tmp_path):
     joined = " | ".join(texts)
     for kept in ("a  Which discrepancies move together", "b  Can the discrepancy on one dataset be predicted from the others?",
                  "Spearman correlation", "Models'\nshare", "Fixed\noffset", "(b) on\nON-H", "(b) on\nSRPBS",
-                 "Repeat floor (same scanner, other datasets)", "Site effect both segmenters see",
-                 "Site effect that depends on the segmenter", "White matter"):
+                 "Repeat floor (same scanner, other datasets)", "Site effect both segmentation tools see",
+                 "Site effect that depends on the segmentation tool", "White matter"):
         assert kept in joined, kept
+    assert "segmenter" not in joined.lower()  # Kate, 2026-12-12: "segmentation tool(s)" in figures
     assert any(t.startswith("c  ") for t in texts)
     assert sum(1 for ax in fig.axes if ax.images) == 2  # two heatmaps
     titles = [ax.get_title() for ax in fig.axes]

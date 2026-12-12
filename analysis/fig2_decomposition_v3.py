@@ -445,14 +445,14 @@ def figure_v3c_paper(summ: pd.DataFrame, ex: pd.DataFrame, tta_s: pd.DataFrame, 
         ax.plot(x, ex["all_methods_mean"], color=C_SHARED, lw=0.9, zorder=2, alpha=0.8)
         ax.axhline(0, color=TEXT2, lw=0.5, zorder=0)
         ax.set_xticks(x, labels, color=TEXT, rotation=40, ha="right", rotation_mode="anchor")
-        ax.set_ylabel("Volume vs the segmenter's own mean, %", labelpad=2)
+        ax.set_ylabel("Volume vs the tool's own mean, %", labelpad=2)
         lo, hi = float(ex[meths].values.min()), float(ex[meths].values.max())
         # v0.19 (Kate, 2026-12-09): no text block beside panel a; a short legend inside the axes. Who the
         # segmenters are, the years and the rotation angles are in the caption.
         handles = [Line2D([], [], ls="none", marker="o", ms=2.5, mfc="#8c8c8c", mec="#8c8c8c"),
                    Line2D([], [], color=C_SHARED, lw=2.0),
                    Line2D([], [], ls="none", marker="s", ms=4, mfc=C_TTA, mec=C_TTA)]
-        texts = [f"segmenters ({len(meths)})", f"average of {len(meths)}", "rotation range"]
+        texts = [f"segmentation tools ({len(meths)})", f"average of {len(meths)}", "rotation range"]
         ax.legend(handles, texts, loc="upper left", frameon=True, framealpha=0.9, edgecolor="none", fontsize=7,
                   handlelength=1.0, handletextpad=0.4, labelspacing=0.3, borderpad=0.3, borderaxespad=0.2)
         ax.set_xlim(-0.5, len(ex) - 0.5)
@@ -461,7 +461,7 @@ def figure_v3c_paper(summ: pd.DataFrame, ex: pd.DataFrame, tta_s: pd.DataFrame, 
             ax.spines[sp].set_visible(False)
         ax.grid(axis="y", color=GRID, lw=0.5, zorder=0)
         ttl = summ.set_index("structure").loc[example]
-        fig.text(0.03 / PAPER_W, 3.28 / PAPER_H, f"a  {ttl.display_name} (left + right): {len(meths)} segmenters"
+        fig.text(0.03 / PAPER_W, 3.28 / PAPER_H, f"a  {ttl.display_name} (left + right): {len(meths)} segmentation tools"
                  f"\n    on the same {len(ex)} scans", fontsize=8, fontweight="bold", va="top", linespacing=1.1)
 
         bx = _fig_ax(fig, 5.18, 0.62, 6.12, 2.92)
@@ -488,9 +488,9 @@ def figure_v3c_paper(summ: pd.DataFrame, ex: pd.DataFrame, tta_s: pd.DataFrame, 
         bx.set_ylim(-0.8, n - 0.25)
         bx.set_xlabel("Share of the session-to-session variance, %\n(black line: 95 % bootstrap interval)",
                       labelpad=2, linespacing=1.1, loc="right")
-        bx.text(48, n - 0.2, "the scan (shared\nby all segmenters)", color=C_SHARED, fontsize=7, ha="right",
+        bx.text(48, n - 0.2, "the scan (shared\nby all tools)", color=C_SHARED, fontsize=7, ha="right",
                 va="bottom", linespacing=1.1)
-        bx.text(52, n - 0.2, "the\nsegmenter", color=C_MXS, fontsize=7, ha="left", va="bottom", linespacing=1.1)
+        bx.text(52, n - 0.2, "the\ntool", color=C_MXS, fontsize=7, ha="left", va="bottom", linespacing=1.1)
         bx.set_xticks([0, 50, 100])
         for sp in ("top", "right", "left"):
             bx.spines[sp].set_visible(False)

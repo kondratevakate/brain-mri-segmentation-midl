@@ -92,3 +92,23 @@ def test_pair_difference_is_twice_the_symmetric_residual_and_centred():
 def test_simon_ticks_are_short_single_lines():
     meta = {"scanner_label": {"a": "x"}, "scanner_tick": {"a": "2018\nAchieva dSt\n3 T"}}
     assert mx.tick_labels(meta, ["a"]) == ["2018 Ach. dS 3 T"]
+
+
+def _rendered_strings(path: Path, func: str) -> list:
+    """String constants inside one function, docstring excluded (the texts it can draw)."""
+    import ast
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    fn = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == func)
+    doc = ast.get_docstring(fn, clean=False)
+    return [n.value for n in ast.walk(fn) if isinstance(n, ast.Constant) and isinstance(n.value, str)
+            and n.value != doc]
+
+
+@pytest.mark.parametrize("rel, func", [("v24_p1/matrix.py", "draw"), ("v27/matrix_order.py", "draw_side")])
+def test_paper_matrix_labels_say_tool_and_centered(rel, func):
+    """Kate, 2026-12-12: figure text says "segmentation tool(s)" / "tool(s)", never "segmenter"; US "centered"."""
+    texts = _rendered_strings(Path(__file__).resolve().parents[1] / "analysis" / rel, func)
+    assert texts
+    for t in texts:
+        assert "segmenter" not in t.lower(), t
+        assert "centred" not in t.lower(), t

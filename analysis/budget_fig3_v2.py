@@ -355,8 +355,8 @@ def paper_panel_c(fig, lev: pd.DataFrame) -> None:
     fig.text(3.30 / W, 5.00 / H, f"SRPBS: FastSurfer and FreeSurfer 8 on the same\n{n['n_sessions']} sessions, "
              f"{n['n_sites']} sites", fontsize=7, color=MUTED, va="top", linespacing=1.1)
     fig.legend(handles=[Patch(color=REPEAT, label="Repeat floor (same scanner, other datasets)"),
-                        Patch(color=DATA, label="Site effect both segmenters see"),
-                        Patch(color=MODEL, label="Site effect that depends on the segmenter")],
+                        Patch(color=DATA, label="Site effect both segmentation tools see"),
+                        Patch(color=MODEL, label="Site effect that depends on the segmentation tool")],
                loc="upper left", bbox_to_anchor=(3.30 / W, 4.70 / H), frameon=False, fontsize=7, ncol=1,
                handlelength=1.2, handleheight=0.8, labelspacing=0.25, handletextpad=0.5, borderaxespad=0.0,
                borderpad=0.0)
@@ -371,7 +371,7 @@ def figure_paper(mats: dict, clos: pd.DataFrame, lev: pd.DataFrame, path: Path, 
         paper_panel_c(fig, lev)
         paper_panel_b(fig, clos, thp)
         for x, y, text in [(0.03, 5.17, "a  Which discrepancies move together"),
-                           (3.30, 5.17, "c  Site effect: data or segmenter?"),
+                           (3.30, 5.17, "c  Site effect: data or segmentation tool?"),
                            (0.03, B_HEAD_Y, "b  Can the discrepancy on one dataset be predicted from the others?")]:
             fig.text(x / PAPER_W, y / PAPER_H, text, fontsize=8, fontweight="bold", va="baseline")
         fig.savefig(path, dpi=300)
