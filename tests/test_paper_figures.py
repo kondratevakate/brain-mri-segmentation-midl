@@ -953,3 +953,12 @@ def test_tex_v033_kate_r1_r3_appendix_cleanup():
     assert r"\emph{Caption details.}" not in fig1 and fig1.count(r"\paragraph{") >= 10
     table = tex[tex.rindex(r"\begin{table}", 0, tex.index(r"\label{tab:budgetci}")):tex.index(r"\label{tab:budgetci}")]
     assert r"\resizebox{\textwidth}{!}{\begin{tabular}" in table
+
+
+def test_tex_v033_rotation_floor_ranges_say_what_they_pool():
+    """Kate, 2026-12-12 (orch 31): 0.26-0.78 is per tool over 9 scans, 0.34-0.90 per scan over 7 tools
+    (fig2_v3c_tta tables); c15f54e had dropped the labels, so the two ranges looked contradictory."""
+    tex = _paper_tex()
+    assert r"0.26\% to 0.78\% (per tool, pooled over the 9 scans)" in tex
+    assert r"0.34\% to 0.90\% per scan, pooled over the 7 tools" in tex
+    assert r"0.26\% to 0.78\% per tool)" in tex
