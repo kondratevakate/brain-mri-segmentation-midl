@@ -634,7 +634,8 @@ def _fig1_caption_and_details(tex):
     stripped here; tests/test_pending_markers.py lists them and fails on them with MIDL_FINAL=1."""
     import re
 
-    start = tex.index(r"\emph{Caption details.}")
+    # v0.33 (Kate R1): Appendix app:fig1 is split into \paragraph{} items; read it from its label.
+    start = tex.index(r"\label{app:fig1}")
     # v0.27: Appendix app:fig1 was condensed into one run of row notes; read it up to the next section.
     text = _caption(tex, "fig:budget") + tex[start:tex.index("\\section{", start)]
     return re.sub(r"\\pending\{[^{}]*\}", "", text)
@@ -941,3 +942,14 @@ def test_tex_ethics_and_data_in_appendix_v020():
     assert tex.index(r"\section{Data and Code Availability}") > app
     assert r"\section*{Ethics Statement}" not in tex
     assert r"Appendix~\ref{app:ethics}" in tex[:app]
+
+
+def test_tex_v033_kate_r1_r3_appendix_cleanup():
+    """Kate, 2026-12-12 (orch 30 chat): R1 App F split into paragraphs; R2 Table budgetci fits the margins;
+    R3 App H (skull-reference registration failures) and its table removed with every reference to them."""
+    tex = _paper_tex()
+    assert "app:skullreg" not in tex and "tab:skullreg" not in tex and "Registration Failures" not in tex
+    fig1 = tex[tex.index(r"\label{app:fig1}"):tex.index("\\section{", tex.index(r"\label{app:fig1}"))]
+    assert r"\emph{Caption details.}" not in fig1 and fig1.count(r"\paragraph{") >= 10
+    table = tex[tex.rindex(r"\begin{table}", 0, tex.index(r"\label{tab:budgetci}")):tex.index(r"\label{tab:budgetci}")]
+    assert r"\resizebox{\textwidth}{!}{\begin{tabular}" in table
