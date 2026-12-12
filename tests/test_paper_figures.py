@@ -851,8 +851,9 @@ def test_tex_v015_skull_cells_motion_figure_in_main_and_one_appendix_figure_sect
     # v0.25: the motion profile and the scanner by segmenter matrix each sit in their own section with their text
     # v0.28 (K225): the matrix comes before the SIMON session-to-session figure, both in one section
     # 2026-12-11 (Kate, small appendix trim): the motion profile appendix was removed
-    assert with_figs == ["Additional Figures", "Segmenters Across Scanners"], with_figs
-    seg = app[app.index(r"\section{Segmenters Across Scanners}"):]
+    # 2026-12-12 (K280): App E heading says "Tools", not "Segmenters"
+    assert with_figs == ["Additional Figures", "Tools Across Scanners"], with_figs
+    seg = app[app.index(r"\section{Tools Across Scanners}"):]
     assert seg.index(r"\label{fig:matrix}") < seg.index(r"\label{fig:segmenters}")
     # v0.28 (K224): ON-Harmony segmentations and contrast are one figure
     k = tex.index(r"\label{fig:segmentations}")
