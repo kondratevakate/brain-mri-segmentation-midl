@@ -24,8 +24,9 @@ usage:
                                  --fs8-dir <freesurfer8 stats_only/freesurfer> --simon-v1-dir <fig2_segmenters_simon_v1>
                                  --simon-segextra <segextra-simon folder> --out <volumes_long_x.tsv> --models <list>
                                  [--samseg-dir <out/sync/samseg> --simon-segprod-out <segprod out/ from pull.tar>]
+                                 [--synthseg-csv <combined synthseg_volumes.csv, e.g. the v2 rerun>]
   python -I rq4_srpbs.py analyze --volumes <volumes_long.tsv> --simon-tsv <fig2_v2_per_session.tsv>
-                                 --out <new folder> --seed <int> --n-boot <int>
+                                 --out <new folder> --seed <int> --n-boot <int> [--exclude-sites UTO]
 `extract` writes --out (person-level, stays in the restricted local folder) after checking the recipes against the
 SIMON extraction. --models takes tools from EXTRACT_MODELS; 'samseg' reads <samseg-dir>/<case>/samseg.stats with the
 ON-Harmony recipe (rq4_onh.samseg_measures: Left+Right labels, cortex = Left/Right-Cerebral-Cortex) and needs
@@ -58,10 +59,19 @@ SAMSEG = "samseg"
 EXTRACT_MODELS = NEW4 + [SAMSEG]   # tools `extract --models` knows; FastSurfer and FS 8 are always extracted
 C5 = ["fastsurfer", "fs8", "tigerbx", "brainchop_mindmap", "brainchop_mindsnap"]
 # Option C (2026-12-11): the 5 segmenters without SynthSeg are reported first; SynthSeg joins when it finishes.
+# 2026-12-12 (orch 26): SAMSEG and SynthSeg added. SynthSeg has no output for 6 of the 7 UTO scans (memory), so
+#   c7 = all 7 tools, run on the 9 sites without UTO (analyze --exclude-sites UTO; primary variant A);
+#   c6 = the 6 tools with every site, UTO included (c5 + SAMSEG; sensitivity variant B).
+C7 = ["fastsurfer", "fs8", SAMSEG] + NEW4
+C6 = C5 + [SAMSEG]
 SETS = {"all6": ALL6, "no_fs8": ["fastsurfer"] + NEW4, "new4": NEW4,
-        "c5": C5, "c5_no_fs8": [t for t in C5 if t != "fs8"], "new3": C5[2:]}
+        "c5": C5, "c5_no_fs8": [t for t in C5 if t != "fs8"], "new3": C5[2:],
+        "c7": C7, "c7_no_fs8": [t for t in C7 if t != "fs8"],
+        "c6": C6, "c6_no_fs8": [t for t in C6 if t != "fs8"]}
 SET_LABEL = {"all6": "6 segmenters", "no_fs8": "5 (without FS 8)", "new4": "4 new segmenters",
-             "c5": "5 segmenters (no SynthSeg)", "c5_no_fs8": "4 (no SynthSeg, no FS 8)", "new3": "3 new segmenters"}
+             "c5": "5 segmenters (no SynthSeg)", "c5_no_fs8": "4 (no SynthSeg, no FS 8)", "new3": "3 new segmenters",
+             "c7": "7 tools", "c7_no_fs8": "6 tools (without FS 8)",
+             "c6": "6 tools (no SynthSeg)", "c6_no_fs8": "5 tools (no SynthSeg, no FS 8)"}
 STRUCTS = ["hippocampus", "amygdala", "thalamus", "lat_ventricles", "cortex"]
 LABEL = {"fastsurfer": "FastSurfer", "fs8": "FS 8", "samseg": "SAMSEG", "synthseg": "SynthSeg 2.0", "tigerbx": "TigerBX",
          "brainchop_mindmap": "brainchop mindmap", "brainchop_mindsnap": "brainchop mindsnap"}
@@ -173,7 +183,8 @@ def cmd_extract(a) -> None:
     for m in a.models:
         if m == SAMSEG:
             continue
-        t = pd.read_csv(a.seg_root / f"{m}_volumes.csv").set_index("case")
+        src = a.synthseg_csv if (m == "synthseg" and a.synthseg_csv is not None) else a.seg_root / f"{m}_volumes.csv"
+        t = pd.read_csv(src).set_index("case")
         missing[m] = sum(c not in t.index for c in cases)
         for c in cases:
             if c in t.index:
@@ -218,7 +229,7 @@ def cmd_extract(a) -> None:
         raise SystemExit("non-positive or missing volume")
     d.to_csv(out, sep="\t", index=False, float_format="%.4f")
     counts = d[d.structure == "hippocampus"].groupby("tool").size().to_dict()
-    info = {"models": a.models, "out": str(out), "simon_recipe_max_diff_ml": dev,
+    info = {"models": a.models, "out": str(out), "synthseg_csv": None if a.synthseg_csv is None else str(a.synthseg_csv), "simon_recipe_max_diff_ml": dev,
             "samseg_fastsurfer_recipe_max_diff_ml": dev_s, "cells_per_tool": counts, "new_tool_cases_missing": missing,
             "fs8_empty_stats": n_fs8_empty}
     out.with_name(out.stem + "_summary.json").write_text(json.dumps(info, indent=1))
@@ -293,6 +304,10 @@ def cmd_analyze(a) -> None:
     if a.out.exists():
         raise SystemExit(f"{a.out} exists; results go to a new folder")
     d = pd.read_csv(a.volumes, sep="\t", dtype={"scanner": str})
+    excl = [x for x in (a.exclude_sites or "").split(",") if x]
+    if any(x not in rp.SRPBS_SITES for x in excl):
+        raise SystemExit(f"--exclude-sites: unknown site in {excl}; known {rp.SRPBS_SITES}")
+    d = d[~d.scanner.isin(excl)]
     rng = np.random.default_rng(a.seed)
     sets = a.sets.split(",")
     if len(sets) < 2 or any(x not in SETS for x in sets) or "fs8" not in SETS[sets[0]] or "fs8" in SETS[sets[1]]:
@@ -325,11 +340,13 @@ def cmd_analyze(a) -> None:
         a.out / "sd_over_sites_per_tool.tsv", sep="\t", float_format="%.3f")
     # input for v24_p1/matrix.py (--dataset long): matrix.py centres on the person itself, so it needs the
     # person-level rows; they go next to the volumes in the restricted local folder, restricted to common cells
-    mi = a.volumes.parent / f"matrix_input_{sets[0]}_common_cells.tsv"
+    tag = "".join(f"_excl-{x}" for x in excl)
+    mi = a.volumes.parent / f"matrix_input_{sets[0]}{tag}_common_cells.tsv"
     if not mi.exists():
         common_cells(d, main_tools).to_csv(mi, sep="\t", index=False, float_format="%.4f")
     figure(res, a.out / "rq4_srpbs_shared_fraction.png", sets)
-    (a.out / "summary.json").write_text(json.dumps({"sets": meta, "set_order": sets, "seed": a.seed, "n_boot": a.n_boot,
+    (a.out / "summary.json").write_text(json.dumps({"sets": meta, "set_order": sets, "excluded_sites": excl,
+                                                    "matrix_input": str(mi), "seed": a.seed, "n_boot": a.n_boot,
                                                     "command": sys.argv,
                                                     "inputs": {"volumes": str(a.volumes),
                                                                "simon_tsv": str(a.simon_tsv)}}, indent=1))
@@ -347,12 +364,15 @@ def main(argv=None) -> None:
     e.add_argument("--models", required=True, type=lambda x: x.split(","), help="comma list from EXTRACT_MODELS")
     e.add_argument("--samseg-dir", type=Path, default=None, help="required with --models samseg")
     e.add_argument("--simon-segprod-out", type=Path, default=None, help="required with --models samseg")
+    e.add_argument("--synthseg-csv", type=Path, default=None,
+                   help="SynthSeg volumes table to use instead of <seg-root>/synthseg_volumes.csv")
     z = sub.add_parser("analyze")
     for k in ("volumes", "simon-tsv", "out"):
         z.add_argument(f"--{k}", required=True, type=Path)
     z.add_argument("--sets", required=True, help="comma list: main set with FS 8, then without, then others")
     z.add_argument("--seed", required=True, type=int)
     z.add_argument("--n-boot", required=True, type=int)
+    z.add_argument("--exclude-sites", default="", help="comma list of sites left out of every set (e.g. UTO)")
     a = ap.parse_args(argv)
     (cmd_extract if a.cmd == "extract" else cmd_analyze)(a)
 

@@ -251,3 +251,71 @@ def test_extract_dispatch_knows_samseg(tmp_path, monkeypatch):
     import json
     info = json.loads((tmp_path / "v_summary.json").read_text())
     assert info["new_tool_cases_missing"] == {"samseg": 1}
+
+
+# ------------------------------------------------------------------ 7-tool sets (SAMSEG + SynthSeg, 2026-12-12)
+def test_c7_and_c6_sets():
+    assert set(rs.SETS["c7"]) == {"fastsurfer", "fs8", "samseg", "synthseg", "tigerbx", "brainchop_mindmap",
+                                  "brainchop_mindsnap"}
+    assert set(rs.SETS["c6"]) == set(rs.C5) | {"samseg"} and "synthseg" not in rs.SETS["c6"]
+    for main in ("c7", "c6"):
+        assert set(rs.SETS[main]) - set(rs.SETS[f"{main}_no_fs8"]) == {"fs8"}
+        assert main in rs.SET_LABEL and f"{main}_no_fs8" in rs.SET_LABEL
+
+
+def _simon_tsv(path: Path, tools: list) -> None:
+    rng = np.random.default_rng(4)
+    rows = [{"structure": st, "method": t, "session": f"ses-{i:03d}", "ml": 10 + rng.normal(0, 0.1)}
+            for st in rs.STRUCTS for t in tools for i in range(6)]
+    pd.DataFrame(rows).to_csv(path, sep="\t", index=False)
+
+
+def test_analyze_exclude_sites_drops_site_from_every_set(tmp_path):
+    import json
+    sites = rs.rp.SRPBS_SITES[:5]
+    d = _synthetic(n_people=3, n_sites=5, tools=rs.C7, shared=2.0, inter=1.0, seed=7)
+    d["scanner"] = d.scanner.map({f"S{i}": s for i, s in enumerate(sites)})
+    v = tmp_path / "v.tsv"
+    d.to_csv(v, sep="\t", index=False)
+    simon = tmp_path / "simon.tsv"
+    _simon_tsv(simon, rs.C7)
+    base = ["analyze", "--volumes", str(v), "--simon-tsv", str(simon), "--sets", "c7,c7_no_fs8,c6",
+            "--seed", "1", "--n-boot", "20"]
+    with pytest.raises(SystemExit):                       # unknown site: refuse
+        rs.main(base + ["--out", str(tmp_path / "bad"), "--exclude-sites", "XXX"])
+    rs.main(base + ["--out", str(tmp_path / "o"), "--exclude-sites", sites[0]])
+    info = json.loads((tmp_path / "o" / "summary.json").read_text())
+    assert info["excluded_sites"] == [sites[0]]
+    assert all(m["n_sites"] == 4 for m in info["sets"].values())
+    res = pd.read_csv(tmp_path / "o" / "shared_fraction.tsv", sep="\t")
+    assert (res[res.dataset == "srpbs"].n_units == 4).all()
+    mi = tmp_path / f"matrix_input_c7_excl-{sites[0]}_common_cells.tsv"
+    assert mi.exists() and sites[0] not in set(pd.read_csv(mi, sep="\t").scanner)
+
+
+def test_extract_synthseg_csv_override(tmp_path, monkeypatch):
+    monkeypatch.setattr(rs, "simon_recipe_check", lambda *x: 0.0)
+    site = sorted(rs.rp.SRPBS_SITES)[0]
+    case = f"sub-01_ses-site{site}"
+    (tmp_path / "cases.tsv").write_text(f"{case}\tx\n")
+    (tmp_path / "synthseg_volumes.csv").write_text("")          # empty v1 table must not be read
+    names = ["cerebral cortex", "hippocampus", "amygdala", "thalamus", "lateral ventricle",
+             "inferior lateral ventricle"]
+    row = {"case": case, **{f"{s} {n}": 1.0 for s in ("left", "right") for n in names}, "run": "v2"}
+    pd.DataFrame([row]).to_csv(tmp_path / "ss_v2.csv", index=False)
+    pd.DataFrame({"person": ["p01"], "group": [site], "hippocampus_ml": [8.0], "amygdala_ml": [3.0],
+                  "thalamus_ml": [14.0], "lateral_ventricles_ml": [18.0], "cortex_ml": [500.0]}).to_csv(
+        tmp_path / "fs.tsv", sep="\t", index=False)
+    (tmp_path / "fs8").mkdir()
+    rs.main(["extract", "--seg-root", str(tmp_path), "--fastsurfer-tsv", str(tmp_path / "fs.tsv"),
+             "--fs8-dir", str(tmp_path / "fs8"), "--simon-v1-dir", "x", "--simon-segextra", "x",
+             "--models", "synthseg", "--synthseg-csv", str(tmp_path / "ss_v2.csv"), "--out", str(tmp_path / "v.tsv")])
+    s = pd.read_csv(tmp_path / "v.tsv", sep="\t").query("tool == 'synthseg'").set_index("structure").ml
+    assert s["hippocampus"] == pytest.approx(2.0) and s["lat_ventricles"] == pytest.approx(4.0)
+
+
+def test_srpbs_matrix_figure_rows_follow_tool_set():
+    sys.path.insert(0, str(REPO / "analysis" / "v27"))
+    import matrix_srpbs_segmenter_site as msite
+    assert msite.ROW_ORDER == msite.row_order("c5") and len(msite.ROW_ORDER) == 5
+    assert set(msite.row_order("c7")) == set(rs.SETS["c7"])
