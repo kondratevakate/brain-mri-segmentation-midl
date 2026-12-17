@@ -668,3 +668,16 @@ Other directions raised in the same sessions, not started:
 - Subtle-contrast tasks (MRI-negative epilepsy, tumour pseudoprogression): the same error-budget template on intensity and contrast measures, needs FLAIR / contrast-enhanced data with repeats.
 - Vessels from angiography (TOF-MRA, CTA) instead of T1 labels.
 - ADNI phantom scans (`XXX_P_YYYY`) as an independent geometric truth: not visible at GUEST access (2026-12-04); question sent to ADNI by Kate.
+
+### 2026-12-16 checkpoint and proposed SIAM / HSF pilot
+
+The SRPBS additive volume correction above now has a first leave-one-person-out result on known sites. The common sample contained 9 travellers, 9 sites and 78 person-site measurements per method (300 within-person cross-site pairs). Mean absolute paired differences in bilateral hippocampal volume fell from 0.388 to 0.141 mL for FreeSurfer 8, 0.349 to 0.115 mL for SynthSeg and 0.274 to 0.218 mL for FastSurfer. All seven methods had a lower pooled mean. The 300 pairs share participants. These results do not establish transfer to a new scanner/protocol, preservation of true atrophy, or attainment of the SD targets above. Analysis files (srpbs_calibration.py, summary.csv, adjusted.csv) are local, not in the repository.
+
+**Future work, paused before inference.** Can the first T1 identify hippocampal boundaries that will move on a repeat scan after a change of scanner or protocol?
+
+1. Start with the five same-site ATT repeats and available cross-site T1 scans for one SRPBS traveller. Verify the scan manifest and QC against the manuscript. Inputs: C:/Projects/data/datasets/neuroimaging/srpbs-traveling-subjects/version-unverified/raw_t1w/SRPBS_TS/sourcedata/. Use same-site repeats to estimate ordinary boundary variability. Check registration visually and avoid a local deformation that would absorb the displacement being measured.
+2. Test whether first-scan HSF uncertainty predicts repeat-scan surface displacement in mm. Compare with local image contrast alone. Use the single traveller to test the pipeline, then evaluate across travellers and hold out entire acquisition sites when assessing transfer. [HSF](https://github.com/clementpoiret/HSF)
+3. Run SIAM v0.4 on the same images. Measure left and right head, body and tail separately. Test how often opposing regional volume differences cancel in the whole hippocampus. Compare whole-side volumes with the existing FreeSurfer and FastSurfer outputs after checking label definitions. [SIAM](https://github.com/romainVala/SIAM)
+4. For an actual scanner/protocol upgrade, use short-interval paired scans across the transition where available. Evaluate recovery of known local changes separately. SIAM training templates can support controlled perturbations but require independent cases for external accuracy evaluation. [Templates](https://github.com/romainVala/SIAM_HR_Templates)
+
+SIAM and HSF inference, upgrade calibration and local change-recovery experiments remain pending.
