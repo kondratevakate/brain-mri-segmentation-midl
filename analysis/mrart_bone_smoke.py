@@ -26,7 +26,6 @@ import matplotlib.pyplot as plt
 import nibabel as nib
 import numpy as np
 import pandas as pd
-import SimpleITK as sitk
 from scipy import ndimage as ndi
 
 BRAIN_MARGIN_MM = 3      # shell starts this far outside the FastSurfer brain mask
@@ -65,6 +64,10 @@ def shell_mask(img, brain):
 
 
 def to_sitk(a):
+    # SimpleITK is imported where it is used: shell_mask (shared with the Fig 2 render) must not need it,
+    # because Windows Application Control blocks its DLL on some machines.
+    import SimpleITK as sitk
+
     return sitk.GetImageFromArray(np.ascontiguousarray(a.transpose(2, 1, 0)).astype(np.float32))
 
 
@@ -78,6 +81,7 @@ def main(derived, change_tsv, avatar_src, out_dir, figure, sids):
     out_dir.mkdir(parents=True, exist_ok=False)
     sys.path.insert(0, str(avatar_src))
     import ageing_delta as ad  # noqa: E402
+    import SimpleITK as sitk  # noqa: E402  (see to_sitk)
 
     ch = pd.read_csv(change_tsv, sep="\t")
     rows = []

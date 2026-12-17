@@ -579,6 +579,21 @@ def test_fig2_render_paper_layout_size_fonts_and_no_clipping(monkeypatch, tmp_pa
         assert kept in text, kept
 
 
+def test_fig2_render_imports_without_simpleitk(monkeypatch):
+    """2026-12-17: the Fig 2 layout test failed at random because the render imported mrart_bone_smoke, whose
+    top-level SimpleITK import is blocked by Windows Application Control on some runs. The render needs only
+    shell_mask, so it must import with SimpleITK unavailable."""
+    for name in ("SimpleITK", "mrart_bone_smoke", "extension_render_budget3d_v7"):
+        monkeypatch.delitem(sys.modules, name, raising=False)
+    monkeypatch.setitem(sys.modules, "SimpleITK", None)  # makes "import SimpleITK" raise ImportError
+    import extension_render_budget3d_v7 as r3
+    import mrart_bone_smoke as bs
+
+    assert r3.shell_mask is bs.shell_mask
+    with pytest.raises(ImportError):
+        bs.to_sitk(np.zeros((2, 2, 2)))
+
+
 def test_fig2_render_layout_has_no_default():
     import extension_render_budget3d_v7 as r3
 
