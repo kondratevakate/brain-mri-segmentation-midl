@@ -859,7 +859,7 @@ def test_tex_v015_skull_cells_motion_figure_in_main_and_one_appendix_figure_sect
     seg = app[app.index(r"\section{Tools Across Scanners}"):]
     # 2026-12-12 (Kate): the scanner by tool matrix figure was removed; the SIMON session-to-session figure stays
     assert r"\label{fig:matrix}" not in tex
-    # 2026-12-12 (Kate, orch 31 R4 «Да, оба»): the tool-correlation heatmap was removed too
+    # 2026-12-12 (Kate, orch 31 R4 "Yes, both"): the tool-correlation heatmap was removed too
     assert "fig:toolcorr" not in tex and r"\label{fig:segmenters}" in seg
     # v0.28 (K224): ON-Harmony segmentations and contrast are one figure
     k = tex.index(r"\label{fig:segmentations}")
